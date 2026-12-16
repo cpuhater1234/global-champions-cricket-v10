@@ -9,7 +9,7 @@ class H(http.server.SimpleHTTPRequestHandler):
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),H)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url='http://127.0.0.1:'+str(server.server_port)
-game=Path('releases/playable/GCC-Unified.html')
+game=Path('releases/playable/GCC-Unified-10.5.html' if __import__('os').environ.get('GCC105') else 'releases/playable/GCC-Unified.html')
 def click(t):
  page.get_by_role('button',name=t).first.click(timeout=10000)
  page.wait_for_timeout(240)
