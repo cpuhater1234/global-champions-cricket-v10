@@ -1,0 +1,682 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>13. Modal - Full Scorecard - Global Champions Cricket</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#E7A842',
+        'on-primary': '#0C151C',
+        'secondary': '#8FBD73',
+        'on-secondary': '#0C151C',
+        'tertiary': '#E56F46',
+        'on-tertiary': '#0C151C',
+        'surface': '#0C151C',
+        'on-surface': '#F3EFE5',
+        'surface-container-low': '#121F29',
+        'surface-container': '#1B2B35',
+        'surface-container-high': '#263943',
+        'on-surface-variant': '#9AA4A4',
+        'paper': '#F3EFE5',
+        'on-paper': '#0C151C',
+        'paper-subtle': '#E8E2D5',
+        'on-paper-subtle': '#4D5A59',
+        'paper-deep': '#D5CDBC',
+        'paper-ink-subtle': '#5E6B68',
+        'pitch-deep': '#285C4C',
+        'on-pitch-deep': '#F3EFE5',
+        'wicket': '#C75649',
+        'on-wicket': '#080D12',
+        'wicket-surface': '#FBEEED',
+        'on-wicket-surface': '#8C1E1B',
+        'wicket-border': '#E07B78',
+        'four': '#1C5885',
+        'on-four': '#F3EFE5',
+        'four-border': '#7AB3DE',
+        'six': '#7A580E',
+        'on-six': '#F3EFE5',
+        'outline': '#5B6369',
+        'outline-variant': '#263943',
+      },
+      borderRadius: {
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '6px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '48px',
+      },
+      fontFamily: {
+        'display': ['"Barlow Condensed"', 'sans-serif'],
+        'headline': ['"Barlow Condensed"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['72px', { lineHeight: '68px', letterSpacing: '-1.4px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '32px', letterSpacing: '-0.6px', fontWeight: '800' }],
+        'display-md': ['56px', { lineHeight: '54px', letterSpacing: '-1.0px', fontWeight: '800' }],
+        'display-md-mobile': ['30px', { lineHeight: '30px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'headline-lg': ['36px', { lineHeight: '38px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.9px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '1.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #0C151C;
+      --paper: #F3EFE5;
+      --amber: #E7A842;
+      --green: #8FBD73;
+      --orange: #E56F46;
+      --font-display: "Barlow Condensed", sans-serif;
+      --font-body: "Inter", sans-serif;
+    }
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .pitch-backdrop {
+      background-image:
+        radial-gradient(ellipse 58% 48% at 8% -4%, rgb(231 168 66 / 14%) 0%, transparent 72%),
+        radial-gradient(ellipse 58% 48% at 92% -4%, rgb(231 168 66 / 14%) 0%, transparent 72%),
+        radial-gradient(ellipse 60% 50% at 85% 90%, rgb(40 92 76 / 28%), transparent 70%),
+        repeating-linear-gradient(90deg, rgb(40 92 76 / 6%) 0 84px, rgb(12 21 28 / 6%) 84px 168px);
+      background-size: 100% 100%;
+    }
+    [role="dialog"] {
+      border-color: rgb(243 239 229 / 12%);
+      box-shadow: 0 24px 64px rgb(0 0 0 / 54%), inset 0 1px 0 rgb(243 239 229 / 6%);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div id="full-scorecard-root" class="min-h-[1024px] pitch-backdrop flex flex-col items-center justify-center gap-section p-gutter-lg md:p-page-margin" data-stitch-vh="min-h-[1024px]===min-h-screen"></div>
+
+  <script>
+    (function (global) {
+      'use strict';
+
+      function escapeHtml(value) {
+        if (value === null || value === undefined) return '';
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function hasValue(val) {
+        return val !== null && val !== undefined && val !== '';
+      }
+
+      function getClubName(club, fallback) {
+        if (!club) return fallback || 'Club';
+        if (typeof club === 'string') return club;
+        return club.name || club.shortName || club.abbr || club.id || fallback || 'Club';
+      }
+
+      function getClubAbbr(club, fallback) {
+        if (!club) return fallback || '';
+        if (typeof club === 'string') return club;
+        return club.abbr || club.shortName || club.name || club.id || fallback || '';
+      }
+
+      function formatExtras(extras, breakdown) {
+        if (!hasValue(extras) && !breakdown) return 'Unavailable';
+        var total = hasValue(extras) ? String(extras) : '0';
+        if (!breakdown) return total;
+        if (typeof breakdown === 'string') return total + ' (' + breakdown + ')';
+        var parts = [];
+        var byes = hasValue(breakdown.byes) ? breakdown.byes : breakdown.b;
+        var legByes = hasValue(breakdown.legByes) ? breakdown.legByes : breakdown.lb;
+        var wides = hasValue(breakdown.wides) ? breakdown.wides : breakdown.w;
+        var noBalls = hasValue(breakdown.noBalls) ? breakdown.noBalls : breakdown.nb;
+        var penalty = hasValue(breakdown.penalty) ? breakdown.penalty : breakdown.p;
+        if (typeof byes === 'number' && byes > 0) parts.push('b ' + byes);
+        if (typeof legByes === 'number' && legByes > 0) parts.push('lb ' + legByes);
+        if (typeof wides === 'number' && wides > 0) parts.push('w ' + wides);
+        if (typeof noBalls === 'number' && noBalls > 0) parts.push('nb ' + noBalls);
+        if (typeof penalty === 'number' && penalty > 0) parts.push('p ' + penalty);
+        return parts.length ? total + ' (' + parts.join(', ') + ')' : total;
+      }
+
+      function renderRecordBadge(model) {
+        if (model.historyMode === 'summaryOnly') {
+          return (
+            '<span data-design-text-token="label-sm" class="inline-flex items-center gap-1 font-label text-label-sm uppercase text-primary bg-primary/15 border border-primary/40 px-2 py-0.5 rounded-full">' +
+              '<span class="material-symbols-outlined" style="font-size: 14px;" aria-hidden="true">info</span>' +
+              'Summary only' +
+            '</span>'
+          );
+        }
+        if (model.historyMode === 'ballByBall') {
+          return (
+            '<span data-design-text-token="label-sm" class="inline-flex items-center gap-1 font-label text-label-sm uppercase text-secondary bg-secondary/15 border border-secondary/40 px-2 py-0.5 rounded-full">' +
+              '<span class="material-symbols-outlined" style="font-size: 14px;" aria-hidden="true">verified</span>' +
+              'Ball-by-ball' +
+            '</span>'
+          );
+        }
+        return '';
+      }
+
+      function renderBattingRows(batting) {
+        if (!Array.isArray(batting) || batting.length === 0) {
+          return (
+            '<tr><td colspan="6" class="px-gutter-md py-gutter-md text-center">' +
+              '<span data-design-text-token="body-md" class="font-body text-body-md text-on-paper-subtle">Batting card unavailable for this innings.</span>' +
+            '</td></tr>'
+          );
+        }
+        return batting.map(function (b) {
+          var p = b.player || {};
+          var name = b.name || p.name || 'Batter';
+          var isCaptain = b.captain === true || p.captain === true;
+          var isKeeper = b.keeper === true || p.keeper === true;
+          var dismissal = hasValue(b.dismissal) ? b.dismissal : (b.notOut ? 'not out' : 'Dismissal unavailable');
+          var isNotOut = dismissal === 'not out' || b.notOut === true;
+          var suffix = (isCaptain ? ' (c)' : '') + (isKeeper ? ' †' : '') + (isNotOut ? ' *' : '');
+          var sr = hasValue(b.sr) ? b.sr : '\u2014';
+          return (
+            '<tr>' +
+              '<td class="px-gutter-md py-gutter-sm">' +
+                '<div class="flex flex-col">' +
+                  '<span data-design-text-token="title-md" class="font-title text-title-md text-on-paper">' + escapeHtml(name + suffix) + '</span>' +
+                  '<span data-design-text-token="label-sm" class="font-label text-label-sm ' + (isNotOut ? 'text-on-paper-subtle' : 'text-on-wicket-surface') + '">' + escapeHtml(dismissal) + '</span>' +
+                '</div>' +
+              '</td>' +
+              '<td class="px-gutter-sm py-gutter-sm text-center"><span data-design-text-token="title-md" class="font-title text-title-md text-on-paper">' + escapeHtml(hasValue(b.runs) ? b.runs : '\u2014') + '</span></td>' +
+              '<td class="px-gutter-sm py-gutter-sm text-center"><span data-design-text-token="body-md" class="font-body text-body-md text-on-paper-subtle">' + escapeHtml(hasValue(b.balls) ? b.balls : '\u2014') + '</span></td>' +
+              '<td class="hidden sm:table-cell px-gutter-sm py-gutter-sm text-center"><span data-design-text-token="body-md" class="font-body text-body-md text-on-paper-subtle">' + escapeHtml(hasValue(b.fours) ? b.fours : '\u2014') + '</span></td>' +
+              '<td class="hidden sm:table-cell px-gutter-sm py-gutter-sm text-center"><span data-design-text-token="body-md" class="font-body text-body-md text-on-paper-subtle">' + escapeHtml(hasValue(b.sixes) ? b.sixes : '\u2014') + '</span></td>' +
+              '<td class="px-gutter-md py-gutter-sm text-center"><span data-design-text-token="body-md" class="font-body text-body-md text-on-paper">' + escapeHtml(String(sr)) + '</span></td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      function renderBowlingRows(bowling) {
+        if (!Array.isArray(bowling) || bowling.length === 0) {
+          return (
+            '<tr><td colspan="6" class="px-gutter-md py-gutter-md text-center">' +
+              '<span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Bowling figures unavailable for this innings.</span>' +
+            '</td></tr>'
+          );
+        }
+        return bowling.map(function (b) {
+          var p = b.player || {};
+          var name = b.name || p.name || 'Bowler';
+          var econ = hasValue(b.econ) ? b.econ : '\u2014';
+          var maidensVal = hasValue(b.maidens) ? b.maidens : '\u2014';
+          var wicketsVal = hasValue(b.wickets) ? b.wickets : '\u2014';
+          var wktColor = typeof b.wickets === 'number' && b.wickets >= 2 ? 'text-secondary' : 'text-on-surface';
+          return (
+            '<tr>' +
+              '<td class="px-gutter-md py-gutter-sm"><span data-design-text-token="title-md" class="font-title text-title-md text-on-surface block">' + escapeHtml(name) + '</span></td>' +
+              '<td class="px-gutter-sm py-gutter-sm text-center"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">' + escapeHtml(hasValue(b.overs) ? b.overs : '\u2014') + '</span></td>' +
+              '<td class="hidden sm:table-cell px-gutter-sm py-gutter-sm text-center"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">' + escapeHtml(String(maidensVal)) + '</span></td>' +
+              '<td class="px-gutter-sm py-gutter-sm text-center"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">' + escapeHtml(hasValue(b.runs) ? b.runs : '\u2014') + '</span></td>' +
+              '<td class="px-gutter-sm py-gutter-sm text-center"><span data-design-text-token="title-md" class="font-title text-title-md ' + wktColor + '">' + escapeHtml(String(wicketsVal)) + '</span></td>' +
+              '<td class="px-gutter-md py-gutter-sm text-center"><span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">' + escapeHtml(String(econ)) + '</span></td>' +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      function renderFallOfWickets(fall) {
+        if (fall === null || fall === undefined) {
+          return 'Wicket history unavailable';
+        }
+        if (!Array.isArray(fall) || fall.length === 0) {
+          return 'No wickets recorded';
+        }
+        return fall.map(function (w, idx) {
+          var wktNum = hasValue(w.wicket) ? w.wicket : (hasValue(w.wickets) ? w.wickets : (idx + 1));
+          var scoreText = hasValue(w.score) ? (String(wktNum) + '-' + String(w.score)) : (hasValue(w.runs) ? (String(wktNum) + '-' + String(w.runs)) : String(wktNum));
+          var overVal = hasValue(w.over) ? w.over : w.overs;
+          var batter = hasValue(w.batter) ? w.batter : (w.player && w.player.name ? w.player.name : null);
+          var detailParts = [];
+          if (batter) detailParts.push(batter);
+          if (hasValue(overVal)) detailParts.push(String(overVal) + ' ov');
+          return escapeHtml(detailParts.length ? (scoreText + ' (' + detailParts.join(', ') + ')') : scoreText);
+        }).join(' • ');
+      }
+
+      function renderInningsCard(card, idx, activeIdx) {
+        var isHidden = idx !== activeIdx;
+        var clubName = getClubName(card.club, 'Innings ' + (idx + 1));
+        var oppName = card.opposition || 'Opposition';
+        var display = card.display || {};
+        var scoreLine = (hasValue(display.score) ? display.score : '\u2014') + (hasValue(display.overs) ? ' (' + display.overs + ')' : '');
+        var dnbText = Array.isArray(card.dnb) && card.dnb.length > 0 ? card.dnb.join(', ') : 'None';
+
+        return (
+          '<div id="innings-panel-' + idx + '" role="tabpanel" aria-labelledby="innings-tab-' + idx + '" class="' + (isHidden ? 'hidden ' : '') + 'flex flex-col gap-gutter-xl">' +
+            '<section class="bg-paper text-on-paper rounded-sm border border-paper-deep overflow-x-auto">' +
+              '<div class="px-gutter-lg py-gutter-md border-b border-paper-deep flex flex-wrap items-center justify-between gap-gutter-sm bg-paper-subtle tabular-nums">' +
+                '<h2 data-design-text-token="label-md" class="font-label text-label-md uppercase text-on-paper">' + escapeHtml(clubName.toUpperCase()) + ' INNINGS</h2>' +
+                '<span data-design-text-token="label-md" class="font-label text-label-md uppercase text-on-paper">' + escapeHtml(scoreLine) + '</span>' +
+              '</div>' +
+              '<table class="w-full text-left border-collapse tabular-nums">' +
+                '<thead>' +
+                  '<tr class="border-b border-paper-deep bg-paper-subtle">' +
+                    '<th scope="col" class="px-gutter-md py-gutter-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-paper-subtle">Batter</span></th>' +
+                    '<th scope="col" class="px-gutter-sm py-gutter-sm text-center"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-paper-subtle">R</span></th>' +
+                    '<th scope="col" class="px-gutter-sm py-gutter-sm text-center"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-paper-subtle">B</span></th>' +
+                    '<th scope="col" class="hidden sm:table-cell px-gutter-sm py-gutter-sm text-center"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-paper-subtle">4s</span></th>' +
+                    '<th scope="col" class="hidden sm:table-cell px-gutter-sm py-gutter-sm text-center"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-paper-subtle">6s</span></th>' +
+                    '<th scope="col" class="px-gutter-md py-gutter-sm text-center"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-paper-subtle">SR</span></th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody class="divide-y divide-paper-deep">' + renderBattingRows(card.batting) + '</tbody>' +
+              '</table>' +
+              '<div class="border-t border-paper-deep bg-paper-subtle divide-y divide-paper-deep tabular-nums">' +
+                '<div class="px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md">' +
+                  '<span data-design-text-token="label-md" class="font-label text-label-md uppercase text-on-paper-subtle">Extras</span>' +
+                  '<span data-design-text-token="body-md" class="font-body text-body-md text-on-paper">' + escapeHtml(formatExtras(card.extras, card.extrasBreakdown)) + '</span>' +
+                '</div>' +
+                '<div class="px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md">' +
+                  '<span data-design-text-token="title-md" class="font-title text-title-md text-on-paper">Total</span>' +
+                  '<span data-design-text-token="title-md" class="font-title text-title-md text-on-paper">' + escapeHtml(scoreLine) + '</span>' +
+                '</div>' +
+                '<div class="px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs">' +
+                  '<span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-paper-subtle">Did Not Bat</span>' +
+                  '<span data-design-text-token="body-md" class="font-body text-body-md text-on-paper-subtle">' + escapeHtml(dnbText) + '</span>' +
+                '</div>' +
+                '<div class="px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs">' +
+                  '<span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-paper-subtle">Fall of Wickets</span>' +
+                  '<span data-design-text-token="body-md" class="font-body text-body-md text-on-paper-subtle">' + renderFallOfWickets(card.fall) + '</span>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<section class="bg-surface-container rounded-md border border-outline overflow-x-auto">' +
+              '<div class="px-gutter-lg py-gutter-md border-b border-outline flex items-center gap-gutter-sm">' +
+                '<span data-design-text-token="label-md" class="font-label text-label-md uppercase text-on-surface">' + escapeHtml(oppName.toUpperCase()) + ' BOWLING</span>' +
+              '</div>' +
+              '<table class="w-full text-left border-collapse tabular-nums">' +
+                '<thead>' +
+                  '<tr class="border-b border-outline-variant bg-surface-container-low">' +
+                    '<th scope="col" class="px-gutter-md py-gutter-sm"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface-variant">Bowler</span></th>' +
+                    '<th scope="col" class="px-gutter-sm py-gutter-sm text-center"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface-variant">O</span></th>' +
+                    '<th scope="col" class="hidden sm:table-cell px-gutter-sm py-gutter-sm text-center"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface-variant">M</span></th>' +
+                    '<th scope="col" class="px-gutter-sm py-gutter-sm text-center"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface-variant">R</span></th>' +
+                    '<th scope="col" class="px-gutter-sm py-gutter-sm text-center"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-secondary">W</span></th>' +
+                    '<th scope="col" class="px-gutter-md py-gutter-sm text-center"><span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface-variant">Econ</span></th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody class="divide-y divide-outline-variant">' + renderBowlingRows(card.bowling) + '</tbody>' +
+              '</table>' +
+            '</section>' +
+          '</div>'
+        );
+      }
+
+      function renderSuperOverSection(tieBreak, resultHeadline) {
+        if (!tieBreak || (!Array.isArray(tieBreak.rounds) && !tieBreak.legacy)) {
+          return '';
+        }
+        var rounds = Array.isArray(tieBreak.rounds) ? tieBreak.rounds : [];
+        if (rounds.length === 0) {
+          return (
+            '<section class="bg-surface-container rounded-md border border-primary/50 p-gutter-lg flex flex-col gap-gutter-xs">' +
+              '<span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-primary">SUPER OVER TIE-BREAKER</span>' +
+              '<p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">' + escapeHtml(resultHeadline || 'Match decided via Super Over.') + '</p>' +
+            '</section>'
+          );
+        }
+        return (
+          '<section class="bg-surface-container rounded-md border border-primary/50 p-gutter-lg flex flex-col gap-gutter-sm">' +
+            '<span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-primary">SUPER OVER TIE-BREAKER</span>' +
+            '<div class="flex flex-col gap-gutter-sm">' +
+              rounds.map(function (round, rIdx) {
+                var inningsList = Array.isArray(round.innings) ? round.innings : [];
+                if (inningsList.length === 0) {
+                  var fallbackLabel = round.summary || ('Super Over ' + (rIdx + 1));
+                  return '<p data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">' + escapeHtml(fallbackLabel) + '</p>';
+                }
+                return (
+                  '<div class="flex flex-col gap-gutter-xs border-t border-outline-variant pt-gutter-xs first:border-t-0 first:pt-0">' +
+                    (rounds.length > 1 ? '<span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface-variant">Super Over ' + (rIdx + 1) + '</span>' : '') +
+                    inningsList.map(function (so) {
+                      var abbr = getClubAbbr(so.club, getClubName(so.club, 'Club'));
+                      var bowlerName = so.bowler && so.bowler.name ? so.bowler.name : 'Unknown bowler';
+                      var line = abbr + ' ' + String(so.total) + '/' + String(so.wickets) + ' (' + String(so.balls) + ' balls) \u2022 Bowler: ' + bowlerName;
+                      return '<p data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">' + escapeHtml(line) + '</p>';
+                    }).join('') +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>' +
+          '</section>'
+        );
+      }
+
+      function FullScorecardModal(props) {
+        var model = props && props.model;
+        var status = (model && model.status) || (props && props.status) || (model ? 'ready' : 'empty');
+        var errorMessage = (model && model.errorMessage) || (props && props.errorMessage) || 'No scorecard data was provided by the engine adapter.';
+        var activeInnings = (props && typeof props.activeInnings === 'number') ? props.activeInnings : 0;
+
+        if (status === 'loading') {
+          return (
+            '<div role="dialog" aria-modal="true" aria-labelledby="scorebook-title" class="w-full max-w-3xl bg-surface-container-low border border-outline rounded-md overflow-hidden flex flex-col">' +
+              '<header class="flex items-center justify-between gap-gutter-md px-gutter-xl py-gutter-lg border-b border-outline-variant bg-surface">' +
+                '<h1 id="scorebook-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">Loading scorecard...</h1>' +
+                '<button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" data-action="CLOSE_SCORECARD" type="button" aria-label="Close scorecard" class="inline-flex items-center justify-center w-11 h-11 shrink-0 rounded bg-surface-container text-on-surface border border-outline hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">' +
+                  '<span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">close</span>' +
+                '</button>' +
+              '</header>' +
+              '<div class="p-gutter-xl flex flex-col items-center justify-center gap-gutter-md text-center">' +
+                '<span class="inline-block w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin motion-reduce:animate-none" aria-hidden="true"></span>' +
+                '<p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Waiting for ScorecardViewModel.</p>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+
+        if (!model || status === 'empty' || status === 'error') {
+          return (
+            '<div role="dialog" aria-modal="true" aria-labelledby="scorebook-title" class="w-full max-w-3xl bg-surface-container-low border border-outline rounded-md overflow-hidden flex flex-col">' +
+              '<header class="flex items-center justify-between gap-gutter-md px-gutter-xl py-gutter-lg border-b border-outline-variant bg-surface">' +
+                '<h1 id="scorebook-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">Scorecard unavailable</h1>' +
+                '<button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" data-action="CLOSE_SCORECARD" type="button" aria-label="Close scorecard" class="inline-flex items-center justify-center w-11 h-11 shrink-0 rounded bg-surface-container text-on-surface border border-outline hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">' +
+                  '<span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">close</span>' +
+                '</button>' +
+              '</header>' +
+              '<div class="p-gutter-xl"><p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">' + escapeHtml(errorMessage) + '</p></div>' +
+              '<footer class="px-gutter-xl py-gutter-lg border-t border-outline-variant bg-surface flex justify-end">' +
+                '<button data-action="CLOSE_SCORECARD" type="button" class="min-h-11 px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><span data-design-text-token="label-lg" class="font-label text-label-lg">Close</span></button>' +
+              '</footer>' +
+            '</div>'
+          );
+        }
+
+        var innings = Array.isArray(model.innings) ? model.innings : [];
+        var safeActive = activeInnings >= 0 && activeInnings < innings.length ? activeInnings : 0;
+        var titleText = hasValue(model.matchTitle)
+          ? model.matchTitle
+          : (innings.length >= 2
+            ? getClubName(innings[0].club, 'Team A') + ' vs ' + getClubName(innings[1].club, 'Team B')
+            : 'Match Scorecard');
+        var metaLine = hasValue(model.roundLabel) ? model.roundLabel : '';
+        var resultHeadline = model.resultHeadline || 'Result unavailable';
+        var potmLine = (model.potm && hasValue(model.potm.name))
+          ? ('POTM: ' + model.potm.name + (hasValue(model.potm.reason) ? ' · ' + model.potm.reason : ''))
+          : '';
+        var badgeHtml = renderRecordBadge(model);
+
+        var tabsHtml = innings.length > 0
+          ? '<nav role="tablist" aria-label="Innings selector" class="grid grid-cols-' + Math.min(2, innings.length) + ' border-b border-outline-variant bg-surface-container tabular-nums">' +
+              innings.map(function (inn, idx) {
+                var active = idx === safeActive;
+                var abbr = getClubAbbr(inn.club, 'INN ' + (idx + 1));
+                var disp = inn.display || {};
+                var label = abbr + (hasValue(disp.score) ? ' ' + disp.score : '') + (hasValue(disp.overs) ? ' (' + disp.overs + ')' : '');
+                return (
+                  '<button id="innings-tab-' + idx + '" type="button" role="tab" data-innings="' + idx + '" aria-selected="' + (active ? 'true' : 'false') + '" aria-controls="innings-panel-' + idx + '" class="scorecard-tab min-h-11 px-gutter-md py-gutter-sm transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ' + (active ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high') + '">' +
+                    '<span data-design-text-token="label-lg" class="font-label text-label-lg">' + escapeHtml(label) + '</span>' +
+                  '</button>'
+                );
+              }).join('') +
+            '</nav>'
+          : '';
+
+        var bodyHtml = innings.length > 0
+          ? innings.map(function (inn, idx) { return renderInningsCard(inn, idx, safeActive); }).join('') + renderSuperOverSection(model.tieBreak, model.resultHeadline)
+          : '<div class="bg-surface-container p-gutter-xl rounded-md border border-outline flex flex-col gap-gutter-xs">' +
+              '<span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Delivery history unavailable</span>' +
+              '<p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">This archived match does not include ball-by-ball or innings card detail.</p>' +
+            '</div>';
+
+        return (
+          '<div role="dialog" aria-modal="true" aria-labelledby="scorebook-title" class="w-full max-w-3xl bg-surface-container-low border border-outline rounded-md overflow-hidden flex flex-col">' +
+            '<header class="flex items-center justify-between gap-gutter-md px-gutter-xl py-gutter-lg border-b border-outline-variant bg-surface">' +
+              '<div class="flex flex-col min-w-0">' +
+                ((metaLine || badgeHtml)
+                  ? '<div class="flex flex-wrap items-center gap-gutter-sm">' +
+                      (metaLine ? '<span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-primary tabular-nums">' + escapeHtml(metaLine) + '</span>' : '') +
+                      badgeHtml +
+                    '</div>'
+                  : '') +
+                '<h1 id="scorebook-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">' + escapeHtml(titleText) + '</h1>' +
+              '</div>' +
+              '<button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" data-action="CLOSE_SCORECARD" type="button" aria-label="Close scorecard" class="inline-flex items-center justify-center w-11 h-11 shrink-0 rounded bg-surface-container text-on-surface border border-outline hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">' +
+                '<span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">close</span>' +
+              '</button>' +
+            '</header>' +
+
+            '<div class="px-gutter-xl py-gutter-sm border-b border-outline-variant bg-surface-container-low flex flex-wrap items-center justify-between gap-gutter-sm tabular-nums">' +
+              '<span data-design-text-token="label-md" class="font-label text-label-md uppercase text-secondary">' + escapeHtml(resultHeadline) + '</span>' +
+              (potmLine ? '<span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface-variant">' + escapeHtml(potmLine) + '</span>' : '') +
+            '</div>' +
+
+            (model.historyMode === 'summaryOnly'
+              ? '<div class="px-gutter-xl py-gutter-sm border-b border-outline-variant bg-surface-container">' +
+                  '<p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">This scorecard is from an earlier season summary without ball-by-ball detail.</p>' +
+                '</div>'
+              : '') +
+
+            tabsHtml +
+
+            '<div class="p-gutter-xl flex flex-col gap-gutter-xl">' + bodyHtml + '</div>' +
+
+            '<footer class="px-gutter-xl py-gutter-lg border-t border-outline-variant bg-surface flex flex-wrap items-center justify-end gap-gutter-sm">' +
+              '<button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" data-action="CLOSE_SCORECARD" type="button" class="min-h-11 px-gutter-lg py-gutter-sm rounded bg-primary text-on-primary hover:bg-paper transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">' +
+                '<span data-design-text-token="label-lg" class="font-label text-label-lg">Close</span>' +
+              '</button>' +
+            '</footer>' +
+          '</div>'
+        );
+      }
+
+      function mountFullScorecard(root, initialProps) {
+        var previousFocus = document.activeElement;
+        var state = {
+          model: initialProps && initialProps.model,
+          status: (initialProps && initialProps.model && initialProps.model.status) || (initialProps && initialProps.status) || 'ready',
+          errorMessage: (initialProps && initialProps.model && initialProps.model.errorMessage) || (initialProps && initialProps.errorMessage) || '',
+          activeInnings: (initialProps && typeof initialProps.activeInnings === 'number') ? initialProps.activeInnings : 0,
+          onClose: (initialProps && initialProps.onClose) || function () {},
+          onAction: (initialProps && initialProps.onAction) || function () {}
+        };
+
+        function handleKeyDown(e) {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            state.onClose();
+            return;
+          }
+          if (e.key === 'Tab') {
+            var dialog = root.querySelector('[role="dialog"]');
+            if (!dialog) return;
+            var focusables = dialog.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])');
+            if (!focusables.length) return;
+            var first = focusables[0];
+            var last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+              e.preventDefault();
+              last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
+        }
+
+        function handleBackdropClick(e) {
+          if (e.target === root) {
+            state.onClose();
+          }
+        }
+
+        function draw(focusTabId) {
+          root.innerHTML = FullScorecardModal(state);
+
+          var closeBtns = root.querySelectorAll('[data-action="CLOSE_SCORECARD"]');
+          closeBtns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              state.onClose();
+            });
+          });
+
+          var tabs = root.querySelectorAll('.scorecard-tab');
+          tabs.forEach(function (tab, idx) {
+            tab.addEventListener('click', function () {
+              var nextIdx = Number(tab.getAttribute('data-innings'));
+              if (!isNaN(nextIdx) && nextIdx !== state.activeInnings) {
+                state.activeInnings = nextIdx;
+                draw(tab.id);
+              }
+            });
+            tab.addEventListener('keydown', function (e) {
+              if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                e.preventDefault();
+                var dir = e.key === 'ArrowRight' ? 1 : -1;
+                var nextIdx = (idx + dir + tabs.length) % tabs.length;
+                state.activeInnings = Number(tabs[nextIdx].getAttribute('data-innings'));
+                draw(tabs[nextIdx].id);
+              }
+            });
+          });
+
+          if (focusTabId) {
+            var targetTab = root.querySelector('#' + focusTabId);
+            if (targetTab) targetTab.focus();
+          }
+        }
+
+        document.addEventListener('keydown', handleKeyDown);
+        root.addEventListener('click', handleBackdropClick);
+        draw();
+
+        return {
+          update: function (nextProps) {
+            Object.assign(state, nextProps);
+            draw();
+          },
+          destroy: function () {
+            document.removeEventListener('keydown', handleKeyDown);
+            root.removeEventListener('click', handleBackdropClick);
+            root.innerHTML = '';
+            if (previousFocus && typeof previousFocus.focus === 'function') {
+              previousFocus.focus();
+            }
+          }
+        };
+      }
+
+      var DEFAULT_SEED_MODEL = {
+        status: 'ready',
+        errorMessage: null,
+        roundLabel: 'ROUND 06 • WANKHEDE STADIUM, MUMBAI • T20',
+        matchTitle: 'Mumbai Indians vs Chennai Super Kings',
+        resultHeadline: 'Mumbai Indians won by 5 wickets',
+        potm: {
+          name: 'S. Tendulkar',
+          reason: '84* (49)'
+        },
+        authoritative: true,
+        displayOnly: false,
+        historyMode: 'ballByBall',
+        tieBreak: null,
+        innings: [
+          {
+            club: { abbr: 'MI', name: 'Mumbai Indians' },
+            opposition: 'Chennai Super Kings',
+            ink: '#0C151C',
+            display: { score: '188/5', overs: '19.2 overs', allOut: false, reached: true, closed: true },
+            extras: 9,
+            extrasBreakdown: { wides: 6, noBalls: 1, byes: 0, legByes: 2, penalty: null },
+            batting: [
+              { name: 'S. Tendulkar', captain: true, keeper: false, dismissal: 'not out', runs: 84, balls: 49, fours: 8, sixes: 3, sr: '171.4' },
+              { name: 'S. Jayasuriya', captain: false, keeper: false, dismissal: 'b M. Muralitharan', runs: 34, balls: 21, fours: 4, sixes: 2, sr: '161.9' },
+              { name: 'R. Uthappa', captain: false, keeper: true, dismissal: 'c Dhoni b M. Ntini', runs: 28, balls: 22, fours: 3, sixes: 1, sr: '127.3' }
+            ],
+            dnb: ['H. Singh', 'Z. Khan'],
+            bowling: [
+              { name: 'M. Muralitharan', overs: '4.0', maidens: 0, runs: 29, wickets: 2, econ: '7.25' },
+              { name: 'M. Ntini', overs: '4.0', maidens: 0, runs: 38, wickets: 1, econ: '9.50' }
+            ],
+            fall: [
+              { wicket: 1, score: 58, batter: 'Jayasuriya', over: '6.4' },
+              { wicket: 2, score: 104, batter: 'Uthappa', over: '12.1' }
+            ]
+          },
+          {
+            club: { abbr: 'CSK', name: 'Chennai Super Kings' },
+            opposition: 'Mumbai Indians',
+            ink: '#0C151C',
+            display: { score: '187/5', overs: '20.0 overs', allOut: false, reached: false, closed: true },
+            extras: 7,
+            extrasBreakdown: { wides: 5, noBalls: 1, byes: 0, legByes: 1, penalty: null },
+            batting: [
+              { name: 'M. Hayden', captain: false, keeper: false, dismissal: 'b S. Pollock', runs: 61, balls: 38, fours: 7, sixes: 2, sr: '160.5' }
+            ],
+            dnb: [],
+            bowling: [
+              { name: 'S. Pollock', overs: '4.0', maidens: 0, runs: 27, wickets: 2, econ: '6.75' }
+            ],
+            fall: [{ wicket: 1, score: 72, batter: 'Hayden', over: '8.3' }]
+          }
+        ]
+      };
+
+      global.GCCFullScorecard = {
+        FullScorecardModal: FullScorecardModal,
+        mountFullScorecard: mountFullScorecard
+      };
+
+      var root = document.getElementById('full-scorecard-root');
+      if (root) {
+        mountFullScorecard(root, {
+          model: DEFAULT_SEED_MODEL,
+          onClose: function () {}
+        });
+      }
+    })(window);
+  </script>
+
+
+</body></html>
