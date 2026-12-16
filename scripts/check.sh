@@ -11,6 +11,7 @@ if test -f scripts/build1010.py; then python scripts/build1010.py; fi
 if test -f scripts/build1011.py; then python scripts/build1011.py; fi
 if test -f scripts/build1012.py; then python scripts/build1012.py; fi
 if test -f scripts/build1013.py; then python scripts/build1013.py; fi
+if test -f scripts/build1014.py; then python scripts/build1014.py; fi
 sha256sum -c SHA256SUMS
 node_modules/.bin/tsc --strict --noEmit tests/verify.ts
 if test -f contracts/OffseasonViewModel.ts; then
@@ -36,6 +37,9 @@ if test -f contracts/CareerLegacyViewModel.ts; then
 fi
 if test -f contracts/PlayerDossierViewModel.ts; then
   node_modules/.bin/tsc --strict --noEmit contracts/PlayerDossierViewModel.ts
+fi
+if test -f contracts/ScorecardViewModel.ts; then
+  node_modules/.bin/tsc --strict --noEmit contracts/ScorecardViewModel.ts
 fi
 python tests/test.py
 python tests/routes.py
@@ -69,4 +73,7 @@ if test -f tests/career_finale.py; then
 fi
 if test -f tests/player_dossier.py; then
   python tests/player_dossier.py
+fi
+if test -f tests/full_scorecard.py; then
+  python tests/full_scorecard.py
 fi
