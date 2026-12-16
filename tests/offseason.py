@@ -1,4 +1,3 @@
-import json
 import subprocess
 import unittest
 from pathlib import Path
@@ -16,26 +15,10 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 
-function loadModule(filePath) {
-  let code = fs.readFileSync(filePath, 'utf8');
-  code = code
-    .replace(/^import\s+.*$/gm, '')
-    .replace(/^export\s+function\s+/gm, 'function ')
-    .replace(/^export\s+/gm, '');
-  return code;
-}
-
-const sandbox = { console, window: {} };
-vm.createContext(sandbox);
-vm.runInContext(loadModule(process.argv[2]) + '\n' + loadModule(process.argv[3]), sandbox);
-
-const { buildOffseasonViewModel, dispatchOffseasonAction, mountOffseasonHub } = sandbox;
-
 function makePlayer(id, extra = {}) {
   return { id, name: `Player ${id}`, role: 'BAT', ovr: 75 + (id % 10), ...extra };
 }
 
-// 1. 5-phase progression + @04 Draft Room handoff
 const roster13 = Array.from({ length: 13 }, (_, i) => makePlayer(100 + i, i === 0 ? { isReplacement: true } : {}));
 const state = {
   year: 2012,
@@ -70,45 +53,62 @@ const state = {
   },
 };
 
-let view = buildOffseasonViewModel(state);
+const dispatches = [];
+const sandbox = {
+  console,
+  window: {
+    GCC: {
+      state,
+      startDraftLottery() {
+        state.offseason.phase = 'lottery';
+        state.offseason.drawCompleted = true;
+        state.offseason.allocatedPicks = [{ round: 1, overall: 4 }, { round: 2, overall: 13 }];
+      },
+      lodgeFinalList() {
+        state.offseason.phase = 'ready';
+      },
+    },
+    GCC8: {
+      dispatch(name, args) { dispatches.push([name, args]); },
+      render() {},
+    },
+  },
+};
+
+vm.createContext(sandbox);
+vm.runInContext(
+  fs.readFileSync(process.argv[2], 'utf8') + '\n' + fs.readFileSync(process.argv[3], 'utf8'),
+  sandbox
+);
+
+const { buildOffseasonViewModel, dispatchOffseasonAction, mountOffseasonHub } = sandbox.window.GCCOffseason;
+
+// 1. Live window.GCC.state mapping
+let view = buildOffseasonViewModel();
 assert.strictEqual(view.phase, 'market');
 assert.strictEqual(view.vacancies, 2);
 assert.strictEqual(view.pickGuide, null, 'pickGuide must be null before draw');
 assert.strictEqual(view.budget.retiredCount, 1);
 assert.strictEqual(view.budget.cutsUsed, 1);
 assert.strictEqual(view.budget.voluntaryDeparturesRemaining, 3);
-assert.strictEqual(view.managedRoster[0].releaseDisabled, true, 'Injury-cover replacement must be locked');
+assert.strictEqual(view.managedRoster[0].releaseDisabled, true);
 assert.strictEqual(view.managedRoster[0].isReplacement, true);
 assert.strictEqual(view.development[0].ovrDelta, 3);
 assert.strictEqual(view.scoutingBrief.middle, 'Needs wrist-spin control');
 assert.strictEqual(view.saveStatus, null);
 
 // 2. ADVANCE_SEASON explicitly rejected
-assert.throws(() => dispatchOffseasonAction({ state, applyOffseasonAction() {} }, { type: 'ADVANCE_SEASON' }), /ADVANCE_SEASON/);
+assert.throws(() => dispatchOffseasonAction({ type: 'ADVANCE_SEASON' }), /ADVANCE_SEASON/);
 
 // 3. Draft draw confirmation gate + @04 routing
-assert.throws(() => dispatchOffseasonAction({ state, applyOffseasonAction() {} }, { type: 'START_DRAFT_DRAW' }), /Illegal offseason action/);
+assert.throws(() => dispatchOffseasonAction({ type: 'START_DRAFT_DRAW' }), /Illegal offseason action/);
 state.offseason.pendingConfirm = 'DRAFT_DRAW';
-view = buildOffseasonViewModel(state);
+view = buildOffseasonViewModel();
 assert.ok(view.actions.some((a) => a.type === 'START_DRAFT_DRAW'));
 
 let routedPhase = null;
 const container = { dataset: {} };
-const engine = {
-  state,
-  applyOffseasonAction(action) {
-    if (action.type === 'START_DRAFT_DRAW') {
-      state.offseason.phase = 'lottery';
-      state.offseason.drawCompleted = true;
-      state.offseason.allocatedPicks = [{ round: 1, overall: 4 }, { round: 2, overall: 13 }];
-    }
-    if (action.type === 'LODGE_FINAL_LIST') {
-      state.offseason.phase = 'ready';
-    }
-  },
-};
-
-const mounted = mountOffseasonHub(container, engine, {
+const mounted = mountOffseasonHub(container, {
   onRouteDraftRoom(phase) { routedPhase = phase; },
 });
 mounted.dispatch({ type: 'START_DRAFT_DRAW' });
@@ -121,20 +121,20 @@ assert.strictEqual(lotteryVm.pickGuide.allocatedPicks.length, 2);
 // 4. Overfull squad -> cuts -> LODGE_FINAL_LIST -> ready
 state.offseason.phase = 'cuts';
 state.userRoster = Array.from({ length: 16 }, (_, i) => makePlayer(100 + i));
-let cutsVm = buildOffseasonViewModel(state);
+let cutsVm = buildOffseasonViewModel();
 assert.strictEqual(cutsVm.budget.isOverfull, true);
 assert.strictEqual(cutsVm.finalRoster.overfullBy, 1);
-assert.ok(!cutsVm.actions.some((a) => a.type === 'LODGE_FINAL_LIST'), 'Cannot lodge overfull list');
+assert.ok(!cutsVm.actions.some((a) => a.type === 'LODGE_FINAL_LIST'));
 
 state.userRoster = Array.from({ length: 15 }, (_, i) => makePlayer(100 + i));
-cutsVm = buildOffseasonViewModel(state);
+cutsVm = buildOffseasonViewModel();
 assert.strictEqual(cutsVm.budget.isOverfull, false);
 assert.ok(cutsVm.actions.some((a) => a.type === 'LODGE_FINAL_LIST'));
 mounted.dispatch({ type: 'LODGE_FINAL_LIST' });
 assert.strictEqual(mounted.getViewModel().phase, 'ready');
 assert.ok(mounted.getViewModel().actions.some((a) => a.type === 'ENTER_TEAM_ROOM'));
 
-// 5. Retained 15-man squad -> KEEP_SQUAD
+// 5. Retained 15-man squad -> KEEP_SQUAD + legacy-save fallbacks
 const retainedState = {
   year: 2013,
   isLegacySave: true,

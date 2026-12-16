@@ -1,69 +1,48 @@
-#!/usr/bin/env python3
-"""Build Unified 10.6 playable HTML by injecting Offseason Hub adapter, mount bridge, and Stitch UI."""
-from pathlib import Path
-import sys
+from pathlib import Path as P
+import json
+import zipfile
 
-ROOT = Path(__file__).resolve().parents[1]
-BASE_HTML = ROOT / "releases" / "playable" / "GCC-Unified-10.5.html"
-OUT_HTML = ROOT / "releases" / "playable" / "GCC-Unified-10.6.html"
-ADAPTER_JS = ROOT / "src" / "adapters" / "offseason.js"
-MOUNT_JS = ROOT / "src" / "adapters" / "offseasonMount.js"
-STITCH_HTML = ROOT / "design" / "stitch" / "offseason.html"
+w = P('.')
+base_path = w / 'releases' / 'playable' / 'GCC-Unified-10.5.html'
+out_path = w / 'releases' / 'playable' / 'GCC-Unified-10.6.html'
+
+s = base_path.read_text(encoding='utf-8')
 
 
-def inline_module(js_text: str) -> str:
-    lines = []
-    for line in js_text.splitlines():
-        if line.startswith("import "):
-            continue
-        if line.startswith("export function "):
-            line = line.replace("export function ", "function ", 1)
-        elif line.startswith("export "):
-            line = line.replace("export ", "", 1)
-        lines.append(line)
-    return "\n".join(lines)
+def rep(a, b):
+    global s
+    assert s.count(a) == 1, (a, s.count(a))
+    s = s.replace(a, b)
 
 
-def build() -> Path:
-    if not BASE_HTML.exists():
-        raise FileNotFoundError(f"Missing baseline build: {BASE_HTML}")
+stitch_html = ''
+stitch_file = w / 'design' / 'stitch' / 'offseason.html'
+zip_file = w / 'design' / 'stitch' / 'stitch_cricket_game_design_system (13).zip'
 
-    html = BASE_HTML.read_text(encoding="utf-8")
-    adapter_code = inline_module(ADAPTER_JS.read_text(encoding="utf-8"))
-    mount_code = inline_module(MOUNT_JS.read_text(encoding="utf-8"))
+if stitch_file.exists():
+    stitch_html = stitch_file.read_text(encoding='utf-8')
+elif zip_file.exists():
+    with zipfile.ZipFile(zip_file, 'r') as zf:
+        candidates = [
+            n for n in zf.namelist()
+            if n.lower().endswith('.html') and ('offseason' in n.lower() or '10.' in n.lower())
+        ]
+        if candidates:
+            stitch_html = zf.read(candidates[0]).decode('utf-8', errors='replace')
 
-    stitch_block = ""
-    if STITCH_HTML.exists():
-        stitch_block = (
-            '\n<template id="gcc-stitch-offseason-template">\n'
-            + STITCH_HTML.read_text(encoding="utf-8")
-            + "\n</template>\n"
-        )
+adapter_js = (w / 'src' / 'adapters' / 'offseason.js').read_text(encoding='utf-8')
+mount_js = (w / 'src' / 'adapters' / 'offseasonMount.js').read_text(encoding='utf-8')
 
-    injection = f"""{stitch_block}
-<script id="gcc-unified-10-6-offseason">
-(function() {{
-{adapter_code}
-{mount_code}
-  window.GCCOffseason = {{
-    buildOffseasonViewModel: buildOffseasonViewModel,
-    dispatchOffseasonAction: dispatchOffseasonAction,
-    mountOffseasonHub: mountOffseasonHub
-  }};
-}})();
-</script>
-"""
-    if "</body>" in html:
-        html = html.replace("</body>", injection + "\n</body>", 1)
-    else:
-        html += injection
+stitch_script = ''
+if stitch_html:
+    stitch_script = 'window.gccOffseasonTemplate=' + json.dumps(stitch_html) + ';'
 
-    OUT_HTML.parent.mkdir(parents=True, exist_ok=True)
-    OUT_HTML.write_text(html, encoding="utf-8")
-    return OUT_HTML
+rep(
+    '</head>',
+    '<script>' + stitch_script + adapter_js + mount_js + '</script></head>',
+)
 
+if 'Unified 10.5' in s:
+    rep('Unified 10.5', 'Unified 10.6 / Offseason')
 
-if __name__ == "__main__":
-    out = build()
-    print(f"Built {out} ({out.stat().st_size} bytes)")
-    sys.exit(0)
+out_path.write_text(s, encoding='utf-8')
