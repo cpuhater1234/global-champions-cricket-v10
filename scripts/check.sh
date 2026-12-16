@@ -4,10 +4,14 @@ python scripts/build103.py
 python scripts/build104.py
 if test -f scripts/build105.py; then python scripts/build105.py; fi
 if test -f scripts/build106.py; then python scripts/build106.py; fi
+if test -f scripts/build107.py; then python scripts/build107.py; fi
 sha256sum -c SHA256SUMS
 node_modules/.bin/tsc --strict --noEmit tests/verify.ts
 if test -f contracts/OffseasonViewModel.ts; then
   node_modules/.bin/tsc --strict --noEmit contracts/OffseasonViewModel.ts
+fi
+if test -f contracts/DraftRoomViewModel.ts; then
+  node_modules/.bin/tsc --strict --noEmit contracts/DraftRoomViewModel.ts
 fi
 python tests/test.py
 python tests/routes.py
@@ -20,4 +24,7 @@ if test -f tests/finals.py; then
 fi
 if test -f tests/offseason.py; then
   python tests/offseason.py
+fi
+if test -f tests/draft.py; then
+  python tests/draft.py
 fi
