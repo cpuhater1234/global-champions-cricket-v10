@@ -35,7 +35,7 @@ mount_js = (w / 'src' / 'adapters' / 'draftMount.js').read_text(encoding='utf-8'
 
 stitch_script = ''
 if stitch_html:
-    stitch_script = 'window.gccDraftTemplate=' + json.dumps(stitch_html) + ';'
+    stitch_script = 'window.gccDraftTemplate=' + json.dumps(stitch_html).replace('</', '<\\/') + ';'
 
 rep(
     '</head>',

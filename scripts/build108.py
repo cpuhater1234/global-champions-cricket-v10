@@ -35,7 +35,7 @@ mount_js = (w / 'src' / 'adapters' / 'playingXiMount.js').read_text(encoding='ut
 
 stitch_script = ''
 if stitch_html:
-    stitch_script = 'window.gccPlayingXITemplate=' + json.dumps(stitch_html) + ';'
+    stitch_script = 'window.gccPlayingXITemplate=' + json.dumps(stitch_html).replace('</', '<\\/') + ';'
 
 rep(
     '</head>',

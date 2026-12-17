@@ -35,7 +35,7 @@ mount_js = (w / 'src' / 'adapters' / 'confirmationsGuidesMount.js').read_text(en
 
 stitch_script = ''
 if stitch_html:
-    stitch_script = 'window.gccConfirmationsGuidesTemplate=' + json.dumps(stitch_html) + ';'
+    stitch_script = 'window.gccConfirmationsGuidesTemplate=' + json.dumps(stitch_html).replace('</', '<\\/') + ';'
 
 rep(
     '</head>',

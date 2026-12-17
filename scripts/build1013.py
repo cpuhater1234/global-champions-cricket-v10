@@ -35,7 +35,7 @@ mount_js = (w / 'src' / 'adapters' / 'playerDossierMount.js').read_text(encoding
 
 stitch_script = ''
 if stitch_html:
-    stitch_script = 'window.gccPlayerDossierTemplate=' + json.dumps(stitch_html) + ';'
+    stitch_script = 'window.gccPlayerDossierTemplate=' + json.dumps(stitch_html).replace('</', '<\\/') + ';'
 
 rep(
     '</head>',

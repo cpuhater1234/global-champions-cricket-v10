@@ -133,7 +133,9 @@
       generatedAt: leg.shareCardGeneratedAt ? String(leg.shareCardGeneratedAt) : null,
     };
 
-    const canFinishCareer = Boolean(leg.canFinishCareer ?? (year >= 2026 && !leg.careerFinished));
+    const canFinishCareer = !leg.careerFinished && Boolean(
+      leg.canFinishCareer ?? (year >= 2026)
+    );
 
     const actions = [
       { type: 'GENERATE_LEGACY_CARD' },
@@ -216,6 +218,7 @@
         break;
       case 'FINISH_CAREER':
         state.legacy.careerFinished = true;
+        state.legacy.canFinishCareer = false;
         if (typeof G?.finishCareer === 'function') G.finishCareer();
         else if (X?.dispatch) X.dispatch('finishCareer');
         break;

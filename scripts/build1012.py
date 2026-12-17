@@ -35,7 +35,7 @@ mount_js = (w / 'src' / 'adapters' / 'careerFinaleMount.js').read_text(encoding=
 
 stitch_script = ''
 if stitch_html:
-    stitch_script = 'window.gccCareerFinaleTemplate=' + json.dumps(stitch_html) + ';'
+    stitch_script = 'window.gccCareerFinaleTemplate=' + json.dumps(stitch_html).replace('</', '<\\/') + ';'
 
 rep(
     '</head>',

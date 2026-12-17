@@ -35,7 +35,7 @@ mount_js = (w / 'src' / 'adapters' / 'matchResultMount.js').read_text(encoding='
 
 stitch_script = ''
 if stitch_html:
-    stitch_script = 'window.gccMatchResultTemplate=' + json.dumps(stitch_html) + ';'
+    stitch_script = 'window.gccMatchResultTemplate=' + json.dumps(stitch_html).replace('</', '<\\/') + ';'
 
 rep(
     '</head>',
