@@ -14,80 +14,51 @@ if test -f scripts/build1013.py; then python scripts/build1013.py; fi
 if test -f scripts/build1014.py; then python scripts/build1014.py; fi
 if test -f scripts/build1015.py; then python scripts/build1015.py; fi
 if test -f scripts/build1016.py; then python scripts/build1016.py; fi
+if test -f scripts/build1017.py; then python scripts/build1017.py; fi
 sha256sum -c SHA256SUMS
 node_modules/.bin/tsc --strict --noEmit tests/verify.ts
-if test -f contracts/OffseasonViewModel.ts; then
-  node_modules/.bin/tsc --strict --noEmit contracts/OffseasonViewModel.ts
-fi
-if test -f contracts/DraftRoomViewModel.ts; then
-  node_modules/.bin/tsc --strict --noEmit contracts/DraftRoomViewModel.ts
-fi
-if test -f contracts/PlayingXIViewModel.ts; then
-  node_modules/.bin/tsc --strict --noEmit contracts/PlayingXIViewModel.ts
-fi
-if test -f contracts/SeasonHubViewModel.ts; then
-  node_modules/.bin/tsc --strict --noEmit contracts/SeasonHubViewModel.ts
-fi
-if test -f contracts/LiveMatchdayViewModel.ts; then
-  node_modules/.bin/tsc --strict --noEmit contracts/LiveMatchdayViewModel.ts
-fi
-if test -f contracts/MatchResultViewModel.ts; then
-  node_modules/.bin/tsc --strict --noEmit contracts/MatchResultViewModel.ts
-fi
-if test -f contracts/CareerLegacyViewModel.ts; then
-  node_modules/.bin/tsc --strict --noEmit contracts/CareerLegacyViewModel.ts
-fi
-if test -f contracts/PlayerDossierViewModel.ts; then
-  node_modules/.bin/tsc --strict --noEmit contracts/PlayerDossierViewModel.ts
-fi
-if test -f contracts/ScorecardViewModel.ts; then
-  node_modules/.bin/tsc --strict --noEmit contracts/ScorecardViewModel.ts
-fi
-if test -f contracts/TradePreMatchViewModel.ts; then
-  node_modules/.bin/tsc --strict --noEmit contracts/TradePreMatchViewModel.ts
-fi
-if test -f contracts/ConfirmationsGuidesViewModel.ts; then
-  node_modules/.bin/tsc --strict --noEmit contracts/ConfirmationsGuidesViewModel.ts
-fi
+for c in \
+  contracts/OffseasonViewModel.ts \
+  contracts/DraftRoomViewModel.ts \
+  contracts/PlayingXIViewModel.ts \
+  contracts/SeasonHubViewModel.ts \
+  contracts/LiveMatchdayViewModel.ts \
+  contracts/MatchResultViewModel.ts \
+  contracts/CareerLegacyViewModel.ts \
+  contracts/PlayerDossierViewModel.ts \
+  contracts/ScorecardViewModel.ts \
+  contracts/TradePreMatchViewModel.ts \
+  contracts/ConfirmationsGuidesViewModel.ts \
+  contracts/TitleViewModel.ts \
+  contracts/ChooseClubViewModel.ts \
+  contracts/SigningWindowViewModel.ts
+do
+  if test -f "$c"; then
+    node_modules/.bin/tsc --strict --noEmit "$c"
+  fi
+done
 python tests/test.py
 python tests/routes.py
 if test -f tests/xi.py; then
   python tests/xi.py
   node_modules/.bin/tsc --strict --noEmit .cache/m105.ts
 fi
-if test -f tests/finals.py; then
-  python tests/finals.py
-fi
-if test -f tests/offseason.py; then
-  python tests/offseason.py
-fi
-if test -f tests/draft.py; then
-  python tests/draft.py
-fi
-if test -f tests/playing_xi.py; then
-  python tests/playing_xi.py
-fi
-if test -f tests/season_hub.py; then
-  python tests/season_hub.py
-fi
-if test -f tests/live_matchday.py; then
-  python tests/live_matchday.py
-fi
-if test -f tests/match_result.py; then
-  python tests/match_result.py
-fi
-if test -f tests/career_finale.py; then
-  python tests/career_finale.py
-fi
-if test -f tests/player_dossier.py; then
-  python tests/player_dossier.py
-fi
-if test -f tests/full_scorecard.py; then
-  python tests/full_scorecard.py
-fi
-if test -f tests/trade_prematch.py; then
-  python tests/trade_prematch.py
-fi
-if test -f tests/confirmations_guides.py; then
-  python tests/confirmations_guides.py
-fi
+for t in \
+  tests/finals.py \
+  tests/offseason.py \
+  tests/draft.py \
+  tests/playing_xi.py \
+  tests/season_hub.py \
+  tests/live_matchday.py \
+  tests/match_result.py \
+  tests/career_finale.py \
+  tests/player_dossier.py \
+  tests/full_scorecard.py \
+  tests/trade_prematch.py \
+  tests/confirmations_guides.py \
+  tests/early_screens.py
+do
+  if test -f "$t"; then
+    python "$t"
+  fi
+done
