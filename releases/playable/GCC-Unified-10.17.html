@@ -13349,6 +13349,52 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     return 'BAT';
   }
 
+  function canRenderCanvasCard() {
+    if (typeof window === 'undefined') return false;
+    if (typeof window.GCC?.generateLegacyCard === 'function') return true;
+    if (typeof window.legacyShare?.generate === 'function') return true;
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') return false;
+    try {
+      const canvas = document.createElement('canvas');
+      return Boolean(canvas && typeof canvas.getContext === 'function' && canvas.getContext('2d'));
+    } catch {
+      return false;
+    }
+  }
+
+  function renderCanvasLegacyCard(vm) {
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+      return null;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 630;
+    const ctx = canvas.getContext && canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.fillStyle = '#0b1220';
+    ctx.fillRect(0, 0, 1200, 630);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(48, 48, 1104, 534);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 48px sans-serif';
+    ctx.fillText('Global Champions Cricket', 88, 130);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.fillText(`${vm.clubName} (${vm.clubShortName}) — ${vm.verdict.tierBand}`, 88, 195);
+    ctx.fillStyle = '#facc15';
+    ctx.font = 'bold 96px sans-serif';
+    ctx.fillText(`${vm.verdict.managerScore} / 1000`, 88, 320);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '28px sans-serif';
+    ctx.fillText(`${vm.verdict.titlesWon} Titles  •  ${vm.verdict.overallRecordText} (${vm.verdict.winPctText})`, 88, 390);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '24px sans-serif';
+    ctx.fillText(vm.verdict.headline, 88, 450);
+
+    return typeof canvas.toDataURL === 'function' ? canvas.toDataURL('image/png') : null;
+  }
+
   function buildCareerLegacyViewModel(overrideState) {
     const state = getState(overrideState);
     const leg = state.legacy || state.careerFinale || {};
@@ -13453,16 +13499,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }));
 
     const shareCard = {
-      supported: true,
+      supported: canRenderCanvasCard(),
       width: 1200,
       height: 630,
       dataUrl: leg.shareCardDataUrl ? String(leg.shareCardDataUrl) : null,
       generatedAt: leg.shareCardGeneratedAt ? String(leg.shareCardGeneratedAt) : null,
     };
 
-    const canFinishCareer = !leg.careerFinished && Boolean(
-      leg.canFinishCareer ?? (year >= 2026)
-    );
+    const canFinishCareer = !leg.careerFinished && Boolean(leg.canFinishCareer ?? (year >= 2026));
 
     const actions = [
       { type: 'GENERATE_LEGACY_CARD' },
@@ -13534,7 +13578,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         } else if (typeof window !== 'undefined' && typeof window.legacyShare?.generate === 'function') {
           dataUrl = window.legacyShare.generate(vm);
         } else {
-          dataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+          dataUrl = renderCanvasLegacyCard(vm);
+        }
+        if (!dataUrl) {
+          return { ok: false, error: 'Legacy card generation is not supported in this environment.' };
         }
         state.legacy.shareCardDataUrl = dataUrl;
         state.legacy.shareCardGeneratedAt = new Date().toISOString();
@@ -13984,9 +14031,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
 
   function formatStrikeRate(runs, balls, rawSr) {
-    if (rawSr != null && rawSr !== '') return Number(rawSr).toFixed(1);
+    if (rawSr != null && rawSr !== '' && Number.isFinite(Number(rawSr))) {
+      return Number(rawSr).toFixed(1);
+    }
     const b = Number(balls ?? 0);
-    if (b <= 0) return '0.0';
+    if (!Number.isFinite(b) || b <= 0) return null;
     return ((Number(runs ?? 0) * 100) / b).toFixed(1);
   }
 
@@ -13998,10 +14047,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
 
   function formatEconomy(runs, oversText, rawEcon) {
-    if (rawEcon != null && rawEcon !== '') return Number(rawEcon).toFixed(2);
+    if (rawEcon != null && rawEcon !== '' && Number.isFinite(Number(rawEcon))) {
+      return Number(rawEcon).toFixed(2);
+    }
     const balls = oversToBalls(oversText);
-    if (balls <= 0) return '0.00';
+    if (!Number.isFinite(balls) || balls <= 0) return null;
     return ((Number(runs ?? 0) * 6) / balls).toFixed(2);
+  }
+
+  function normalizeMaidens(raw) {
+    if (raw == null || raw === '') return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : null;
   }
 
   function normalizePotm(raw) {
@@ -14041,7 +14098,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         ...(bw.playerId != null || bw.id != null ? { playerId: Number(bw.playerId ?? bw.id) } : {}),
         name: String(bw.name ?? ''),
         overs,
-        maidens: Number(bw.maidens ?? 0),
+        maidens: normalizeMaidens(bw.maidens),
         runs,
         wickets: Number(bw.wickets ?? 0),
         economy: formatEconomy(runs, overs, bw.economy ?? bw.econ),
@@ -14191,7 +14248,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
 
   if (typeof window !== 'undefined') {
-    window.GCCScorecards = {
+    // Preserve existing window.GCCScorecards bridge (open, entries, resolve, archive, dispatch).
+    window.GCCFullScorecardAdapter = {
       buildFullScorecardViewModel,
       dispatchFullScorecardAction,
       model: buildFullScorecardViewModel,
@@ -14205,9 +14263,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       throw new Error('mountFullScorecard requires a container element');
     }
 
-    const api = typeof window !== 'undefined' ? window.GCCScorecards : null;
+    const api = typeof window !== 'undefined' ? window.GCCFullScorecardAdapter : null;
     if (!api) {
-      throw new Error('window.GCCScorecards must be loaded before mountFullScorecard');
+      throw new Error('window.GCCFullScorecardAdapter must be loaded before mountFullScorecard');
     }
 
     const onClose = options.onClose || (() => {
@@ -14255,15 +14313,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       initialVm,
     };
 
-    if (typeof window !== 'undefined' && window.GCCScorecards) {
-      window.GCCScorecards.mountFullScorecard = mountFullScorecard;
+    if (typeof window !== 'undefined' && window.GCCFullScorecardAdapter) {
+      window.GCCFullScorecardAdapter.mountFullScorecard = mountFullScorecard;
     }
     return handle;
   }
 
   if (typeof window !== 'undefined') {
-    window.GCCScorecards = window.GCCScorecards || {};
-    window.GCCScorecards.mountFullScorecard = mountFullScorecard;
+    window.GCCFullScorecardAdapter = window.GCCFullScorecardAdapter || {};
+    window.GCCFullScorecardAdapter.mountFullScorecard = mountFullScorecard;
   }
 })();
 </script><script>window.gccTradePreMatchTemplate="<!DOCTYPE html><html lang=\"en\"><head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>14. Modal - Trade Builder &amp; Toss - Global Champions Cricket<\/title>\n  <script src=\"https://cdn.tailwindcss.com?plugins=forms,container-queries\"><\/script>\n  <script id=\"tailwind-config\">/** @type {import('tailwindcss').Config} */\nglobalThis.tailwind = globalThis.tailwind || {};\nglobalThis.tailwind.config = {\n  darkMode: 'class',\n  theme: {\n    extend: {\n      colors: {\n        'primary': '#E7A842',\n        'on-primary': '#0C151C',\n        'secondary': '#8FBD73',\n        'on-secondary': '#0C151C',\n        'tertiary': '#E56F46',\n        'on-tertiary': '#0C151C',\n        'surface': '#0C151C',\n        'on-surface': '#F3EFE5',\n        'surface-container-low': '#121F29',\n        'surface-container': '#1B2B35',\n        'surface-container-high': '#263943',\n        'on-surface-variant': '#9AA4A4',\n        'paper': '#F3EFE5',\n        'on-paper': '#0C151C',\n        'paper-subtle': '#E8E2D5',\n        'on-paper-subtle': '#4D5A59',\n        'paper-deep': '#D5CDBC',\n        'paper-ink-subtle': '#5E6B68',\n        'pitch-deep': '#285C4C',\n        'on-pitch-deep': '#F3EFE5',\n        'wicket': '#C75649',\n        'on-wicket': '#080D12',\n        'wicket-surface': '#FBEEED',\n        'on-wicket-surface': '#8C1E1B',\n        'wicket-border': '#E07B78',\n        'four': '#1C5885',\n        'on-four': '#F3EFE5',\n        'four-border': '#7AB3DE',\n        'six': '#7A580E',\n        'on-six': '#F3EFE5',\n        'outline': '#5B6369',\n        'outline-variant': '#263943',\n      },\n      borderRadius: {\n        'sm': '2px',\n        'DEFAULT': '4px',\n        'md': '6px',\n        'lg': '8px',\n        'full': '9999px',\n      },\n      spacing: {\n        'gutter-xs': '4px',\n        'gutter-sm': '8px',\n        'gutter-md': '12px',\n        'gutter-lg': '16px',\n        'gutter-xl': '24px',\n        'section': '32px',\n        'page-margin': '48px',\n      },\n      fontFamily: {\n        'display': ['\"Barlow Condensed\"', 'sans-serif'],\n        'headline': ['\"Barlow Condensed\"', 'sans-serif'],\n        'title': ['\"Inter\"', 'sans-serif'],\n        'body': ['\"Inter\"', 'sans-serif'],\n        'label': ['\"Inter\"', 'sans-serif'],\n      },\n      fontSize: {\n        'display-lg': ['72px', { lineHeight: '68px', letterSpacing: '-1.4px', fontWeight: '800' }],\n        'display-lg-mobile': ['32px', { lineHeight: '32px', letterSpacing: '-0.6px', fontWeight: '800' }],\n        'display-md': ['56px', { lineHeight: '54px', letterSpacing: '-1.0px', fontWeight: '800' }],\n        'display-md-mobile': ['30px', { lineHeight: '30px', letterSpacing: '-0.5px', fontWeight: '800' }],\n        'headline-lg': ['36px', { lineHeight: '38px', letterSpacing: '-0.4px', fontWeight: '700' }],\n        'headline-lg-mobile': ['28px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],\n        'headline-md': ['24px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],\n        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],\n        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],\n        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],\n        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],\n        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],\n        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.9px', fontWeight: '600' }],\n        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '1.2px', fontWeight: '500' }],\n      },\n      transitionDuration: {\n        'state-change': '120ms',\n        'surface-enter': '220ms',\n        'surface-exit': '150ms',\n      },\n      transitionDelay: {\n        'state-change': '0ms',\n        'surface-enter': '0ms',\n        'surface-exit': '0ms',\n      },\n      transitionTimingFunction: {\n        'state-change': 'ease-out',\n        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',\n        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',\n      },\n    },\n  },\n};\nif (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;\n<\/script>\n  <link href=\"https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&amp;family=Inter:wght@400;500;600;700&amp;display=swap\" rel=\"stylesheet\">\n  <link href=\"https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block\" rel=\"stylesheet\">\n  <style>\n    :root {\n      --ink: #0C151C;\n      --ink-2: #121F29;\n      --ink-3: #1B2B35;\n      --paper: #F3EFE5;\n      --amber: #E7A842;\n      --green: #8FBD73;\n      --orange: #E56F46;\n      --font-display: \"Barlow Condensed\", sans-serif;\n      --font-body: \"Inter\", sans-serif;\n    }\n    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }\n    .pitch-backdrop {\n      background-image:\n        radial-gradient(ellipse 58% 48% at 8% -4%, rgb(231 168 66 / 14%) 0%, transparent 72%),\n        radial-gradient(ellipse 58% 48% at 92% -4%, rgb(231 168 66 / 14%) 0%, transparent 72%),\n        radial-gradient(ellipse 60% 50% at 85% 90%, rgb(40 92 76 / 28%), transparent 70%),\n        repeating-linear-gradient(90deg, rgb(40 92 76 / 6%) 0 84px, rgb(12 21 28 / 6%) 84px 168px);\n      background-size: 100% 100%;\n    }\n    [role=\"dialog\"] {\n      border-color: rgb(243 239 229 / 12%);\n      box-shadow: 0 24px 64px rgb(0 0 0 / 54%), inset 0 1px 0 rgb(243 239 229 / 6%);\n    }\n    .broadcast-hero {\n      background: linear-gradient(135deg, var(--ink-2) 0%, var(--ink-3) 100%);\n      border: 1px solid rgb(243 239 229 / 12%);\n      border-bottom: 4px solid var(--amber);\n      border-radius: 4px 16px 4px 4px;\n      box-shadow: 0 14px 36px rgb(0 0 0 / 42%), inset 0 1px 0 rgb(243 239 229 / 6%);\n    }\n  <\/style>\n<\/head>\n<body class=\"bg-surface text-on-surface font-body antialiased\">\n  <div class=\"min-h-[1024px] pitch-backdrop flex flex-col items-center justify-center gap-section p-gutter-lg md:p-page-margin\" data-stitch-vh=\"min-h-[1024px]===min-h-screen\">\n\n    <!-- Modal 1: Trade Builder (tradeBuilder) -->\n    <div role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"trade-title\" class=\"w-full max-w-2xl bg-surface-container-low border border-outline rounded-md overflow-hidden flex flex-col\">\n      <header class=\"flex items-center justify-between gap-gutter-md px-gutter-xl py-gutter-lg border-b border-outline-variant bg-surface\">\n        <div class=\"flex flex-col\">\n          <span data-design-text-token=\"label-sm\" class=\"font-label text-label-sm uppercase text-primary\">TRADE BUILDER \u2022 2008<\/span>\n          <h1 id=\"trade-title\" data-design-text-token=\"headline-lg\" class=\"font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface\">\n            Construct Franchise Trade\n          <\/h1>\n        <\/div>\n        <button data-component-id=\"button-icon\" data-component-type=\"button\" data-component-variant=\"icon\" type=\"button\" aria-label=\"Close trade builder\" class=\"inline-flex items-center justify-center w-11 h-11 rounded bg-surface-container text-on-surface border border-outline hover:border-primary\">\n          <span class=\"material-symbols-outlined\" style=\"font-size: 20px;\" aria-hidden=\"true\">close<\/span>\n        <\/button>\n      <\/header>\n\n      <div class=\"p-gutter-xl flex flex-col gap-gutter-lg\">\n        <!-- Partner Selector -->\n        <div class=\"flex flex-col gap-gutter-xs\">\n          <label for=\"trade-partner\" data-design-text-token=\"label-sm\" class=\"font-label text-label-sm uppercase text-on-surface-variant\">TRADE PARTNER<\/label>\n          <select id=\"trade-partner\" class=\"min-h-11 px-gutter-md py-gutter-sm rounded bg-surface-container border border-outline text-on-surface font-body text-body-md focus:border-primary focus:ring-0\">\n            <option>Kolkata Knight Riders (KKR)<\/option>\n            <option>Rajasthan Royals (RR)<\/option>\n            <option>Delhi Capitals (DC)<\/option>\n          <\/select>\n        <\/div>\n\n        <!-- Two-Column: You Give (Paper) vs You Receive (Dark Ink) -->\n        <div class=\"grid grid-cols-1 sm:grid-cols-2 gap-gutter-md\">\n          <div class=\"bg-paper text-on-paper p-gutter-lg rounded-sm border border-paper-deep flex flex-col gap-gutter-md\">\n            <div class=\"flex items-center gap-gutter-xs\">\n              <svg viewBox=\"0 0 24 24\" fill=\"currentColor\" class=\"w-4 h-4 text-on-wicket-surface\" aria-hidden=\"true\">\n                <path d=\"M6 3h5v18H6V3zm7 0h5v18h-5V3z\"><\/path>\n              <\/svg>\n              <span data-design-text-token=\"label-sm\" class=\"font-label text-label-sm uppercase text-on-wicket-surface\">YOU GIVE (MI)<\/span>\n            <\/div>\n            <label for=\"give-asset\" class=\"sr-only\">Outgoing player or pick<\/label>\n            <select id=\"give-asset\" class=\"min-h-11 px-gutter-md py-gutter-xs rounded-sm bg-paper-subtle border border-paper-deep text-on-paper font-body text-body-md\">\n              <option>Ashish Nehra (BOWL \u2022 79)<\/option>\n              <option>2009 Round 2 Draft Pick<\/option>\n            <\/select>\n            <div class=\"grid grid-cols-3 border-t border-paper-deep pt-gutter-sm text-center tabular-nums\">\n              <div class=\"flex flex-col\">\n                <span data-design-text-token=\"label-sm\" class=\"font-label text-label-sm uppercase text-on-paper-subtle\">ROLE<\/span>\n                <span data-design-text-token=\"label-md\" class=\"font-label text-label-md text-on-paper\">BOWL<\/span>\n              <\/div>\n              <div class=\"flex flex-col\">\n                <span data-design-text-token=\"label-sm\" class=\"font-label text-label-sm uppercase text-on-paper-subtle\">AGE<\/span>\n                <span data-design-text-token=\"label-md\" class=\"font-label text-label-md text-on-paper\">28<\/span>\n              <\/div>\n              <div class=\"flex flex-col\">\n                <span data-design-text-token=\"label-sm\" class=\"font-label text-label-sm uppercase text-on-paper-subtle\">OVR<\/span>\n                <span><span data-design-text-token=\"label-md\" class=\"inline-block px-2 rounded-sm bg-surface-container text-on-surface font-label text-label-md\">79<\/span><\/span>\n              <\/div>\n            <\/div>\n          <\/div>\n\n          <div class=\"bg-surface-container text-on-surface p-gutter-lg rounded-md border border-outline flex flex-col gap-gutter-md\">\n            <div class=\"flex items-center gap-gutter-xs\">\n              <svg viewBox=\"0 0 24 24\" fill=\"currentColor\" class=\"w-4 h-4 text-secondary\" aria-hidden=\"true\">\n                <path d=\"M13 2L4 14h6l-1 8 9-12h-6l1-8z\"><\/path>\n              <\/svg>\n              <span data-design-text-token=\"label-sm\" class=\"font-label text-label-sm uppercase text-secondary\">YOU RECEIVE (KKR)<\/span>\n            <\/div>\n            <label for=\"receive-asset\" class=\"sr-only\">Incoming player or pick<\/label>\n            <select id=\"receive-asset\" class=\"min-h-11 px-gutter-md py-gutter-xs rounded bg-surface-container-low border border-outline text-on-surface font-body text-body-md\">\n              <option>Brendon McCullum (WK-BAT \u2022 82)<\/option>\n              <option>Ishant Sharma (BOWL \u2022 80)<\/option>\n            <\/select>\n            <div class=\"grid grid-cols-3 border-t border-outline-variant pt-gutter-sm text-center tabular-nums\">\n              <div class=\"flex flex-col\">\n                <span data-design-text-token=\"label-sm\" class=\"font-label text-label-sm uppercase text-on-surface-variant\">ROLE<\/span>\n                <span data-design-text-token=\"label-md\" class=\"font-label text-label-md text-on-surface\">WK-BAT<\/span>\n              <\/div>\n              <div class=\"flex flex-col\">\n                <span data-design-text-token=\"label-sm\" class=\"font-label text-label-sm uppercase text-on-surface-variant\">AGE<\/span>\n                <span data-design-text-token=\"label-md\" class=\"font-label text-label-md text-on-surface\">26<\/span>\n              <\/div>\n              <div class=\"flex flex-col\">\n                <span data-design-text-token=\"label-sm\" class=\"font-label text-label-sm uppercase text-on-surface-variant\">OVR<\/span>\n                <span data-design-text-token=\"title-md\" class=\"font-title text-title-md text-secondary\">82<\/span>\n              <\/div>\n            <\/div>\n          <\/div>\n        <\/div>\n      <\/div>\n\n      <footer class=\"px-gutter-xl py-gutter-lg border-t border-outline-variant bg-surface flex flex-wrap items-center justify-between gap-gutter-sm\">\n        <span data-design-text-token=\"label-sm\" class=\"font-label text-label-sm uppercase text-tertiary\">ADD ASSET OR PICK TO MATCH VALUE<\/span>\n        <div class=\"flex items-center gap-gutter-sm\">\n          <button type=\"button\" class=\"min-h-11 px-gutter-lg py-gutter-sm rounded bg-surface-container text-on-surface border border-outline hover:border-on-surface\">\n            <span data-design-text-token=\"label-lg\" class=\"font-label text-label-lg\">Cancel<\/span>\n          <\/button>\n          <button type=\"button\" disabled aria-disabled=\"true\" class=\"min-h-11 px-gutter-lg py-gutter-sm rounded bg-surface-container-low text-on-surface-variant border border-outline-variant cursor-not-allowed\">\n            <span data-design-text-token=\"label-lg\" class=\"font-label text-label-lg\">Propose Trade<\/span>\n          <\/button>\n        <\/div>\n      <\/footer>\n    <\/div>\n\n    <!-- Modal 2: Pre-Match Coin Toss Choice (tossChoice) with Shared Broadcast Hero -->\n    <div role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"toss-title\" class=\"w-full max-w-2xl broadcast-hero p-gutter-xl flex flex-col gap-gutter-lg\">\n      <header class=\"border-b border-outline-variant pb-gutter-md flex flex-wrap items-center justify-between gap-gutter-md\">\n        <div>\n          <span data-design-text-token=\"label-sm\" class=\"font-label text-label-sm uppercase text-primary\">PRE-MATCH TOSS \u2022 WANKHEDE STADIUM<\/span>\n          <h2 id=\"toss-title\" data-design-text-token=\"headline-lg\" class=\"font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface\">\n            Mumbai Indians won the toss\n          <\/h2>\n        <\/div>\n        <span data-design-text-token=\"label-sm\" class=\"font-label text-label-sm uppercase text-secondary\">PACE +3 \u2022 DEW LATE<\/span>\n      <\/header>\n\n      <div class=\"grid grid-cols-1 sm:grid-cols-2 gap-gutter-md\">\n        <button type=\"button\" class=\"min-h-11 p-gutter-lg rounded-sm bg-primary text-on-primary border border-on-primary flex items-center justify-between gap-gutter-md hover:bg-paper focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary\">\n          <div class=\"flex items-center gap-gutter-sm\">\n            <svg viewBox=\"0 0 24 24\" fill=\"currentColor\" class=\"w-5 h-5\" aria-hidden=\"true\">\n              <path d=\"M18.5 3.5l2 2-9.9 9.9-2-2L18.5 3.5zM6.6 15.4l2 2-2.8 2.8-2-2 2.8-2.8z\"><\/path>\n            <\/svg>\n            <span data-design-text-token=\"label-lg\" class=\"font-label text-label-lg\">Bat First<\/span>\n          <\/div>\n          <span data-design-text-token=\"label-sm\" class=\"font-label text-label-sm uppercase\">SET TARGET<\/span>\n        <\/button>\n\n        <button type=\"button\" class=\"min-h-11 p-gutter-lg rounded-sm bg-surface-container text-on-surface border border-outline flex items-center justify-between gap-gutter-md hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary\">\n          <div class=\"flex items-center gap-gutter-sm\">\n            <svg viewBox=\"0 0 24 24\" fill=\"currentColor\" class=\"w-5 h-5 text-primary\" aria-hidden=\"true\">\n              <circle cx=\"12\" cy=\"12\" r=\"9\"><\/circle>\n            <\/svg>\n            <span data-design-text-token=\"label-lg\" class=\"font-label text-label-lg\">Field First<\/span>\n          <\/div>\n          <span data-design-text-token=\"label-sm\" class=\"font-label text-label-sm uppercase text-on-surface-variant\">CHASE UNDER DEW<\/span>\n        <\/button>\n      <\/div>\n    <\/div>\n\n  <\/div>\n\n\n<\/body><\/html>";(function () {
@@ -14934,237 +14992,250 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
 })();
 </script><script>(function () {
-  function getState(overrideState) {
-    if (overrideState) return overrideState;
-    return (typeof window !== 'undefined' && window.GCC?.state) || {};
+  function getEngine(engineOverride) {
+    return engineOverride?.GCC || (typeof window !== 'undefined' ? window.GCC : null) || null;
   }
 
-  // --- @01. Title Screen ---
-  function buildTitleViewModel(overrideState) {
-    const state = getState(overrideState);
-    const t = state.titleScreen || {};
-    const saved = Boolean(t.saved ?? state.hasSavedCareer ?? false);
-    const storageBlocked = Boolean(t.storageBlocked ?? state.storageBlocked ?? false);
-    const primaryCta = saved ? 'CONTINUE_CAREER' : 'NEW_CAREER';
+  function getHost(engineOverride) {
+    return engineOverride?.GCC8 || (typeof window !== 'undefined' ? window.GCC8 : null) || null;
+  }
 
-    const actions = [{ type: 'NEW_CAREER' }, { type: 'OPEN_GUIDE' }];
-    if (saved) actions.unshift({ type: 'CONTINUE_CAREER' });
+  function getState(overrideState, engineOverride) {
+    if (overrideState) return overrideState;
+    if (engineOverride?.state) return engineOverride.state;
+    return getEngine(engineOverride)?.state || {};
+  }
+
+  function getClubs(state, engineOverride) {
+    const G = getEngine(engineOverride);
+    if (Array.isArray(G?.CLUBS) && G.CLUBS.length > 0) return G.CLUBS;
+    if (Array.isArray(state.clubs) && state.clubs.length > 0) return state.clubs;
+    if (Array.isArray(state.teams)) return state.teams;
+    return [];
+  }
+
+  function toConditionLevel(val) {
+    if (val === 'low' || val === 'mid' || val === 'high') return val;
+    const n = Number(val ?? 50);
+    if (n >= 70) return 'high';
+    if (n >= 40) return 'mid';
+    return 'low';
+  }
+
+  const LEVEL_TEXT = { high: 'High', mid: 'Medium', low: 'Low' };
+
+  function toConditionBand(key, label, raw) {
+    if (raw && typeof raw === 'object') {
+      const level = toConditionLevel(raw.level ?? raw.score ?? raw.value);
+      return {
+        key,
+        label,
+        level,
+        valueText: String(raw.valueText ?? raw.label ?? LEVEL_TEXT[level]),
+      };
+    }
+    const level = toConditionLevel(raw);
+    return { key, label, level, valueText: LEVEL_TEXT[level] };
+  }
+
+  function toSpeed(val) {
+    const n = Number(val ?? 1);
+    return (n === 2 || n === 4) ? n : 1;
+  }
+
+  function hasSavedCareer(state, engineOverride) {
+    const G = getEngine(engineOverride);
+    if (typeof G?.hasSave === 'function') return Boolean(G.hasSave());
+    if (state.saveInfo?.saved != null) return Boolean(state.saveInfo.saved);
+    return Boolean(state.userClub && (Number(state.year) > 0 || Number(state.round) > 0));
+  }
+
+  function ensureConfirmationDialog(state, dialogType) {
+    state.confirmationsGuides = state.confirmationsGuides || {};
+    if (state.confirmationsGuides.dialogType !== dialogType) {
+      state.confirmationsGuides.dialogType = dialogType;
+    }
+  }
+
+  function buildTitleViewModel(overrideState, engineOverride) {
+    const state = getState(overrideState, engineOverride);
+    const ts = state.titleScreen || {};
+    const saved = ts.saved != null ? Boolean(ts.saved) : hasSavedCareer(state, engineOverride);
+    const saveInfo = {
+      saved,
+      saveKey: String(ts.saveKey ?? state.saveInfo?.saveKey ?? 'gcc-save-v10'),
+      clubName: ts.clubName != null ? String(ts.clubName) : (state.userClub?.name != null ? String(state.userClub.name) : null),
+      seasonLabel: ts.seasonLabel != null ? String(ts.seasonLabel) : (state.year != null ? String(state.year) : null),
+      resumeNote: ts.resumeNote != null ? String(ts.resumeNote) : (state.saveInfo?.updatedAt ? `Autosaved ${state.saveInfo.updatedAt}` : null),
+      storageBlocked: Boolean(ts.storageBlocked ?? state.storageWarning ?? false),
+      hasSilentRecoveryCheckpoint: Boolean(ts.hasSilentRecoveryCheckpoint ?? state.saveInfo?.hasCheckpoint ?? false),
+    };
+
+    const actions = [];
+    if (saved) actions.push({ type: 'CONTINUE_CAREER' });
+    actions.push({ type: 'NEW_CAREER' });
+    actions.push({ type: 'OPEN_GUIDE' });
 
     return {
-      title: String(t.title ?? 'Global Champions Cricket'),
-      subtitle: String(t.subtitle ?? 'Inaugural Season'),
-      saveInfo: {
-        saved,
-        saveKey: String(t.saveKey ?? 'gcc-save-v10'),
-        clubName: t.clubName != null ? String(t.clubName) : null,
-        seasonLabel: t.seasonLabel != null ? String(t.seasonLabel) : null,
-        resumeNote: t.resumeNote != null ? String(t.resumeNote) : null,
-        storageBlocked,
-        hasSilentRecoveryCheckpoint: Boolean(t.hasSilentRecoveryCheckpoint),
-      },
-      primaryCta,
+      title: String(ts.title ?? state.title ?? 'Global Champions Cricket'),
+      subtitle: String(ts.subtitle ?? state.subtitle ?? 'Inaugural Season'),
+      saveInfo,
+      primaryCta: saved ? 'CONTINUE_CAREER' : 'NEW_CAREER',
       continueDisabled: !saved,
-      storageWarning: storageBlocked
-        ? 'Browser storage is blocked — autosave cannot persist across reloads.'
-        : null,
+      storageWarning: state.storageWarning ? String(state.storageWarning) : null,
       actions,
     };
   }
 
-  function dispatchTitleAction(action, engineOverride) {
-    if (!action || typeof action.type !== 'string') {
-      return { ok: false, error: 'Invalid Title action.' };
-    }
-    const G = engineOverride?.GCC || (typeof window !== 'undefined' ? window.GCC : null);
-    const X = engineOverride?.GCC8 || (typeof window !== 'undefined' ? window.GCC8 : null);
-    const state = engineOverride?.state || G?.state || {};
-    const vm = buildTitleViewModel(state);
-
-    if (!vm.actions.some((a) => a.type === action.type)) {
-      throw new Error(`Illegal Title action ${action.type}`);
-    }
-
-    switch (action.type) {
-      case 'CONTINUE_CAREER':
-        if (vm.saveInfo.hasSilentRecoveryCheckpoint && typeof G?.recoverSaveSilently === 'function') {
-          G.recoverSaveSilently();
-        }
-        if (typeof G?.continueCareer === 'function') G.continueCareer();
-        else if (X?.dispatch) X.dispatch('continue');
-        break;
-      case 'NEW_CAREER':
-        if (vm.saveInfo.saved) {
-          state.confirmationsGuides = state.confirmationsGuides || {};
-          state.confirmationsGuides.dialogType = 'career-choice';
-          if (X?.dispatch) X.dispatch('careerChoice');
-        } else if (typeof G?.newCareer === 'function') {
-          G.newCareer();
-        } else if (X?.dispatch) {
-          X.dispatch('newCareer');
-        }
-        break;
-      case 'OPEN_GUIDE':
-        state.confirmationsGuides = state.confirmationsGuides || {};
-        state.confirmationsGuides.dialogType = 'handbook';
-        if (X?.dispatch) X.dispatch('guide');
-        break;
-      default:
-        return { ok: false, error: `Unhandled Title action: ${action.type}` };
-    }
-    if (typeof X?.render === 'function') X.render(true);
-    return { ok: true };
-  }
-
-  // --- @02. Choose Founding Club ---
-  function normalizeBand(raw, key, label) {
-    const lvl = String(raw?.level ?? 'mid').toLowerCase();
+  function mapClub(c, idx) {
+    const shortName = String(c.shortName ?? c.abbr ?? c.name ?? `C${idx + 1}`).toUpperCase();
     return {
-      key,
-      label,
-      level: ['low', 'mid', 'high'].includes(lvl) ? lvl : 'mid',
-      valueText: String(raw?.valueText ?? raw?.value ?? 'Balanced'),
+      clubId: Number(c.clubId ?? c.id ?? idx + 1),
+      clubName: String(c.clubName ?? c.name ?? shortName),
+      shortName,
+      isExpansion: Boolean(c.isExpansion),
+      ground: String(c.ground ?? c.venue ?? ''),
+      traitPill: String(c.traitPill ?? c.identityTag ?? c.style ?? 'Balanced'),
+      groundRead: String(c.groundRead ?? c.pitchTrait ?? c.pitch ?? ''),
+      plan: String(c.plan ?? c.blurb ?? c.summary ?? ''),
+      conditionBands: [
+        toConditionBand('pace_carry', 'Pace & carry', c.paceCarry ?? c.batting ?? c.bat ?? 60),
+        toConditionBand('spin_grip', 'Spin & grip', c.spinGrip ?? c.bowling ?? c.bowl ?? 60),
+        toConditionBand('boundaries', 'Boundaries', c.boundaries ?? c.conditions ?? c.pace ?? 55),
+      ],
     };
   }
 
-  function buildChooseClubViewModel(overrideState) {
-    const state = getState(overrideState);
-    const cc = state.chooseClub || {};
-    const clubsRaw = Array.isArray(cc.clubs) ? cc.clubs : [];
-    const clubs = clubsRaw.map((c) => ({
-      clubId: Number(c.clubId ?? c.id ?? 0),
-      clubName: String(c.clubName ?? c.name ?? ''),
-      shortName: String(c.shortName ?? c.abbr ?? ''),
-      isExpansion: Boolean(c.isExpansion),
-      ground: String(c.ground ?? c.homeGround ?? ''),
-      traitPill: String(c.traitPill ?? 'Balanced'),
-      groundRead: String(c.groundRead ?? ''),
-      plan: String(c.plan ?? ''),
-      conditionBands: Array.isArray(c.conditionBands) && c.conditionBands.length === 3
-        ? c.conditionBands
-        : [
-            normalizeBand(c.paceCarry, 'pace_carry', 'Pace & carry'),
-            normalizeBand(c.spinGrip, 'spin_grip', 'Spin & grip'),
-            normalizeBand(c.boundaries, 'boundaries', 'Boundaries'),
-          ],
-    }));
-
-    const drawRaw = cc.draw || {};
-    const totalCount = Number(drawRaw.totalCount ?? (clubs.length || 8));
-    const revealedCount = Number(drawRaw.revealedCount ?? totalCount);
-    const complete = Boolean(drawRaw.complete ?? revealedCount >= totalCount);
-    const draw = {
-      active: Boolean(drawRaw.active ?? cc.mode === 'draw'),
+  function deriveDraw(state, clubs) {
+    const revealedList = Array.isArray(state.revealedClubs) ? state.revealedClubs.map(String) : [];
+    const revealedCount = revealedList.length > 0
+      ? clubs.filter((c) => revealedList.includes(c.shortName)).length
+      : 0;
+    return {
+      active: true,
       revealedCount,
-      totalCount,
-      paused: Boolean(drawRaw.paused),
-      speed: [1, 2, 4].includes(Number(drawRaw.speed)) ? Number(drawRaw.speed) : 1,
-      complete,
+      totalCount: clubs.length,
+      paused: false,
+      speed: 1,
+      complete: clubs.length > 0 && revealedCount >= clubs.length,
     };
+  }
 
-    const mode = draw.active ? 'draw' : 'select';
-    const selectedClubId = cc.selectedClubId != null
+  function buildChooseClubViewModel(overrideState, engineOverride) {
+    const state = getState(overrideState, engineOverride);
+    const X = getHost(engineOverride);
+    const cc = state.chooseClub || null;
+    const clubsRaw = cc && Array.isArray(cc.clubs) && cc.clubs.length > 0
+      ? cc.clubs
+      : getClubs(state, engineOverride);
+    const clubs = clubsRaw.map(mapClub);
+
+    const draw = cc?.draw
+      ? {
+          active: Boolean(cc.draw.active ?? true),
+          revealedCount: Number(cc.draw.revealedCount ?? 0),
+          totalCount: Number(cc.draw.totalCount ?? clubs.length),
+          paused: Boolean(cc.draw.paused),
+          speed: toSpeed(cc.draw.speed),
+          complete: Boolean(cc.draw.complete),
+        }
+      : deriveDraw(state, clubs);
+
+    const matchedByUserClub = state.userClub
+      ? clubs.find((c) => c.shortName === String(state.userClub.abbr ?? '').toUpperCase()) || null
+      : null;
+    const selectedClubId = cc?.selectedClubId != null
       ? Number(cc.selectedClubId)
-      : (clubs[0]?.clubId ?? null);
-    const selectedClub = clubs.find((c) => c.clubId === selectedClubId) ?? null;
+      : (matchedByUserClub ? matchedByUserClub.clubId : null);
+    const selectedClub = clubs.find((c) => c.clubId === selectedClubId) || matchedByUserClub || null;
+
+    let mode = cc?.mode != null ? String(cc.mode) : null;
+    if (mode !== 'draw' && mode !== 'select') {
+      mode = (X?.ui?.view === 'club' || selectedClub) ? 'select' : 'draw';
+    }
 
     const actions = [];
     if (mode === 'draw') {
       actions.push({ type: 'TOGGLE_DRAW_PAUSE' });
-      [1, 2, 4].forEach((speed) => actions.push({ type: 'SET_DRAW_SPEED', speed }));
+      actions.push({ type: 'SET_DRAW_SPEED', speed: 1 });
+      actions.push({ type: 'SET_DRAW_SPEED', speed: 2 });
+      actions.push({ type: 'SET_DRAW_SPEED', speed: 4 });
       if (!draw.complete) actions.push({ type: 'REVEAL_ALL_CLUBS' });
-      if (draw.complete) actions.push({ type: 'PROCEED_FROM_DRAW' });
-    } else {
-      clubs.forEach((c) => actions.push({ type: 'SELECT_CLUB', clubId: c.clubId }));
-      if (selectedClub) actions.push({ type: 'CONFIRM_CLUB', clubId: selectedClub.clubId });
+      actions.push({ type: 'PROCEED_FROM_DRAW' });
     }
+    clubs.forEach((c) => actions.push({ type: 'SELECT_CLUB', clubId: c.clubId }));
+    if (selectedClub) actions.push({ type: 'CONFIRM_CLUB', clubId: selectedClub.clubId });
 
-    return { mode, draw, clubs, selectedClubId, selectedClub, actions };
+    return {
+      mode,
+      draw,
+      clubs,
+      selectedClubId: selectedClub ? selectedClub.clubId : null,
+      selectedClub,
+      actions,
+    };
   }
 
-  function dispatchChooseClubAction(action, engineOverride) {
-    if (!action || typeof action.type !== 'string') {
-      return { ok: false, error: 'Invalid Choose Club action.' };
-    }
-    const G = engineOverride?.GCC || (typeof window !== 'undefined' ? window.GCC : null);
-    const X = engineOverride?.GCC8 || (typeof window !== 'undefined' ? window.GCC8 : null);
-    const state = engineOverride?.state || G?.state || {};
-    state.chooseClub = state.chooseClub || {};
-    state.chooseClub.draw = state.chooseClub.draw || {};
-
-    switch (action.type) {
-      case 'SELECT_CLUB':
-        state.chooseClub.selectedClubId = action.clubId;
-        break;
-      case 'CONFIRM_CLUB':
-        state.confirmationsGuides = state.confirmationsGuides || {};
-        state.confirmationsGuides.dialogType = 'club-confirm';
-        if (X?.dispatch) X.dispatch('clubConfirm', [action.clubId]);
-        break;
-      case 'TOGGLE_DRAW_PAUSE':
-        state.chooseClub.draw.paused = !state.chooseClub.draw.paused;
-        break;
-      case 'SET_DRAW_SPEED':
-        state.chooseClub.draw.speed = action.speed;
-        break;
-      case 'REVEAL_ALL_CLUBS':
-        state.chooseClub.draw.revealedCount = state.chooseClub.draw.totalCount || 8;
-        state.chooseClub.draw.complete = true;
-        break;
-      case 'PROCEED_FROM_DRAW':
-        state.chooseClub.draw.active = false;
-        state.chooseClub.mode = 'select';
-        break;
-      default:
-        return { ok: false, error: `Unhandled Choose Club action: ${action.type}` };
-    }
-    if (typeof X?.render === 'function') X.render(true);
-    return { ok: true };
+  function mapWireEntry(entry, idx, fallbackDay) {
+    const status = entry.status === 'declined' || entry.type === 'declined' ? 'declined' : 'signed';
+    return {
+      id: String(entry.id ?? `wire-${idx}`),
+      day: Number(entry.day ?? fallbackDay),
+      playerName: String(entry.playerName ?? entry.headline ?? entry.text ?? ''),
+      clubShortName: String(entry.clubShortName ?? entry.clubName ?? ''),
+      status,
+      headline: String(entry.headline ?? entry.text ?? entry.detail ?? ''),
+    };
   }
 
-  // --- @03. 5-Day Player Pool Signings ---
-  function buildSigningWindowViewModel(overrideState) {
-    const state = getState(overrideState);
-    const sw = state.signingWindow || {};
+  function buildSigningWindowViewModel(overrideState, engineOverride) {
+    const state = getState(overrideState, engineOverride);
+    const sw = state.signingWindow || state.recruit || {};
     const day = Number(sw.day ?? 1);
     const totalDays = Number(sw.totalDays ?? 5);
-    const complete = Boolean(sw.complete ?? day >= totalDays);
-    const activeFilter = ['all', 'signed', 'declined'].includes(sw.activeFilter) ? sw.activeFilter : 'all';
+    const started = sw.started != null ? Boolean(sw.started) : day > 0;
+    const running = sw.running != null ? Boolean(sw.running) : !sw.paused;
+    const complete = sw.complete != null ? Boolean(sw.complete) : (started && day >= totalDays);
+    const rawFilter = sw.activeFilter ?? sw.wireFilter ?? 'all';
+    const activeFilter = (rawFilter === 'signed' || rawFilter === 'declined') ? rawFilter : 'all';
 
-    const wireEntries = (Array.isArray(sw.wireEntries) ? sw.wireEntries : []).map((e, idx) => ({
-      id: String(e.id ?? `wire-${idx}`),
-      day: Number(e.day ?? 1),
-      playerName: String(e.playerName ?? ''),
-      clubShortName: String(e.clubShortName ?? ''),
-      status: e.status === 'declined' ? 'declined' : 'signed',
-      headline: String(e.headline ?? ''),
-    }));
+    const rawWire = Array.isArray(sw.wireEntries)
+      ? sw.wireEntries
+      : Array.isArray(sw.wire)
+        ? sw.wire
+        : Array.isArray(state.log)
+          ? state.log.filter((e) => e && (e.type === 'signed' || e.type === 'declined' || e.kind === 'signing'))
+          : [];
 
+    const wireEntries = rawWire.map((entry, idx) => mapWireEntry(entry, idx, day));
+    const joinedCount = wireEntries.filter((w) => w.status === 'signed').length;
+    const declinedCount = wireEntries.filter((w) => w.status === 'declined').length;
     const filteredWire = activeFilter === 'all'
       ? wireEntries
-      : wireEntries.filter((e) => e.status === activeFilter);
+      : wireEntries.filter((w) => w.status === activeFilter);
 
     const actions = [
       { type: 'SET_WIRE_FILTER', filter: 'all' },
       { type: 'SET_WIRE_FILTER', filter: 'signed' },
       { type: 'SET_WIRE_FILTER', filter: 'declined' },
-      { type: 'SET_SPEED', speed: 1 },
-      { type: 'SET_SPEED', speed: 2 },
-      { type: 'SET_SPEED', speed: 4 },
-      { type: 'START_WINDOW' },
-      { type: 'PAUSE_RESUME' },
-      { type: 'ADVANCE_DAY' },
     ];
+    if (!started) actions.push({ type: 'START_WINDOW' });
+    actions.push({ type: 'SET_SPEED', speed: 1 });
+    actions.push({ type: 'SET_SPEED', speed: 2 });
+    actions.push({ type: 'SET_SPEED', speed: 4 });
+    if (started && !complete) actions.push({ type: 'ADVANCE_DAY' });
+    actions.push({ type: 'PAUSE_RESUME' });
     if (complete) actions.push({ type: 'ENTER_DRAFT_LOTTERY' });
 
     return {
       day,
       totalDays,
-      started: Boolean(sw.started),
-      running: Boolean(sw.running),
+      started,
+      running,
       complete,
-      speed: [1, 2, 4].includes(Number(sw.speed)) ? Number(sw.speed) : 1,
-      joinedCount: Number(sw.joinedCount ?? wireEntries.filter((e) => e.status === 'signed').length),
-      declinedCount: Number(sw.declinedCount ?? wireEntries.filter((e) => e.status === 'declined').length),
+      speed: toSpeed(sw.speed),
+      joinedCount,
+      declinedCount,
       activeFilter,
       wireEntries,
       filteredWire,
@@ -15172,43 +15243,141 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     };
   }
 
-  function dispatchSigningWindowAction(action, engineOverride) {
-    if (!action || typeof action.type !== 'string') {
-      return { ok: false, error: 'Invalid Signing Window action.' };
+  function dispatchTitleAction(action, engineOverride) {
+    if (!action || typeof action.type !== 'string') return { ok: false, error: 'Invalid title action.' };
+    const G = getEngine(engineOverride);
+    const X = getHost(engineOverride);
+    const state = getState(null, engineOverride);
+    const call = (cmd, args) => {
+      if (typeof X?.dispatch === 'function') return X.dispatch(cmd, args);
+      throw new Error(`Host dispatch ${cmd} is unavailable`);
+    };
+
+    switch (action.type) {
+      case 'CONTINUE_CAREER': {
+        if (typeof G?.recoverSaveSilently === 'function') G.recoverSaveSilently();
+        if (typeof G?.continueCareer === 'function') G.continueCareer();
+        else call('continue');
+        break;
+      }
+      case 'NEW_CAREER': {
+        call('play');
+        ensureConfirmationDialog(state, 'career-choice');
+        break;
+      }
+      case 'OPEN_GUIDE':
+        call('guide');
+        break;
+      default:
+        return { ok: false, error: `Unhandled title action: ${action.type}` };
     }
-    const G = engineOverride?.GCC || (typeof window !== 'undefined' ? window.GCC : null);
-    const X = engineOverride?.GCC8 || (typeof window !== 'undefined' ? window.GCC8 : null);
-    const state = engineOverride?.state || G?.state || {};
-    state.signingWindow = state.signingWindow || {};
+    if (typeof X?.render === 'function') X.render(true);
+    return { ok: true };
+  }
+
+  function dispatchChooseClubAction(action, engineOverride) {
+    if (!action || typeof action.type !== 'string') return { ok: false, error: 'Invalid choose-club action.' };
+    const G = getEngine(engineOverride);
+    const X = getHost(engineOverride);
+    const state = getState(null, engineOverride);
+    const vm = buildChooseClubViewModel(state, engineOverride);
+    const cc = state.chooseClub || (state.chooseClub = {});
+    const call = (cmd, args) => {
+      if (typeof X?.dispatch === 'function') return X.dispatch(cmd, args);
+      throw new Error(`Host dispatch ${cmd} is unavailable`);
+    };
+
+    switch (action.type) {
+      case 'TOGGLE_DRAW_PAUSE':
+        call('toggleDrawPause');
+        if (cc.draw) cc.draw.paused = !cc.draw.paused;
+        break;
+      case 'SET_DRAW_SPEED':
+        call('setDrawSpeed', [action.speed]);
+        if (cc.draw) cc.draw.speed = toSpeed(action.speed);
+        break;
+      case 'REVEAL_ALL_CLUBS': {
+        const before = Number(cc.draw?.revealedCount ?? 0);
+        const remaining = Math.max(0, vm.draw.totalCount - before);
+        if (remaining === 0) call('revealClub');
+        else for (let i = 0; i < remaining; i += 1) call('revealClub');
+        if (cc.draw && Number(cc.draw.revealedCount ?? before) === before) {
+          cc.draw.revealedCount = vm.draw.totalCount;
+          cc.draw.complete = true;
+        }
+        break;
+      }
+      case 'PROCEED_FROM_DRAW':
+        call('world');
+        if (cc.mode !== 'select') cc.mode = 'select';
+        break;
+      case 'SELECT_CLUB': {
+        const club = vm.clubs.find((c) => c.clubId === action.clubId);
+        if (!club) return { ok: false, error: `Unknown clubId: ${action.clubId}` };
+        call('club', [club.shortName]);
+        cc.selectedClubId = club.clubId;
+        break;
+      }
+      case 'CONFIRM_CLUB': {
+        const club = vm.clubs.find((c) => c.clubId === action.clubId);
+        if (!club) return { ok: false, error: `Unknown clubId: ${action.clubId}` };
+        if (typeof G?.confirmClub === 'function') G.confirmClub(club.shortName);
+        else call('confirmClub', [club.shortName]);
+        ensureConfirmationDialog(state, 'club-confirm');
+        break;
+      }
+      default:
+        return { ok: false, error: `Unhandled choose-club action: ${action.type}` };
+    }
+    if (typeof X?.render === 'function') X.render(true);
+    return { ok: true };
+  }
+
+  function dispatchSigningWindowAction(action, engineOverride) {
+    if (!action || typeof action.type !== 'string') return { ok: false, error: 'Invalid signing-window action.' };
+    const G = getEngine(engineOverride);
+    const X = getHost(engineOverride);
+    const state = getState(null, engineOverride);
+    const sw = state.signingWindow || state.recruit || (state.signingWindow = {});
+    const call = (cmd, args) => {
+      if (typeof X?.dispatch === 'function') return X.dispatch(cmd, args);
+      throw new Error(`Host dispatch ${cmd} is unavailable`);
+    };
 
     switch (action.type) {
       case 'SET_WIRE_FILTER':
-        state.signingWindow.activeFilter = action.filter;
+        sw.activeFilter = action.filter;
+        if ('wireFilter' in sw) sw.wireFilter = action.filter;
         break;
       case 'SET_SPEED':
-        state.signingWindow.speed = action.speed;
+        call('setSigningSpeed', [action.speed]);
+        sw.speed = toSpeed(action.speed);
         break;
       case 'START_WINDOW':
-        state.signingWindow.started = true;
-        state.signingWindow.running = true;
+        if (typeof G?.startSigningWindow === 'function') G.startSigningWindow();
+        else call('recruit');
+        sw.started = true;
         break;
       case 'PAUSE_RESUME':
-        state.signingWindow.running = !state.signingWindow.running;
+        call('pauseSigning');
+        if (sw.running != null) sw.running = !sw.running;
+        else sw.paused = !sw.paused;
         break;
       case 'ADVANCE_DAY': {
-        const nextDay = Math.min(Number(state.signingWindow.totalDays ?? 5), Number(state.signingWindow.day ?? 1) + 1);
-        state.signingWindow.day = nextDay;
-        if (nextDay >= Number(state.signingWindow.totalDays ?? 5)) {
-          state.signingWindow.complete = true;
-          state.signingWindow.running = false;
+        const before = Number(sw.day ?? 0);
+        if (typeof G?.advanceSigningDay === 'function') G.advanceSigningDay();
+        else call('recruit', ['next']);
+        if (Number(sw.day ?? before) === before) {
+          sw.day = before + 1;
+          if (Number(sw.day) >= Number(sw.totalDays ?? 5)) sw.complete = true;
         }
         break;
       }
       case 'ENTER_DRAFT_LOTTERY':
-        if (X?.dispatch) X.dispatch('draft');
+        call('draft');
         break;
       default:
-        return { ok: false, error: `Unhandled Signing Window action: ${action.type}` };
+        return { ok: false, error: `Unhandled signing-window action: ${action.type}` };
     }
     if (typeof X?.render === 'function') X.render(true);
     return { ok: true };
@@ -15216,9 +15385,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
   if (typeof window !== 'undefined') {
     window.GCCEarlyScreens = {
-      title: { buildTitleViewModel, dispatchTitleAction },
-      chooseClub: { buildChooseClubViewModel, dispatchChooseClubAction },
-      signingWindow: { buildSigningWindowViewModel, dispatchSigningWindowAction },
+      title: {
+        buildTitleViewModel,
+        dispatchTitleAction,
+      },
+      chooseClub: {
+        buildChooseClubViewModel,
+        dispatchChooseClubAction,
+      },
+      signingWindow: {
+        buildSigningWindowViewModel,
+        dispatchSigningWindowAction,
+      },
     };
   }
 })();
