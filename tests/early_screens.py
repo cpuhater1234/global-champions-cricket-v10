@@ -75,7 +75,7 @@ const sandbox = {
 };
 
 vm.createContext(sandbox);
-vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(process.argv[1], 'utf8'), sandbox);
 
 const { title, chooseClub, signingWindow } = sandbox.window.GCCEarlyScreens;
 

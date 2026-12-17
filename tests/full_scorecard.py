@@ -102,7 +102,7 @@ const sandbox = {
 
 vm.createContext(sandbox);
 vm.runInContext(
-  fs.readFileSync(process.argv[2], 'utf8') + '\n' + fs.readFileSync(process.argv[3], 'utf8'),
+  fs.readFileSync(process.argv[1], 'utf8') + '\n' + fs.readFileSync(process.argv[2], 'utf8'),
   sandbox
 );
 

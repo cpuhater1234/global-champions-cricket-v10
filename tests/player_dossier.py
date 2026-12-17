@@ -78,7 +78,7 @@ const sandbox = {
 
 vm.createContext(sandbox);
 vm.runInContext(
-  fs.readFileSync(process.argv[2], 'utf8') + '\n' + fs.readFileSync(process.argv[3], 'utf8'),
+  fs.readFileSync(process.argv[1], 'utf8') + '\n' + fs.readFileSync(process.argv[2], 'utf8'),
   sandbox
 );
 
@@ -86,7 +86,7 @@ const { buildPlayerDossierViewModel, dispatchPlayerDossierAction, mountPlayerDos
 
 // 1. Own-squad player -> 4 tabs including management, Elite tier badge, batting-order stepper
 let vm0 = buildPlayerDossierViewModel();
-assert.deepStrictEqual(vm0.availableTabs, ['skills', 'phases', 'career', 'management']);
+assert.deepStrictEqual(Array.from(vm0.availableTabs), ['skills', 'phases', 'career', 'management']);
 assert.strictEqual(vm0.identity.ovrTier, 'Elite');
 assert.strictEqual(vm0.identity.country, 'AUS');
 assert.strictEqual(vm0.battingOrderStepper.currentSlot, 3);
@@ -108,7 +108,7 @@ assert.ok(dispatches.some((d) => d[0] === 'playingXI' && d[1].type === 'MOVE_BAT
 delete state.playerDossier.managementPlayerData;
 state.playerDossier.activeTab = 'skills';
 let vmRival = mounted.getViewModel();
-assert.deepStrictEqual(vmRival.availableTabs, ['skills', 'phases', 'career']);
+assert.deepStrictEqual(Array.from(vmRival.availableTabs), ['skills', 'phases', 'career']);
 assert.throws(() => dispatchPlayerDossierAction({ type: 'SELECT_TAB', tab: 'management' }), /Illegal Player Dossier action/);
 
 // 3. Draft context -> Pick <Name> footer action
