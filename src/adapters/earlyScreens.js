@@ -1,279 +1,305 @@
 (function () {
-  function getState(overrideState) {
-    if (overrideState) return overrideState;
-    return (typeof window !== 'undefined' && window.GCC?.state) || {};
+  function getEngine(engineOverride) {
+    return engineOverride?.GCC || (typeof window !== 'undefined' ? window.GCC : null) || null;
   }
 
-  // --- @01. Title Screen ---
-  function buildTitleViewModel(overrideState) {
-    const state = getState(overrideState);
-    const t = state.titleScreen || {};
-    const saved = Boolean(t.saved ?? state.hasSavedCareer ?? false);
-    const storageBlocked = Boolean(t.storageBlocked ?? state.storageBlocked ?? false);
-    const primaryCta = saved ? 'CONTINUE_CAREER' : 'NEW_CAREER';
+  function getHost(engineOverride) {
+    return engineOverride?.GCC8 || (typeof window !== 'undefined' ? window.GCC8 : null) || null;
+  }
 
-    const actions = [{ type: 'NEW_CAREER' }, { type: 'OPEN_GUIDE' }];
-    if (saved) actions.unshift({ type: 'CONTINUE_CAREER' });
+  function getState(overrideState, engineOverride) {
+    if (overrideState) return overrideState;
+    if (engineOverride?.state) return engineOverride.state;
+    return getEngine(engineOverride)?.state || {};
+  }
+
+  function getClubs(state, engineOverride) {
+    const G = getEngine(engineOverride);
+    if (Array.isArray(G?.CLUBS) && G.CLUBS.length > 0) return G.CLUBS;
+    if (Array.isArray(state.clubs) && state.clubs.length > 0) return state.clubs;
+    if (Array.isArray(state.teams)) return state.teams;
+    return [];
+  }
+
+  function toConditionLevel(val) {
+    if (val === 'low' || val === 'mid' || val === 'high') return val;
+    const n = Number(val ?? 50);
+    if (n >= 70) return 'high';
+    if (n >= 40) return 'mid';
+    return 'low';
+  }
+
+  function toConditionBand(label, raw) {
+    if (raw && typeof raw === 'object') {
+      return {
+        label: String(raw.label ?? label),
+        level: toConditionLevel(raw.level ?? raw.score ?? raw.value),
+        ...(raw.detail ? { detail: String(raw.detail) } : {}),
+      };
+    }
+    return {
+      label,
+      level: toConditionLevel(raw),
+    };
+  }
+
+  function hasSavedCareer(state, engineOverride) {
+    const G = getEngine(engineOverride);
+    if (typeof G?.hasSave === 'function') return Boolean(G.hasSave());
+    if (state.saveInfo?.saved != null) return Boolean(state.saveInfo.saved);
+    return Boolean(state.userClub && (Number(state.year) > 0 || Number(state.round) > 0));
+  }
+
+  function buildTitleViewModel(overrideState, engineOverride) {
+    const state = getState(overrideState, engineOverride);
+    const saved = hasSavedCareer(state, engineOverride);
+    const saveInfo = {
+      saved,
+      saveKey: String(state.saveInfo?.saveKey ?? 'gcc-save-v10'),
+      ...(state.userClub?.name ? { clubName: String(state.userClub.name) } : {}),
+      ...(state.userClub?.abbr ? { clubShortName: String(state.userClub.abbr) } : {}),
+      ...(state.year != null ? { year: Number(state.year) } : {}),
+      ...(state.round != null ? { round: Number(state.round) } : {}),
+      ...(state.saveInfo?.updatedAt ? { updatedAt: String(state.saveInfo.updatedAt) } : {}),
+    };
+
+    const actions = [];
+    if (saved) actions.push({ type: 'CONTINUE_CAREER' });
+    actions.push({ type: 'NEW_CAREER' });
+    actions.push({ type: 'OPEN_GUIDE' });
 
     return {
-      title: String(t.title ?? 'Global Champions Cricket'),
-      subtitle: String(t.subtitle ?? 'Inaugural Season'),
-      saveInfo: {
-        saved,
-        saveKey: String(t.saveKey ?? 'gcc-save-v10'),
-        clubName: t.clubName != null ? String(t.clubName) : null,
-        seasonLabel: t.seasonLabel != null ? String(t.seasonLabel) : null,
-        resumeNote: t.resumeNote != null ? String(t.resumeNote) : null,
-        storageBlocked,
-        hasSilentRecoveryCheckpoint: Boolean(t.hasSilentRecoveryCheckpoint),
-      },
-      primaryCta,
-      continueDisabled: !saved,
-      storageWarning: storageBlocked
-        ? 'Browser storage is blocked — autosave cannot persist across reloads.'
-        : null,
+      title: String(state.title ?? 'Global Champions Cricket'),
+      subtitle: String(state.subtitle ?? 'Inaugural Season'),
+      saveInfo,
+      canContinue: saved,
+      canStartNew: true,
+      storageWarning: state.storageWarning ? String(state.storageWarning) : null,
       actions,
     };
   }
 
-  function dispatchTitleAction(action, engineOverride) {
-    if (!action || typeof action.type !== 'string') {
-      return { ok: false, error: 'Invalid Title action.' };
-    }
-    const G = engineOverride?.GCC || (typeof window !== 'undefined' ? window.GCC : null);
-    const X = engineOverride?.GCC8 || (typeof window !== 'undefined' ? window.GCC8 : null);
-    const state = engineOverride?.state || G?.state || {};
-    const vm = buildTitleViewModel(state);
+  function buildChooseClubViewModel(overrideState, engineOverride) {
+    const state = getState(overrideState, engineOverride);
+    const X = getHost(engineOverride);
+    const clubsRaw = getClubs(state, engineOverride);
+    const revealedList = Array.isArray(state.revealedClubs) ? state.revealedClubs.map(String) : [];
+    const revealedSet = new Set(revealedList);
 
-    if (!vm.actions.some((a) => a.type === action.type)) {
-      throw new Error(`Illegal Title action ${action.type}`);
-    }
+    const clubs = clubsRaw.map((c, idx) => {
+      const id = Number(c.id ?? idx + 1);
+      const shortName = String(c.abbr ?? c.shortName ?? c.name ?? `C${idx + 1}`).toUpperCase();
+      const revealed = revealedSet.size === 0 || revealedSet.has(shortName) || Boolean(c.revealed);
+      return {
+        id,
+        name: String(c.name ?? shortName),
+        shortName,
+        city: String(c.city ?? c.region ?? ''),
+        ground: String(c.ground ?? c.venue ?? ''),
+        identityTag: String(c.identityTag ?? c.style ?? 'Balanced'),
+        pitchTrait: String(c.pitchTrait ?? c.pitch ?? 'Balanced'),
+        difficulty: (c.difficulty === 'easy' || c.difficulty === 'hard') ? c.difficulty : 'medium',
+        blurb: String(c.blurb ?? c.summary ?? ''),
+        conditionBands: [
+          toConditionBand('Batting', c.batting ?? c.bat ?? 60),
+          toConditionBand('Bowling', c.bowling ?? c.bowl ?? 60),
+          toConditionBand('Conditions', c.conditions ?? c.pace ?? 55),
+        ],
+        revealed,
+      };
+    });
 
-    switch (action.type) {
-      case 'CONTINUE_CAREER':
-        if (vm.saveInfo.hasSilentRecoveryCheckpoint && typeof G?.recoverSaveSilently === 'function') {
-          G.recoverSaveSilently();
-        }
-        if (typeof G?.continueCareer === 'function') G.continueCareer();
-        else if (X?.dispatch) X.dispatch('continue');
-        break;
-      case 'NEW_CAREER':
-        if (vm.saveInfo.saved) {
-          state.confirmationsGuides = state.confirmationsGuides || {};
-          state.confirmationsGuides.dialogType = 'career-choice';
-          if (X?.dispatch) X.dispatch('careerChoice');
-        } else if (typeof G?.newCareer === 'function') {
-          G.newCareer();
-        } else if (X?.dispatch) {
-          X.dispatch('newCareer');
-        }
-        break;
-      case 'OPEN_GUIDE':
-        state.confirmationsGuides = state.confirmationsGuides || {};
-        state.confirmationsGuides.dialogType = 'handbook';
-        if (X?.dispatch) X.dispatch('guide');
-        break;
-      default:
-        return { ok: false, error: `Unhandled Title action: ${action.type}` };
-    }
-    if (typeof X?.render === 'function') X.render(true);
-    return { ok: true };
-  }
+    const selectedClub = state.userClub
+      ? (clubs.find((c) => c.shortName === String(state.userClub.abbr ?? '').toUpperCase()) || clubs[0] || null)
+      : null;
 
-  // --- @02. Choose Founding Club ---
-  function normalizeBand(raw, key, label) {
-    const lvl = String(raw?.level ?? 'mid').toLowerCase();
-    return {
-      key,
-      label,
-      level: ['low', 'mid', 'high'].includes(lvl) ? lvl : 'mid',
-      valueText: String(raw?.valueText ?? raw?.value ?? 'Balanced'),
-    };
-  }
+    const revealedCount = clubs.filter((c) => c.revealed).length;
+    const totalCount = clubs.length;
+    const mode = (X?.ui?.view === 'club' || selectedClub) ? 'select' : 'draw';
 
-  function buildChooseClubViewModel(overrideState) {
-    const state = getState(overrideState);
-    const cc = state.chooseClub || {};
-    const clubsRaw = Array.isArray(cc.clubs) ? cc.clubs : [];
-    const clubs = clubsRaw.map((c) => ({
-      clubId: Number(c.clubId ?? c.id ?? 0),
-      clubName: String(c.clubName ?? c.name ?? ''),
-      shortName: String(c.shortName ?? c.abbr ?? ''),
-      isExpansion: Boolean(c.isExpansion),
-      ground: String(c.ground ?? c.homeGround ?? ''),
-      traitPill: String(c.traitPill ?? 'Balanced'),
-      groundRead: String(c.groundRead ?? ''),
-      plan: String(c.plan ?? ''),
-      conditionBands: Array.isArray(c.conditionBands) && c.conditionBands.length === 3
-        ? c.conditionBands
-        : [
-            normalizeBand(c.paceCarry, 'pace_carry', 'Pace & carry'),
-            normalizeBand(c.spinGrip, 'spin_grip', 'Spin & grip'),
-            normalizeBand(c.boundaries, 'boundaries', 'Boundaries'),
-          ],
-    }));
-
-    const drawRaw = cc.draw || {};
-    const totalCount = Number(drawRaw.totalCount ?? (clubs.length || 8));
-    const revealedCount = Number(drawRaw.revealedCount ?? totalCount);
-    const complete = Boolean(drawRaw.complete ?? revealedCount >= totalCount);
     const draw = {
-      active: Boolean(drawRaw.active ?? cc.mode === 'draw'),
       revealedCount,
       totalCount,
-      paused: Boolean(drawRaw.paused),
-      speed: [1, 2, 4].includes(Number(drawRaw.speed)) ? Number(drawRaw.speed) : 1,
-      complete,
+      allRevealed: totalCount > 0 && revealedCount >= totalCount,
+      revealedClubIds: clubs.filter((c) => c.revealed).map((c) => c.id),
     };
-
-    const mode = draw.active ? 'draw' : 'select';
-    const selectedClubId = cc.selectedClubId != null
-      ? Number(cc.selectedClubId)
-      : (clubs[0]?.clubId ?? null);
-    const selectedClub = clubs.find((c) => c.clubId === selectedClubId) ?? null;
 
     const actions = [];
     if (mode === 'draw') {
-      actions.push({ type: 'TOGGLE_DRAW_PAUSE' });
-      [1, 2, 4].forEach((speed) => actions.push({ type: 'SET_DRAW_SPEED', speed }));
-      if (!draw.complete) actions.push({ type: 'REVEAL_ALL_CLUBS' });
-      if (draw.complete) actions.push({ type: 'PROCEED_FROM_DRAW' });
-    } else {
-      clubs.forEach((c) => actions.push({ type: 'SELECT_CLUB', clubId: c.clubId }));
-      if (selectedClub) actions.push({ type: 'CONFIRM_CLUB', clubId: selectedClub.clubId });
+      if (!draw.allRevealed) {
+        actions.push({ type: 'REVEAL_NEXT_CLUB' });
+        actions.push({ type: 'REVEAL_ALL_CLUBS' });
+      }
+      actions.push({ type: 'PROCEED_FROM_DRAW' });
+    }
+    clubs.forEach((c) => {
+      actions.push({ type: 'SELECT_CLUB', clubId: c.id });
+    });
+    if (selectedClub) {
+      actions.push({ type: 'CONFIRM_CLUB', clubId: selectedClub.id });
     }
 
-    return { mode, draw, clubs, selectedClubId, selectedClub, actions };
+    return {
+      mode,
+      draw,
+      clubs,
+      selectedClubId: selectedClub ? selectedClub.id : null,
+      selectedClub,
+      actions,
+    };
   }
 
-  function dispatchChooseClubAction(action, engineOverride) {
-    if (!action || typeof action.type !== 'string') {
-      return { ok: false, error: 'Invalid Choose Club action.' };
-    }
-    const G = engineOverride?.GCC || (typeof window !== 'undefined' ? window.GCC : null);
-    const X = engineOverride?.GCC8 || (typeof window !== 'undefined' ? window.GCC8 : null);
-    const state = engineOverride?.state || G?.state || {};
-    state.chooseClub = state.chooseClub || {};
-    state.chooseClub.draw = state.chooseClub.draw || {};
+  function buildSigningWindowViewModel(overrideState, engineOverride) {
+    const state = getState(overrideState, engineOverride);
+    const recruit = state.recruit || state.signingWindow || {};
+    const day = Number(recruit.day ?? state.signingDay ?? 1);
+    const totalDays = Number(recruit.totalDays ?? 5);
+    const started = Boolean(recruit.started ?? day > 0);
+    const complete = Boolean(recruit.complete ?? day >= totalDays);
+    const rawFilter = recruit.wireFilter ?? 'all';
+    const wireFilter = (rawFilter === 'signed' || rawFilter === 'declined') ? rawFilter : 'all';
 
-    switch (action.type) {
-      case 'SELECT_CLUB':
-        state.chooseClub.selectedClubId = action.clubId;
-        break;
-      case 'CONFIRM_CLUB':
-        state.confirmationsGuides = state.confirmationsGuides || {};
-        state.confirmationsGuides.dialogType = 'club-confirm';
-        if (X?.dispatch) X.dispatch('clubConfirm', [action.clubId]);
-        break;
-      case 'TOGGLE_DRAW_PAUSE':
-        state.chooseClub.draw.paused = !state.chooseClub.draw.paused;
-        break;
-      case 'SET_DRAW_SPEED':
-        state.chooseClub.draw.speed = action.speed;
-        break;
-      case 'REVEAL_ALL_CLUBS':
-        state.chooseClub.draw.revealedCount = state.chooseClub.draw.totalCount || 8;
-        state.chooseClub.draw.complete = true;
-        break;
-      case 'PROCEED_FROM_DRAW':
-        state.chooseClub.draw.active = false;
-        state.chooseClub.mode = 'select';
-        break;
-      default:
-        return { ok: false, error: `Unhandled Choose Club action: ${action.type}` };
-    }
-    if (typeof X?.render === 'function') X.render(true);
-    return { ok: true };
-  }
+    const rawWire = Array.isArray(recruit.wire)
+      ? recruit.wire
+      : Array.isArray(state.log)
+        ? state.log.filter((e) => e && (e.type === 'signed' || e.type === 'declined' || e.kind === 'signing'))
+        : [];
 
-  // --- @03. 5-Day Player Pool Signings ---
-  function buildSigningWindowViewModel(overrideState) {
-    const state = getState(overrideState);
-    const sw = state.signingWindow || {};
-    const day = Number(sw.day ?? 1);
-    const totalDays = Number(sw.totalDays ?? 5);
-    const complete = Boolean(sw.complete ?? day >= totalDays);
-    const activeFilter = ['all', 'signed', 'declined'].includes(sw.activeFilter) ? sw.activeFilter : 'all';
-
-    const wireEntries = (Array.isArray(sw.wireEntries) ? sw.wireEntries : []).map((e, idx) => ({
-      id: String(e.id ?? `wire-${idx}`),
-      day: Number(e.day ?? 1),
-      playerName: String(e.playerName ?? ''),
-      clubShortName: String(e.clubShortName ?? ''),
-      status: e.status === 'declined' ? 'declined' : 'signed',
-      headline: String(e.headline ?? ''),
+    const wire = rawWire.map((entry, idx) => ({
+      id: String(entry.id ?? `wire-${idx}`),
+      day: Number(entry.day ?? day),
+      type: entry.type === 'declined' ? 'declined' : 'signed',
+      headline: String(entry.headline ?? entry.text ?? ''),
+      ...(entry.clubName ? { clubName: String(entry.clubName) } : {}),
+      ...(entry.clubShortName ? { clubShortName: String(entry.clubShortName) } : {}),
+      ...(entry.playerName ? { playerName: String(entry.playerName) } : {}),
+      ...(entry.detail ? { detail: String(entry.detail) } : {}),
     }));
 
-    const filteredWire = activeFilter === 'all'
-      ? wireEntries
-      : wireEntries.filter((e) => e.status === activeFilter);
+    const filteredWire = wireFilter === 'all' ? wire : wire.filter((w) => w.type === wireFilter);
+    const signedCount = wire.filter((w) => w.type === 'signed').length;
+    const declinedCount = wire.filter((w) => w.type === 'declined').length;
 
     const actions = [
       { type: 'SET_WIRE_FILTER', filter: 'all' },
       { type: 'SET_WIRE_FILTER', filter: 'signed' },
       { type: 'SET_WIRE_FILTER', filter: 'declined' },
-      { type: 'SET_SPEED', speed: 1 },
-      { type: 'SET_SPEED', speed: 2 },
-      { type: 'SET_SPEED', speed: 4 },
-      { type: 'START_WINDOW' },
-      { type: 'PAUSE_RESUME' },
-      { type: 'ADVANCE_DAY' },
     ];
+    if (!started) actions.push({ type: 'START_WINDOW' });
+    if (started && !complete) actions.push({ type: 'ADVANCE_DAY' });
     if (complete) actions.push({ type: 'ENTER_DRAFT_LOTTERY' });
 
     return {
       day,
       totalDays,
-      started: Boolean(sw.started),
-      running: Boolean(sw.running),
+      started,
       complete,
-      speed: [1, 2, 4].includes(Number(sw.speed)) ? Number(sw.speed) : 1,
-      joinedCount: Number(sw.joinedCount ?? wireEntries.filter((e) => e.status === 'signed').length),
-      declinedCount: Number(sw.declinedCount ?? wireEntries.filter((e) => e.status === 'declined').length),
-      activeFilter,
-      wireEntries,
+      signedCount,
+      declinedCount,
+      wireFilter,
+      wire,
       filteredWire,
       actions,
     };
   }
 
-  function dispatchSigningWindowAction(action, engineOverride) {
-    if (!action || typeof action.type !== 'string') {
-      return { ok: false, error: 'Invalid Signing Window action.' };
-    }
-    const G = engineOverride?.GCC || (typeof window !== 'undefined' ? window.GCC : null);
-    const X = engineOverride?.GCC8 || (typeof window !== 'undefined' ? window.GCC8 : null);
-    const state = engineOverride?.state || G?.state || {};
-    state.signingWindow = state.signingWindow || {};
+  function dispatchTitleAction(action, engineOverride) {
+    if (!action || typeof action.type !== 'string') return { ok: false, error: 'Invalid title action.' };
+    const X = getHost(engineOverride);
+    const call = (cmd, args) => {
+      if (typeof X?.dispatch === 'function') return X.dispatch(cmd, args);
+      throw new Error(`Host dispatch ${cmd} is unavailable`);
+    };
 
     switch (action.type) {
-      case 'SET_WIRE_FILTER':
-        state.signingWindow.activeFilter = action.filter;
+      case 'CONTINUE_CAREER':
+        call('continue');
         break;
-      case 'SET_SPEED':
-        state.signingWindow.speed = action.speed;
+      case 'NEW_CAREER':
+        call('play');
         break;
-      case 'START_WINDOW':
-        state.signingWindow.started = true;
-        state.signingWindow.running = true;
-        break;
-      case 'PAUSE_RESUME':
-        state.signingWindow.running = !state.signingWindow.running;
-        break;
-      case 'ADVANCE_DAY': {
-        const nextDay = Math.min(Number(state.signingWindow.totalDays ?? 5), Number(state.signingWindow.day ?? 1) + 1);
-        state.signingWindow.day = nextDay;
-        if (nextDay >= Number(state.signingWindow.totalDays ?? 5)) {
-          state.signingWindow.complete = true;
-          state.signingWindow.running = false;
-        }
-        break;
-      }
-      case 'ENTER_DRAFT_LOTTERY':
-        if (X?.dispatch) X.dispatch('draft');
+      case 'OPEN_GUIDE':
+        call('guide');
         break;
       default:
-        return { ok: false, error: `Unhandled Signing Window action: ${action.type}` };
+        return { ok: false, error: `Unhandled title action: ${action.type}` };
+    }
+    if (typeof X?.render === 'function') X.render(true);
+    return { ok: true };
+  }
+
+  function dispatchChooseClubAction(action, engineOverride) {
+    if (!action || typeof action.type !== 'string') return { ok: false, error: 'Invalid choose-club action.' };
+    const G = getEngine(engineOverride);
+    const X = getHost(engineOverride);
+    const state = getState(null, engineOverride);
+    const vm = buildChooseClubViewModel(state, engineOverride);
+    const call = (cmd, args) => {
+      if (typeof X?.dispatch === 'function') return X.dispatch(cmd, args);
+      throw new Error(`Host dispatch ${cmd} is unavailable`);
+    };
+
+    switch (action.type) {
+      case 'REVEAL_NEXT_CLUB':
+        call('revealClub');
+        break;
+      case 'REVEAL_ALL_CLUBS': {
+        const remaining = vm.clubs.filter((c) => !c.revealed);
+        if (remaining.length === 0) call('revealClub');
+        else remaining.forEach((c) => call('revealClub', [c.shortName]));
+        break;
+      }
+      case 'PROCEED_FROM_DRAW':
+        call('world');
+        break;
+      case 'SELECT_CLUB': {
+        const club = vm.clubs.find((c) => c.id === action.clubId);
+        if (!club) return { ok: false, error: `Unknown clubId: ${action.clubId}` };
+        call('club', [club.shortName]);
+        break;
+      }
+      case 'CONFIRM_CLUB': {
+        const club = vm.clubs.find((c) => c.id === action.clubId);
+        if (!club) return { ok: false, error: `Unknown clubId: ${action.clubId}` };
+        if (typeof G?.confirmClub === 'function') G.confirmClub(club.shortName);
+        else call('confirmClub', [club.shortName]);
+        break;
+      }
+      default:
+        return { ok: false, error: `Unhandled choose-club action: ${action.type}` };
+    }
+    if (typeof X?.render === 'function') X.render(true);
+    return { ok: true };
+  }
+
+  function dispatchSigningWindowAction(action, engineOverride) {
+    if (!action || typeof action.type !== 'string') return { ok: false, error: 'Invalid signing-window action.' };
+    const G = getEngine(engineOverride);
+    const X = getHost(engineOverride);
+    const state = getState(null, engineOverride);
+    const call = (cmd, args) => {
+      if (typeof X?.dispatch === 'function') return X.dispatch(cmd, args);
+      throw new Error(`Host dispatch ${cmd} is unavailable`);
+    };
+
+    state.recruit = state.recruit || {};
+    switch (action.type) {
+      case 'SET_WIRE_FILTER':
+        state.recruit.wireFilter = action.filter;
+        break;
+      case 'START_WINDOW':
+        if (typeof G?.startSigningWindow === 'function') G.startSigningWindow();
+        else call('recruit');
+        break;
+      case 'ADVANCE_DAY':
+        if (typeof G?.advanceSigningDay === 'function') G.advanceSigningDay();
+        else call('recruit', ['next']);
+        break;
+      case 'ENTER_DRAFT_LOTTERY':
+        call('draft');
+        break;
+      default:
+        return { ok: false, error: `Unhandled signing-window action: ${action.type}` };
     }
     if (typeof X?.render === 'function') X.render(true);
     return { ok: true };
@@ -281,9 +307,12 @@
 
   if (typeof window !== 'undefined') {
     window.GCCEarlyScreens = {
-      title: { buildTitleViewModel, dispatchTitleAction },
-      chooseClub: { buildChooseClubViewModel, dispatchChooseClubAction },
-      signingWindow: { buildSigningWindowViewModel, dispatchSigningWindowAction },
+      buildTitleViewModel,
+      dispatchTitleAction,
+      buildChooseClubViewModel,
+      dispatchChooseClubAction,
+      buildSigningWindowViewModel,
+      dispatchSigningWindowAction,
     };
   }
 })();
