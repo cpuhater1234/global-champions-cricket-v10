@@ -5,9 +5,11 @@
   }
 
   function formatStrikeRate(runs, balls, rawSr) {
-    if (rawSr != null && rawSr !== '') return Number(rawSr).toFixed(1);
+    if (rawSr != null && rawSr !== '' && Number.isFinite(Number(rawSr))) {
+      return Number(rawSr).toFixed(1);
+    }
     const b = Number(balls ?? 0);
-    if (b <= 0) return '0.0';
+    if (!Number.isFinite(b) || b <= 0) return null;
     return ((Number(runs ?? 0) * 100) / b).toFixed(1);
   }
 
@@ -19,10 +21,18 @@
   }
 
   function formatEconomy(runs, oversText, rawEcon) {
-    if (rawEcon != null && rawEcon !== '') return Number(rawEcon).toFixed(2);
+    if (rawEcon != null && rawEcon !== '' && Number.isFinite(Number(rawEcon))) {
+      return Number(rawEcon).toFixed(2);
+    }
     const balls = oversToBalls(oversText);
-    if (balls <= 0) return '0.00';
+    if (!Number.isFinite(balls) || balls <= 0) return null;
     return ((Number(runs ?? 0) * 6) / balls).toFixed(2);
+  }
+
+  function normalizeMaidens(raw) {
+    if (raw == null || raw === '') return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : null;
   }
 
   function normalizePotm(raw) {
@@ -62,7 +72,7 @@
         ...(bw.playerId != null || bw.id != null ? { playerId: Number(bw.playerId ?? bw.id) } : {}),
         name: String(bw.name ?? ''),
         overs,
-        maidens: Number(bw.maidens ?? 0),
+        maidens: normalizeMaidens(bw.maidens),
         runs,
         wickets: Number(bw.wickets ?? 0),
         economy: formatEconomy(runs, overs, bw.economy ?? bw.econ),
@@ -212,7 +222,8 @@
   }
 
   if (typeof window !== 'undefined') {
-    window.GCCScorecards = {
+    // Preserve existing window.GCCScorecards bridge (open, entries, resolve, archive, dispatch).
+    window.GCCFullScorecardAdapter = {
       buildFullScorecardViewModel,
       dispatchFullScorecardAction,
       model: buildFullScorecardViewModel,

@@ -3,6 +3,7 @@ mkdir -p .cache
 python scripts/build103.py
 python scripts/build104.py
 if test -f scripts/build105.py; then python scripts/build105.py; fi
+if test -f scripts/release105.py; then python scripts/release105.py; fi
 if test -f scripts/build106.py; then python scripts/build106.py; fi
 if test -f scripts/build107.py; then python scripts/build107.py; fi
 if test -f scripts/build108.py; then python scripts/build108.py; fi
@@ -56,7 +57,8 @@ for t in \
   tests/full_scorecard.py \
   tests/trade_prematch.py \
   tests/confirmations_guides.py \
-  tests/early_screens.py
+  tests/early_screens.py \
+  tests/smoke1017.py
 do
   if test -f "$t"; then
     python "$t"

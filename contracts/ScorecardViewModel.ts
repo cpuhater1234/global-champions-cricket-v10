@@ -1,10 +1,19 @@
-export interface ScorecardPotm {
+type FrozenPrimitive = string | number | boolean | bigint | symbol | null | undefined;
+export type Frozen<T> = T extends FrozenPrimitive
+  ? T
+  : T extends ReadonlyArray<infer U>
+    ? ReadonlyArray<Frozen<U>>
+    : T extends object
+      ? { readonly [K in keyof T]: Frozen<T[K]> }
+      : T;
+
+export type ScorecardPotm = Frozen<{
   name: string;
   reason?: string;
   playerId?: number;
-}
+}>;
 
-export interface BattingScorecardRow {
+export type BattingScorecardRow = Frozen<{
   playerId?: number;
   name: string;
   dismissal: string;
@@ -12,50 +21,50 @@ export interface BattingScorecardRow {
   balls: number;
   fours: number;
   sixes: number;
-  strikeRate: string;
-}
+  strikeRate: string | null;
+}>;
 
-export interface BowlingScorecardRow {
+export type BowlingScorecardRow = Frozen<{
   playerId?: number;
   name: string;
   overs: string;
-  maidens: number;
+  maidens: number | null;
   runs: number;
   wickets: number;
-  economy: string;
-}
+  economy: string | null;
+}>;
 
-export interface FallOfWicketEntry {
+export type FallOfWicketEntry = Frozen<{
   wicket: number;
   score: number;
   overs: string;
   batterName?: string;
-}
+}>;
 
-export interface SuperOverDelivery {
+export type SuperOverDelivery = Frozen<{
   ballLabel: string;
   outcome: string;
   runs: number;
   isWicket: boolean;
-}
+}>;
 
-export interface SuperOverInningsBreakdown {
+export type SuperOverInningsBreakdown = Frozen<{
   teamName: string;
   shortName: string;
   bowlerName: string;
   bowlerId?: number;
   deliveries: SuperOverDelivery[];
   totalText: string;
-}
+}>;
 
-export interface SuperOverRoundView {
+export type SuperOverRoundView = Frozen<{
   roundNumber: number;
   firstInnings: SuperOverInningsBreakdown;
   secondInnings: SuperOverInningsBreakdown;
   outcomeText: string;
-}
+}>;
 
-export interface ScorecardInningsView {
+export type ScorecardInningsView = Frozen<{
   inningsNumber: number;
   teamName: string;
   shortName: string;
@@ -67,14 +76,15 @@ export interface ScorecardInningsView {
   batting: BattingScorecardRow[];
   bowling: BowlingScorecardRow[];
   fallOfWickets: FallOfWicketEntry[];
-}
+}>;
 
-export type FullScorecardAction =
+export type FullScorecardAction = Frozen<
   | { type: 'SELECT_INNINGS'; inningsNumber: number }
   | { type: 'CLOSE_SCORECARD' }
-  | { type: 'OPEN_PLAYER_DOSSIER'; playerId: number };
+  | { type: 'OPEN_PLAYER_DOSSIER'; playerId: number }
+>;
 
-export interface FullScorecardViewModel {
+export type FullScorecardViewModel = Frozen<{
   matchId: string;
   title: string;
   subtitle: string;
@@ -88,4 +98,4 @@ export interface FullScorecardViewModel {
   innings: ScorecardInningsView[];
   superOverRounds: SuperOverRoundView[];
   actions: FullScorecardAction[];
-}
+}>;

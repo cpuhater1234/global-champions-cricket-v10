@@ -22,6 +22,52 @@
     return 'BAT';
   }
 
+  function canRenderCanvasCard() {
+    if (typeof window === 'undefined') return false;
+    if (typeof window.GCC?.generateLegacyCard === 'function') return true;
+    if (typeof window.legacyShare?.generate === 'function') return true;
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') return false;
+    try {
+      const canvas = document.createElement('canvas');
+      return Boolean(canvas && typeof canvas.getContext === 'function' && canvas.getContext('2d'));
+    } catch {
+      return false;
+    }
+  }
+
+  function renderCanvasLegacyCard(vm) {
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+      return null;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 630;
+    const ctx = canvas.getContext && canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.fillStyle = '#0b1220';
+    ctx.fillRect(0, 0, 1200, 630);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(48, 48, 1104, 534);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 48px sans-serif';
+    ctx.fillText('Global Champions Cricket', 88, 130);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.fillText(`${vm.clubName} (${vm.clubShortName}) — ${vm.verdict.tierBand}`, 88, 195);
+    ctx.fillStyle = '#facc15';
+    ctx.font = 'bold 96px sans-serif';
+    ctx.fillText(`${vm.verdict.managerScore} / 1000`, 88, 320);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '28px sans-serif';
+    ctx.fillText(`${vm.verdict.titlesWon} Titles  •  ${vm.verdict.overallRecordText} (${vm.verdict.winPctText})`, 88, 390);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '24px sans-serif';
+    ctx.fillText(vm.verdict.headline, 88, 450);
+
+    return typeof canvas.toDataURL === 'function' ? canvas.toDataURL('image/png') : null;
+  }
+
   function buildCareerLegacyViewModel(overrideState) {
     const state = getState(overrideState);
     const leg = state.legacy || state.careerFinale || {};
@@ -126,16 +172,14 @@
     }));
 
     const shareCard = {
-      supported: true,
+      supported: canRenderCanvasCard(),
       width: 1200,
       height: 630,
       dataUrl: leg.shareCardDataUrl ? String(leg.shareCardDataUrl) : null,
       generatedAt: leg.shareCardGeneratedAt ? String(leg.shareCardGeneratedAt) : null,
     };
 
-    const canFinishCareer = !leg.careerFinished && Boolean(
-      leg.canFinishCareer ?? (year >= 2026)
-    );
+    const canFinishCareer = !leg.careerFinished && Boolean(leg.canFinishCareer ?? (year >= 2026));
 
     const actions = [
       { type: 'GENERATE_LEGACY_CARD' },
@@ -207,7 +251,10 @@
         } else if (typeof window !== 'undefined' && typeof window.legacyShare?.generate === 'function') {
           dataUrl = window.legacyShare.generate(vm);
         } else {
-          dataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+          dataUrl = renderCanvasLegacyCard(vm);
+        }
+        if (!dataUrl) {
+          return { ok: false, error: 'Legacy card generation is not supported in this environment.' };
         }
         state.legacy.shareCardDataUrl = dataUrl;
         state.legacy.shareCardGeneratedAt = new Date().toISOString();

@@ -35,9 +35,10 @@ const state = {
         extrasText: '6 (w 4, lb 2)',
         batting: [
           { playerId: 51, name: 'J. Philippe', dismissal: 'b Zampa', runs: 60, balls: 40, fours: 6, sixes: 2 },
+          { playerId: 52, name: 'D. Hughes', dismissal: 'not out', runs: 0, balls: 0, fours: 0, sixes: 0 },
         ],
         bowling: [
-          { playerId: 21, name: 'A. Zampa', overs: '4.0', maidens: 0, runs: 22, wickets: 4 },
+          { playerId: 21, name: 'A. Zampa', overs: '4.0', runs: 22, wickets: 4 },
         ],
         fallOfWickets: [
           { wicket: 1, runs: 42, over: '5.3' },
@@ -56,7 +57,7 @@ const state = {
           { playerId: 12, name: 'G. Maxwell', dismissal: 'not out', runs: 64, balls: 32, fours: 5, sixes: 4 },
         ],
         bowling: [
-          { playerId: 55, name: 'S. Abbott', overs: '4.0', maidens: 0, runs: 36, wickets: 2 },
+          { playerId: 55, name: 'S. Abbott', overs: '0.0', maidens: 0, runs: 0, wickets: 0 },
         ],
         fallOfWickets: [
           { wicket: 1, score: 25, overs: '3.1' },
@@ -88,10 +89,12 @@ const state = {
   },
 };
 
+const existingBridge = { open() {}, entries() {}, resolve() {}, archive() {}, dispatch() {} };
 const dispatches = [];
 const sandbox = {
   console,
   window: {
+    GCCScorecards: existingBridge,
     GCC: { state },
     GCC8: {
       dispatch(name, args) { dispatches.push([name, args]); },
@@ -106,15 +109,23 @@ vm.runInContext(
   sandbox
 );
 
-const { buildFullScorecardViewModel, mountFullScorecard } = sandbox.window.GCCScorecards;
+// Preserve existing GCCScorecards bridge
+assert.strictEqual(sandbox.window.GCCScorecards, existingBridge);
+assert.strictEqual(typeof sandbox.window.GCCScorecards.open, 'function');
+assert.strictEqual(typeof sandbox.window.GCCScorecards.entries, 'function');
 
-// 1. String POTM, displayOnly legacy notice, fallback SR/Econ, normalized FOW
+const { buildFullScorecardViewModel, mountFullScorecard } = sandbox.window.GCCFullScorecardAdapter;
+
+// 1. String POTM, displayOnly legacy notice, fallback SR/Econ, nullable unknown maidens & zero-ball rates
 let vm0 = buildFullScorecardViewModel();
 assert.strictEqual(vm0.displayOnly, true);
 assert.ok(vm0.legacyNotice.includes('Display only'));
 assert.strictEqual(vm0.potm.name, 'A. Zampa (4/22)');
 assert.strictEqual(vm0.innings[0].batting[0].strikeRate, '150.0');
+assert.strictEqual(vm0.innings[0].batting[1].strikeRate, null);
+assert.strictEqual(vm0.innings[0].bowling[0].maidens, null);
 assert.strictEqual(vm0.innings[0].bowling[0].economy, '5.50');
+assert.strictEqual(vm0.innings[1].bowling[0].economy, null);
 assert.strictEqual(vm0.innings[0].fallOfWickets[0].score, 42);
 assert.strictEqual(vm0.innings[0].fallOfWickets[0].overs, '5.3');
 assert.strictEqual(vm0.superOverRounds.length, 1);
@@ -149,11 +160,14 @@ class FullScorecardAdapterContractTests(unittest.TestCase):
     def test_typescript_contract_declarations(self):
         ts = CONTRACT_PATH.read_text(encoding="utf-8")
         for token in (
+            "export type Frozen<T>",
+            "strikeRate: string | null;",
+            "maidens: number | null;",
+            "economy: string | null;",
             "displayOnly: boolean;",
             "SELECT_INNINGS",
             "CLOSE_SCORECARD",
             "OPEN_PLAYER_DOSSIER",
-            "superOverRounds: SuperOverRoundView[];",
         ):
             self.assertIn(token, ts)
 

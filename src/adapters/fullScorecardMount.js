@@ -4,9 +4,9 @@
       throw new Error('mountFullScorecard requires a container element');
     }
 
-    const api = typeof window !== 'undefined' ? window.GCCScorecards : null;
+    const api = typeof window !== 'undefined' ? window.GCCFullScorecardAdapter : null;
     if (!api) {
-      throw new Error('window.GCCScorecards must be loaded before mountFullScorecard');
+      throw new Error('window.GCCFullScorecardAdapter must be loaded before mountFullScorecard');
     }
 
     const onClose = options.onClose || (() => {
@@ -54,14 +54,14 @@
       initialVm,
     };
 
-    if (typeof window !== 'undefined' && window.GCCScorecards) {
-      window.GCCScorecards.mountFullScorecard = mountFullScorecard;
+    if (typeof window !== 'undefined' && window.GCCFullScorecardAdapter) {
+      window.GCCFullScorecardAdapter.mountFullScorecard = mountFullScorecard;
     }
     return handle;
   }
 
   if (typeof window !== 'undefined') {
-    window.GCCScorecards = window.GCCScorecards || {};
-    window.GCCScorecards.mountFullScorecard = mountFullScorecard;
+    window.GCCFullScorecardAdapter = window.GCCFullScorecardAdapter || {};
+    window.GCCFullScorecardAdapter.mountFullScorecard = mountFullScorecard;
   }
 })();
