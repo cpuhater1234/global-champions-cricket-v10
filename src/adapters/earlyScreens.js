@@ -29,18 +29,25 @@
     return 'low';
   }
 
-  function toConditionBand(label, raw) {
+  const LEVEL_TEXT = { high: 'High', mid: 'Medium', low: 'Low' };
+
+  function toConditionBand(key, label, raw) {
     if (raw && typeof raw === 'object') {
+      const level = toConditionLevel(raw.level ?? raw.score ?? raw.value);
       return {
-        label: String(raw.label ?? label),
-        level: toConditionLevel(raw.level ?? raw.score ?? raw.value),
-        ...(raw.detail ? { detail: String(raw.detail) } : {}),
+        key,
+        label,
+        level,
+        valueText: String(raw.valueText ?? raw.label ?? LEVEL_TEXT[level]),
       };
     }
-    return {
-      label,
-      level: toConditionLevel(raw),
-    };
+    const level = toConditionLevel(raw);
+    return { key, label, level, valueText: LEVEL_TEXT[level] };
+  }
+
+  function toSpeed(val) {
+    const n = Number(val ?? 1);
+    return (n === 2 || n === 4) ? n : 1;
   }
 
   function hasSavedCareer(state, engineOverride) {
@@ -50,17 +57,25 @@
     return Boolean(state.userClub && (Number(state.year) > 0 || Number(state.round) > 0));
   }
 
+  function ensureConfirmationDialog(state, dialogType) {
+    state.confirmationsGuides = state.confirmationsGuides || {};
+    if (state.confirmationsGuides.dialogType !== dialogType) {
+      state.confirmationsGuides.dialogType = dialogType;
+    }
+  }
+
   function buildTitleViewModel(overrideState, engineOverride) {
     const state = getState(overrideState, engineOverride);
-    const saved = hasSavedCareer(state, engineOverride);
+    const ts = state.titleScreen || {};
+    const saved = ts.saved != null ? Boolean(ts.saved) : hasSavedCareer(state, engineOverride);
     const saveInfo = {
       saved,
-      saveKey: String(state.saveInfo?.saveKey ?? 'gcc-save-v10'),
-      ...(state.userClub?.name ? { clubName: String(state.userClub.name) } : {}),
-      ...(state.userClub?.abbr ? { clubShortName: String(state.userClub.abbr) } : {}),
-      ...(state.year != null ? { year: Number(state.year) } : {}),
-      ...(state.round != null ? { round: Number(state.round) } : {}),
-      ...(state.saveInfo?.updatedAt ? { updatedAt: String(state.saveInfo.updatedAt) } : {}),
+      saveKey: String(ts.saveKey ?? state.saveInfo?.saveKey ?? 'gcc-save-v10'),
+      clubName: ts.clubName != null ? String(ts.clubName) : (state.userClub?.name != null ? String(state.userClub.name) : null),
+      seasonLabel: ts.seasonLabel != null ? String(ts.seasonLabel) : (state.year != null ? String(state.year) : null),
+      resumeNote: ts.resumeNote != null ? String(ts.resumeNote) : (state.saveInfo?.updatedAt ? `Autosaved ${state.saveInfo.updatedAt}` : null),
+      storageBlocked: Boolean(ts.storageBlocked ?? state.storageWarning ?? false),
+      hasSilentRecoveryCheckpoint: Boolean(ts.hasSilentRecoveryCheckpoint ?? state.saveInfo?.hasCheckpoint ?? false),
     };
 
     const actions = [];
@@ -69,116 +84,142 @@
     actions.push({ type: 'OPEN_GUIDE' });
 
     return {
-      title: String(state.title ?? 'Global Champions Cricket'),
-      subtitle: String(state.subtitle ?? 'Inaugural Season'),
+      title: String(ts.title ?? state.title ?? 'Global Champions Cricket'),
+      subtitle: String(ts.subtitle ?? state.subtitle ?? 'Inaugural Season'),
       saveInfo,
-      canContinue: saved,
-      canStartNew: true,
+      primaryCta: saved ? 'CONTINUE_CAREER' : 'NEW_CAREER',
+      continueDisabled: !saved,
       storageWarning: state.storageWarning ? String(state.storageWarning) : null,
       actions,
+    };
+  }
+
+  function mapClub(c, idx) {
+    const shortName = String(c.shortName ?? c.abbr ?? c.name ?? `C${idx + 1}`).toUpperCase();
+    return {
+      clubId: Number(c.clubId ?? c.id ?? idx + 1),
+      clubName: String(c.clubName ?? c.name ?? shortName),
+      shortName,
+      isExpansion: Boolean(c.isExpansion),
+      ground: String(c.ground ?? c.venue ?? ''),
+      traitPill: String(c.traitPill ?? c.identityTag ?? c.style ?? 'Balanced'),
+      groundRead: String(c.groundRead ?? c.pitchTrait ?? c.pitch ?? ''),
+      plan: String(c.plan ?? c.blurb ?? c.summary ?? ''),
+      conditionBands: [
+        toConditionBand('pace_carry', 'Pace & carry', c.paceCarry ?? c.batting ?? c.bat ?? 60),
+        toConditionBand('spin_grip', 'Spin & grip', c.spinGrip ?? c.bowling ?? c.bowl ?? 60),
+        toConditionBand('boundaries', 'Boundaries', c.boundaries ?? c.conditions ?? c.pace ?? 55),
+      ],
+    };
+  }
+
+  function deriveDraw(state, clubs) {
+    const revealedList = Array.isArray(state.revealedClubs) ? state.revealedClubs.map(String) : [];
+    const revealedCount = revealedList.length > 0
+      ? clubs.filter((c) => revealedList.includes(c.shortName)).length
+      : 0;
+    return {
+      active: true,
+      revealedCount,
+      totalCount: clubs.length,
+      paused: false,
+      speed: 1,
+      complete: clubs.length > 0 && revealedCount >= clubs.length,
     };
   }
 
   function buildChooseClubViewModel(overrideState, engineOverride) {
     const state = getState(overrideState, engineOverride);
     const X = getHost(engineOverride);
-    const clubsRaw = getClubs(state, engineOverride);
-    const revealedList = Array.isArray(state.revealedClubs) ? state.revealedClubs.map(String) : [];
-    const revealedSet = new Set(revealedList);
+    const cc = state.chooseClub || null;
+    const clubsRaw = cc && Array.isArray(cc.clubs) && cc.clubs.length > 0
+      ? cc.clubs
+      : getClubs(state, engineOverride);
+    const clubs = clubsRaw.map(mapClub);
 
-    const clubs = clubsRaw.map((c, idx) => {
-      const id = Number(c.id ?? idx + 1);
-      const shortName = String(c.abbr ?? c.shortName ?? c.name ?? `C${idx + 1}`).toUpperCase();
-      const revealed = revealedSet.size === 0 || revealedSet.has(shortName) || Boolean(c.revealed);
-      return {
-        id,
-        name: String(c.name ?? shortName),
-        shortName,
-        city: String(c.city ?? c.region ?? ''),
-        ground: String(c.ground ?? c.venue ?? ''),
-        identityTag: String(c.identityTag ?? c.style ?? 'Balanced'),
-        pitchTrait: String(c.pitchTrait ?? c.pitch ?? 'Balanced'),
-        difficulty: (c.difficulty === 'easy' || c.difficulty === 'hard') ? c.difficulty : 'medium',
-        blurb: String(c.blurb ?? c.summary ?? ''),
-        conditionBands: [
-          toConditionBand('Batting', c.batting ?? c.bat ?? 60),
-          toConditionBand('Bowling', c.bowling ?? c.bowl ?? 60),
-          toConditionBand('Conditions', c.conditions ?? c.pace ?? 55),
-        ],
-        revealed,
-      };
-    });
+    const draw = cc?.draw
+      ? {
+          active: Boolean(cc.draw.active ?? true),
+          revealedCount: Number(cc.draw.revealedCount ?? 0),
+          totalCount: Number(cc.draw.totalCount ?? clubs.length),
+          paused: Boolean(cc.draw.paused),
+          speed: toSpeed(cc.draw.speed),
+          complete: Boolean(cc.draw.complete),
+        }
+      : deriveDraw(state, clubs);
 
-    const selectedClub = state.userClub
-      ? (clubs.find((c) => c.shortName === String(state.userClub.abbr ?? '').toUpperCase()) || clubs[0] || null)
+    const matchedByUserClub = state.userClub
+      ? clubs.find((c) => c.shortName === String(state.userClub.abbr ?? '').toUpperCase()) || null
       : null;
+    const selectedClubId = cc?.selectedClubId != null
+      ? Number(cc.selectedClubId)
+      : (matchedByUserClub ? matchedByUserClub.clubId : null);
+    const selectedClub = clubs.find((c) => c.clubId === selectedClubId) || matchedByUserClub || null;
 
-    const revealedCount = clubs.filter((c) => c.revealed).length;
-    const totalCount = clubs.length;
-    const mode = (X?.ui?.view === 'club' || selectedClub) ? 'select' : 'draw';
-
-    const draw = {
-      revealedCount,
-      totalCount,
-      allRevealed: totalCount > 0 && revealedCount >= totalCount,
-      revealedClubIds: clubs.filter((c) => c.revealed).map((c) => c.id),
-    };
+    let mode = cc?.mode != null ? String(cc.mode) : null;
+    if (mode !== 'draw' && mode !== 'select') {
+      mode = (X?.ui?.view === 'club' || selectedClub) ? 'select' : 'draw';
+    }
 
     const actions = [];
     if (mode === 'draw') {
-      if (!draw.allRevealed) {
-        actions.push({ type: 'REVEAL_NEXT_CLUB' });
-        actions.push({ type: 'REVEAL_ALL_CLUBS' });
-      }
+      actions.push({ type: 'TOGGLE_DRAW_PAUSE' });
+      actions.push({ type: 'SET_DRAW_SPEED', speed: 1 });
+      actions.push({ type: 'SET_DRAW_SPEED', speed: 2 });
+      actions.push({ type: 'SET_DRAW_SPEED', speed: 4 });
+      if (!draw.complete) actions.push({ type: 'REVEAL_ALL_CLUBS' });
       actions.push({ type: 'PROCEED_FROM_DRAW' });
     }
-    clubs.forEach((c) => {
-      actions.push({ type: 'SELECT_CLUB', clubId: c.id });
-    });
-    if (selectedClub) {
-      actions.push({ type: 'CONFIRM_CLUB', clubId: selectedClub.id });
-    }
+    clubs.forEach((c) => actions.push({ type: 'SELECT_CLUB', clubId: c.clubId }));
+    if (selectedClub) actions.push({ type: 'CONFIRM_CLUB', clubId: selectedClub.clubId });
 
     return {
       mode,
       draw,
       clubs,
-      selectedClubId: selectedClub ? selectedClub.id : null,
+      selectedClubId: selectedClub ? selectedClub.clubId : null,
       selectedClub,
       actions,
     };
   }
 
+  function mapWireEntry(entry, idx, fallbackDay) {
+    const status = entry.status === 'declined' || entry.type === 'declined' ? 'declined' : 'signed';
+    return {
+      id: String(entry.id ?? `wire-${idx}`),
+      day: Number(entry.day ?? fallbackDay),
+      playerName: String(entry.playerName ?? entry.headline ?? entry.text ?? ''),
+      clubShortName: String(entry.clubShortName ?? entry.clubName ?? ''),
+      status,
+      headline: String(entry.headline ?? entry.text ?? entry.detail ?? ''),
+    };
+  }
+
   function buildSigningWindowViewModel(overrideState, engineOverride) {
     const state = getState(overrideState, engineOverride);
-    const recruit = state.recruit || state.signingWindow || {};
-    const day = Number(recruit.day ?? state.signingDay ?? 1);
-    const totalDays = Number(recruit.totalDays ?? 5);
-    const started = Boolean(recruit.started ?? day > 0);
-    const complete = Boolean(recruit.complete ?? day >= totalDays);
-    const rawFilter = recruit.wireFilter ?? 'all';
-    const wireFilter = (rawFilter === 'signed' || rawFilter === 'declined') ? rawFilter : 'all';
+    const sw = state.signingWindow || state.recruit || {};
+    const day = Number(sw.day ?? 1);
+    const totalDays = Number(sw.totalDays ?? 5);
+    const started = sw.started != null ? Boolean(sw.started) : day > 0;
+    const running = sw.running != null ? Boolean(sw.running) : !sw.paused;
+    const complete = sw.complete != null ? Boolean(sw.complete) : (started && day >= totalDays);
+    const rawFilter = sw.activeFilter ?? sw.wireFilter ?? 'all';
+    const activeFilter = (rawFilter === 'signed' || rawFilter === 'declined') ? rawFilter : 'all';
 
-    const rawWire = Array.isArray(recruit.wire)
-      ? recruit.wire
-      : Array.isArray(state.log)
-        ? state.log.filter((e) => e && (e.type === 'signed' || e.type === 'declined' || e.kind === 'signing'))
-        : [];
+    const rawWire = Array.isArray(sw.wireEntries)
+      ? sw.wireEntries
+      : Array.isArray(sw.wire)
+        ? sw.wire
+        : Array.isArray(state.log)
+          ? state.log.filter((e) => e && (e.type === 'signed' || e.type === 'declined' || e.kind === 'signing'))
+          : [];
 
-    const wire = rawWire.map((entry, idx) => ({
-      id: String(entry.id ?? `wire-${idx}`),
-      day: Number(entry.day ?? day),
-      type: entry.type === 'declined' ? 'declined' : 'signed',
-      headline: String(entry.headline ?? entry.text ?? ''),
-      ...(entry.clubName ? { clubName: String(entry.clubName) } : {}),
-      ...(entry.clubShortName ? { clubShortName: String(entry.clubShortName) } : {}),
-      ...(entry.playerName ? { playerName: String(entry.playerName) } : {}),
-      ...(entry.detail ? { detail: String(entry.detail) } : {}),
-    }));
-
-    const filteredWire = wireFilter === 'all' ? wire : wire.filter((w) => w.type === wireFilter);
-    const signedCount = wire.filter((w) => w.type === 'signed').length;
-    const declinedCount = wire.filter((w) => w.type === 'declined').length;
+    const wireEntries = rawWire.map((entry, idx) => mapWireEntry(entry, idx, day));
+    const joinedCount = wireEntries.filter((w) => w.status === 'signed').length;
+    const declinedCount = wireEntries.filter((w) => w.status === 'declined').length;
+    const filteredWire = activeFilter === 'all'
+      ? wireEntries
+      : wireEntries.filter((w) => w.status === activeFilter);
 
     const actions = [
       { type: 'SET_WIRE_FILTER', filter: 'all' },
@@ -186,18 +227,24 @@
       { type: 'SET_WIRE_FILTER', filter: 'declined' },
     ];
     if (!started) actions.push({ type: 'START_WINDOW' });
+    actions.push({ type: 'SET_SPEED', speed: 1 });
+    actions.push({ type: 'SET_SPEED', speed: 2 });
+    actions.push({ type: 'SET_SPEED', speed: 4 });
     if (started && !complete) actions.push({ type: 'ADVANCE_DAY' });
+    actions.push({ type: 'PAUSE_RESUME' });
     if (complete) actions.push({ type: 'ENTER_DRAFT_LOTTERY' });
 
     return {
       day,
       totalDays,
       started,
+      running,
       complete,
-      signedCount,
+      speed: toSpeed(sw.speed),
+      joinedCount,
       declinedCount,
-      wireFilter,
-      wire,
+      activeFilter,
+      wireEntries,
       filteredWire,
       actions,
     };
@@ -205,19 +252,26 @@
 
   function dispatchTitleAction(action, engineOverride) {
     if (!action || typeof action.type !== 'string') return { ok: false, error: 'Invalid title action.' };
+    const G = getEngine(engineOverride);
     const X = getHost(engineOverride);
+    const state = getState(null, engineOverride);
     const call = (cmd, args) => {
       if (typeof X?.dispatch === 'function') return X.dispatch(cmd, args);
       throw new Error(`Host dispatch ${cmd} is unavailable`);
     };
 
     switch (action.type) {
-      case 'CONTINUE_CAREER':
-        call('continue');
+      case 'CONTINUE_CAREER': {
+        if (typeof G?.recoverSaveSilently === 'function') G.recoverSaveSilently();
+        if (typeof G?.continueCareer === 'function') G.continueCareer();
+        else call('continue');
         break;
-      case 'NEW_CAREER':
+      }
+      case 'NEW_CAREER': {
         call('play');
+        ensureConfirmationDialog(state, 'career-choice');
         break;
+      }
       case 'OPEN_GUIDE':
         call('guide');
         break;
@@ -234,35 +288,49 @@
     const X = getHost(engineOverride);
     const state = getState(null, engineOverride);
     const vm = buildChooseClubViewModel(state, engineOverride);
+    const cc = state.chooseClub || (state.chooseClub = {});
     const call = (cmd, args) => {
       if (typeof X?.dispatch === 'function') return X.dispatch(cmd, args);
       throw new Error(`Host dispatch ${cmd} is unavailable`);
     };
 
     switch (action.type) {
-      case 'REVEAL_NEXT_CLUB':
-        call('revealClub');
+      case 'TOGGLE_DRAW_PAUSE':
+        call('toggleDrawPause');
+        if (cc.draw) cc.draw.paused = !cc.draw.paused;
+        break;
+      case 'SET_DRAW_SPEED':
+        call('setDrawSpeed', [action.speed]);
+        if (cc.draw) cc.draw.speed = toSpeed(action.speed);
         break;
       case 'REVEAL_ALL_CLUBS': {
-        const remaining = vm.clubs.filter((c) => !c.revealed);
-        if (remaining.length === 0) call('revealClub');
-        else remaining.forEach((c) => call('revealClub', [c.shortName]));
+        const before = Number(cc.draw?.revealedCount ?? 0);
+        const remaining = Math.max(0, vm.draw.totalCount - before);
+        if (remaining === 0) call('revealClub');
+        else for (let i = 0; i < remaining; i += 1) call('revealClub');
+        if (cc.draw && Number(cc.draw.revealedCount ?? before) === before) {
+          cc.draw.revealedCount = vm.draw.totalCount;
+          cc.draw.complete = true;
+        }
         break;
       }
       case 'PROCEED_FROM_DRAW':
         call('world');
+        if (cc.mode !== 'select') cc.mode = 'select';
         break;
       case 'SELECT_CLUB': {
-        const club = vm.clubs.find((c) => c.id === action.clubId);
+        const club = vm.clubs.find((c) => c.clubId === action.clubId);
         if (!club) return { ok: false, error: `Unknown clubId: ${action.clubId}` };
         call('club', [club.shortName]);
+        cc.selectedClubId = club.clubId;
         break;
       }
       case 'CONFIRM_CLUB': {
-        const club = vm.clubs.find((c) => c.id === action.clubId);
+        const club = vm.clubs.find((c) => c.clubId === action.clubId);
         if (!club) return { ok: false, error: `Unknown clubId: ${action.clubId}` };
         if (typeof G?.confirmClub === 'function') G.confirmClub(club.shortName);
         else call('confirmClub', [club.shortName]);
+        ensureConfirmationDialog(state, 'club-confirm');
         break;
       }
       default:
@@ -277,24 +345,41 @@
     const G = getEngine(engineOverride);
     const X = getHost(engineOverride);
     const state = getState(null, engineOverride);
+    const sw = state.signingWindow || state.recruit || (state.signingWindow = {});
     const call = (cmd, args) => {
       if (typeof X?.dispatch === 'function') return X.dispatch(cmd, args);
       throw new Error(`Host dispatch ${cmd} is unavailable`);
     };
 
-    state.recruit = state.recruit || {};
     switch (action.type) {
       case 'SET_WIRE_FILTER':
-        state.recruit.wireFilter = action.filter;
+        sw.activeFilter = action.filter;
+        if ('wireFilter' in sw) sw.wireFilter = action.filter;
+        break;
+      case 'SET_SPEED':
+        call('setSigningSpeed', [action.speed]);
+        sw.speed = toSpeed(action.speed);
         break;
       case 'START_WINDOW':
         if (typeof G?.startSigningWindow === 'function') G.startSigningWindow();
         else call('recruit');
+        sw.started = true;
         break;
-      case 'ADVANCE_DAY':
+      case 'PAUSE_RESUME':
+        call('pauseSigning');
+        if (sw.running != null) sw.running = !sw.running;
+        else sw.paused = !sw.paused;
+        break;
+      case 'ADVANCE_DAY': {
+        const before = Number(sw.day ?? 0);
         if (typeof G?.advanceSigningDay === 'function') G.advanceSigningDay();
         else call('recruit', ['next']);
+        if (Number(sw.day ?? before) === before) {
+          sw.day = before + 1;
+          if (Number(sw.day) >= Number(sw.totalDays ?? 5)) sw.complete = true;
+        }
         break;
+      }
       case 'ENTER_DRAFT_LOTTERY':
         call('draft');
         break;
@@ -307,12 +392,18 @@
 
   if (typeof window !== 'undefined') {
     window.GCCEarlyScreens = {
-      buildTitleViewModel,
-      dispatchTitleAction,
-      buildChooseClubViewModel,
-      dispatchChooseClubAction,
-      buildSigningWindowViewModel,
-      dispatchSigningWindowAction,
+      title: {
+        buildTitleViewModel,
+        dispatchTitleAction,
+      },
+      chooseClub: {
+        buildChooseClubViewModel,
+        dispatchChooseClubAction,
+      },
+      signingWindow: {
+        buildSigningWindowViewModel,
+        dispatchSigningWindowAction,
+      },
     };
   }
 })();
