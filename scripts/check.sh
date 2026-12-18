@@ -3,11 +3,64 @@ mkdir -p .cache
 python scripts/build103.py
 python scripts/build104.py
 if test -f scripts/build105.py; then python scripts/build105.py; fi
+if test -f scripts/release105.py; then python scripts/release105.py; fi
+if test -f scripts/build106.py; then python scripts/build106.py; fi
+if test -f scripts/build107.py; then python scripts/build107.py; fi
+if test -f scripts/build108.py; then python scripts/build108.py; fi
+if test -f scripts/build109.py; then python scripts/build109.py; fi
+if test -f scripts/build1010.py; then python scripts/build1010.py; fi
+if test -f scripts/build1011.py; then python scripts/build1011.py; fi
+if test -f scripts/build1012.py; then python scripts/build1012.py; fi
+if test -f scripts/build1013.py; then python scripts/build1013.py; fi
+if test -f scripts/build1014.py; then python scripts/build1014.py; fi
+if test -f scripts/build1015.py; then python scripts/build1015.py; fi
+if test -f scripts/build1016.py; then python scripts/build1016.py; fi
+if test -f scripts/build1017.py; then python scripts/build1017.py; fi
 sha256sum -c SHA256SUMS
 node_modules/.bin/tsc --strict --noEmit tests/verify.ts
+for c in \
+  contracts/OffseasonViewModel.ts \
+  contracts/DraftRoomViewModel.ts \
+  contracts/PlayingXIViewModel.ts \
+  contracts/SeasonHubViewModel.ts \
+  contracts/LiveMatchdayViewModel.ts \
+  contracts/MatchResultViewModel.ts \
+  contracts/CareerLegacyViewModel.ts \
+  contracts/PlayerDossierViewModel.ts \
+  contracts/ScorecardViewModel.ts \
+  contracts/TradePreMatchViewModel.ts \
+  contracts/ConfirmationsGuidesViewModel.ts \
+  contracts/TitleViewModel.ts \
+  contracts/ChooseClubViewModel.ts \
+  contracts/SigningWindowViewModel.ts
+do
+  if test -f "$c"; then
+    node_modules/.bin/tsc --strict --noEmit "$c"
+  fi
+done
 python tests/test.py
 python tests/routes.py
 if test -f tests/xi.py; then
   python tests/xi.py
   node_modules/.bin/tsc --strict --noEmit .cache/m105.ts
 fi
+for t in \
+  tests/finals.py \
+  tests/offseason.py \
+  tests/draft.py \
+  tests/playing_xi.py \
+  tests/season_hub.py \
+  tests/live_matchday.py \
+  tests/match_result.py \
+  tests/career_finale.py \
+  tests/player_dossier.py \
+  tests/full_scorecard.py \
+  tests/trade_prematch.py \
+  tests/confirmations_guides.py \
+  tests/early_screens.py \
+  tests/smoke1017.py
+do
+  if test -f "$t"; then
+    python "$t"
+  fi
+done

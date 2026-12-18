@@ -1,30 +1,101 @@
-type Immutable<T> = { readonly [K in keyof T]: Immutable<T[K]> }
-type Club = {abbr:string; name:string}
-export type SuperOverInnings = Immutable<{club:Club; total:number; wickets:number; balls:number; bowler:{name:string}}>
-export type SuperOverRound = Immutable<{innings:SuperOverInnings[]}>
-export type ScorecardBatter = Immutable<{name:string; captain:boolean|null; keeper:boolean|null; dismissal:string; runs:number; balls:number; fours:number; sixes:number; sr:string|null}>
-export type ScorecardBowler = Immutable<{name:string; overs:string; maidens:number|null; runs:number; wickets:number; econ:string|null}>
-export type ScorecardWicket = Immutable<{wicket:number; score:number; batter:string|null; over:string}>
-export type ScorecardInnings = Immutable<{
- club:Club; opposition:string; ink:string
- display:{score:string; overs:string; allOut:boolean; reached:boolean; closed:boolean}
- extras:number; extrasBreakdown:{byes:number;legByes:number;wides:number;noBalls:number;penalty:number|null}|null
- batting:ScorecardBatter[]; bowling:ScorecardBowler[]; dnb:string[]; fall:ScorecardWicket[]|null
-}>
-export type ScorecardViewModel = Immutable<{
- status:'ready'|'loading'|'empty'|'error';errorMessage:string|null
- roundLabel:string|null;matchTitle:string;resultHeadline:string|null
- potm:{name:string;reason:string|null}|null
- authoritative:boolean|null; displayOnly:boolean; historyMode:'ballByBall'|'summaryOnly'
- innings:ScorecardInnings[]; tieBreak:{rounds:SuperOverRound[];legacy:boolean}|null
-}>
-export type OpenScorecard = {readonly type:'OPEN_SCORECARD';readonly matchId:string}
-declare global {
- interface Window {
-  GCCScorecards:{dispatch(action:OpenScorecard):{ok:boolean;error?:string};resolve(id:string):ScorecardViewModel|null}
-  GCCFullScorecard:{
-    FullScorecardModal(props:{model:ScorecardViewModel}):string
-    mountFullScorecard(root:HTMLElement,props:{model:ScorecardViewModel;onClose:()=>void}):{destroy():void;update(props:{model:ScorecardViewModel}):void}
-  }
- }
-}
+type FrozenPrimitive = string | number | boolean | bigint | symbol | null | undefined;
+export type Frozen<T> = T extends FrozenPrimitive
+  ? T
+  : T extends ReadonlyArray<infer U>
+    ? ReadonlyArray<Frozen<U>>
+    : T extends object
+      ? { readonly [K in keyof T]: Frozen<T[K]> }
+      : T;
+
+export type ScorecardPotm = Frozen<{
+  name: string;
+  reason?: string;
+  playerId?: number;
+}>;
+
+export type BattingScorecardRow = Frozen<{
+  playerId?: number;
+  name: string;
+  dismissal: string;
+  runs: number;
+  balls: number;
+  fours: number;
+  sixes: number;
+  strikeRate: string | null;
+}>;
+
+export type BowlingScorecardRow = Frozen<{
+  playerId?: number;
+  name: string;
+  overs: string;
+  maidens: number | null;
+  runs: number;
+  wickets: number;
+  economy: string | null;
+}>;
+
+export type FallOfWicketEntry = Frozen<{
+  wicket: number;
+  score: number;
+  overs: string;
+  batterName?: string;
+}>;
+
+export type SuperOverDelivery = Frozen<{
+  ballLabel: string;
+  outcome: string;
+  runs: number;
+  isWicket: boolean;
+}>;
+
+export type SuperOverInningsBreakdown = Frozen<{
+  teamName: string;
+  shortName: string;
+  bowlerName: string;
+  bowlerId?: number;
+  deliveries: SuperOverDelivery[];
+  totalText: string;
+}>;
+
+export type SuperOverRoundView = Frozen<{
+  roundNumber: number;
+  firstInnings: SuperOverInningsBreakdown;
+  secondInnings: SuperOverInningsBreakdown;
+  outcomeText: string;
+}>;
+
+export type ScorecardInningsView = Frozen<{
+  inningsNumber: number;
+  teamName: string;
+  shortName: string;
+  totalRuns: number;
+  wickets: number;
+  oversText: string;
+  runRate: string;
+  extrasText: string;
+  batting: BattingScorecardRow[];
+  bowling: BowlingScorecardRow[];
+  fallOfWickets: FallOfWicketEntry[];
+}>;
+
+export type FullScorecardAction = Frozen<
+  | { type: 'SELECT_INNINGS'; inningsNumber: number }
+  | { type: 'CLOSE_SCORECARD' }
+  | { type: 'OPEN_PLAYER_DOSSIER'; playerId: number }
+>;
+
+export type FullScorecardViewModel = Frozen<{
+  matchId: string;
+  title: string;
+  subtitle: string;
+  venue: string;
+  resultHeadline: string;
+  displayOnly: boolean;
+  summaryOnly: boolean;
+  legacyNotice: string | null;
+  potm: ScorecardPotm | null;
+  activeInningsNumber: number;
+  innings: ScorecardInningsView[];
+  superOverRounds: SuperOverRoundView[];
+  actions: FullScorecardAction[];
+}>;

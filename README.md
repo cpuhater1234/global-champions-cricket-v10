@@ -6,7 +6,7 @@ The current rollback baseline is [Unified 10.4](releases/playable/GCC-Unified-10
 
 - main holds the 10.4 baseline, tagged v10.4.
 - develop collects tested features before release.
-- feature/finals-bracket holds the 10.5 engineering preview and Finals contract.
+- feature/finals-bracket contains [Unified 10.5](releases/playable/GCC-Unified-10.5.html), its engineering preview and the [Finals contract](contracts/FinalsViewModel.ts).
 - feature/engine and feature/ui start at the same 10.4 baseline.
 
 ## Build and verify
@@ -25,3 +25,9 @@ Set CHROMIUM to a local browser executable to use an existing Chromium installat
 Build 14 supplies the bundled game. Build 8 supplies the two extracted modules in src/engine/build8.js. The build scripts apply the integration changes, then add the Screen 13 adapter and embedded styles. Original modular JSX sources are unavailable. The earlier 10.3 checkpoint is releases/playable/GCC-Unified.html. The two original tags identify the same import commit containing both inputs.
 
 Read [the integration contract](contracts/integration.md) and [build reconciliation](docs/reconciliation.md). Historical handoff instructions describe prior work. The current scorecard and Finals bridges cover specific screens. Full GameHost conversion, a complete 19-season stress run and cross-browser testing remain open.
+
+## Unified 10.5
+
+After building the XI preview, scripts/release105.py extracts Screen 09 from design/stitch/finals.html, compiles its styles with the pinned Tailwind dependency and mounts it through src/adapters/finalsMount.js. The preview fixture is excluded. Clubs outside the top four see the completed CPU bracket before Season Review.
+
+The release checks run scoring, save and scorecard regressions on the new file. tests/finals.py exercises the bracket, simulated injury cover decisions and reloads at both pending fixtures. The cover dialog uses Cancel to decline. A squad with fewer than eleven fit players still needs a valid XI to proceed.
