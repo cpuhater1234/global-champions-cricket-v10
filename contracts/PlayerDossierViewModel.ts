@@ -1,3 +1,12 @@
+type FrozenPrimitive = string | number | boolean | bigint | symbol | null | undefined;
+type Frozen<T> = T extends FrozenPrimitive
+  ? T
+  : T extends ReadonlyArray<infer U>
+    ? ReadonlyArray<Frozen<U>>
+    : T extends object
+      ? { readonly [K in keyof T]: Frozen<T[K]> }
+      : T;
+
 export type PlayerDossierTab = 'skills' | 'phases' | 'career' | 'management';
 
 export type PlayerRole = 'BAT' | 'WK' | 'AR' | 'BOWL';
@@ -71,7 +80,7 @@ export type PlayerDossierAction =
   | { type: 'OPEN_INJURY_COVER'; playerId: number }
   | { type: 'MOVE_BATTING_SLOT'; playerId: number; direction: 'up' | 'down' };
 
-export interface PlayerDossierViewModel {
+export type PlayerDossierViewModel = Frozen<{
   activeTab: PlayerDossierTab;
   availableTabs: PlayerDossierTab[];
   identity: PlayerIdentityHeader;
@@ -85,4 +94,4 @@ export interface PlayerDossierViewModel {
   primaryFooterAction: PlayerDossierAction | null;
   primaryFooterLabel: string | null;
   actions: PlayerDossierAction[];
-}
+}>;

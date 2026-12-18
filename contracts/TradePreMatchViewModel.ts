@@ -1,3 +1,12 @@
+type FrozenPrimitive = string | number | boolean | bigint | symbol | null | undefined;
+type Frozen<T> = T extends FrozenPrimitive
+  ? T
+  : T extends ReadonlyArray<infer U>
+    ? ReadonlyArray<Frozen<U>>
+    : T extends object
+      ? { readonly [K in keyof T]: Frozen<T[K]> }
+      : T;
+
 export type TradePreMatchMode = 'trade' | 'preview' | 'toss';
 
 export interface TradeAssetOption {
@@ -85,10 +94,10 @@ export type TradePreMatchAction =
   | { type: 'CHOOSE_TOSS_DECISION'; decision: 'bat' | 'field' }
   | { type: 'CLOSE_MODAL' };
 
-export interface TradePreMatchViewModel {
+export type TradePreMatchViewModel = Frozen<{
   mode: TradePreMatchMode;
   trade: TradeBuilderState | null;
   preview: MatchPreviewState | null;
   toss: CoinTossState | null;
   actions: TradePreMatchAction[];
-}
+}>;

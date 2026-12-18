@@ -1,3 +1,12 @@
+type FrozenPrimitive = string | number | boolean | bigint | symbol | null | undefined;
+type Frozen<T> = T extends FrozenPrimitive
+  ? T
+  : T extends ReadonlyArray<infer U>
+    ? ReadonlyArray<Frozen<U>>
+    : T extends object
+      ? { readonly [K in keyof T]: Frozen<T[K]> }
+      : T;
+
 export type SigningWireFilter = 'all' | 'signed' | 'declined';
 
 export interface SigningWireEntry {
@@ -17,7 +26,7 @@ export type SigningWindowAction =
   | { type: 'ADVANCE_DAY' }
   | { type: 'ENTER_DRAFT_LOTTERY' };
 
-export interface SigningWindowViewModel {
+export type SigningWindowViewModel = Frozen<{
   day: number;
   totalDays: number;
   started: boolean;
@@ -30,4 +39,4 @@ export interface SigningWindowViewModel {
   wireEntries: SigningWireEntry[];
   filteredWire: SigningWireEntry[];
   actions: SigningWindowAction[];
-}
+}>;

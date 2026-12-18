@@ -1,3 +1,12 @@
+type FrozenPrimitive = string | number | boolean | bigint | symbol | null | undefined;
+type Frozen<T> = T extends FrozenPrimitive
+  ? T
+  : T extends ReadonlyArray<infer U>
+    ? ReadonlyArray<Frozen<U>>
+    : T extends object
+      ? { readonly [K in keyof T]: Frozen<T[K]> }
+      : T;
+
 export type MatchContinuationRoute = '@05' | '@06' | '@09';
 
 export interface ResultClubRef {
@@ -55,7 +64,7 @@ export type MatchResultAction =
   | { type: 'OPEN_FULL_SCORECARD'; matchId: string }
   | { type: 'OPEN_PLAYER_DOSSIER'; playerId: number };
 
-export interface MatchResultViewModel {
+export type MatchResultViewModel = Frozen<{
   year: number;
   round: number;
   stageLabel: string;
@@ -78,4 +87,4 @@ export interface MatchResultViewModel {
   continuationLabel: string;
   primaryAction: MatchResultAction;
   actions: MatchResultAction[];
-}
+}>;

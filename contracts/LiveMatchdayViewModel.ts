@@ -1,3 +1,12 @@
+type FrozenPrimitive = string | number | boolean | bigint | symbol | null | undefined;
+type Frozen<T> = T extends FrozenPrimitive
+  ? T
+  : T extends ReadonlyArray<infer U>
+    ? ReadonlyArray<Frozen<U>>
+    : T extends object
+      ? { readonly [K in keyof T]: Frozen<T[K]> }
+      : T;
+
 export type PowerplayStatus = 'opening' | 'standard' | 'surge-available' | 'surge-active' | 'used';
 
 export type MatchPhaseStage = 'first-innings' | 'innings-break' | 'second-innings' | 'super-over' | 'completed';
@@ -97,7 +106,7 @@ export type LiveMatchdayAction =
   | { type: 'VIEW_MATCH_RESULT' }
   | { type: 'OPEN_PLAYER_DOSSIER'; playerId: number };
 
-export interface LiveMatchdayViewModel {
+export type LiveMatchdayViewModel = Frozen<{
   year: number;
   round: number;
   matchId: string;
@@ -132,4 +141,4 @@ export interface LiveMatchdayViewModel {
   runWorm: RunWormPoint[];
   commentary: CommentaryEventRow[];
   actions: LiveMatchdayAction[];
-}
+}>;

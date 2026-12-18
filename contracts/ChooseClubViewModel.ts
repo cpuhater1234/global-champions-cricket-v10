@@ -1,3 +1,12 @@
+type FrozenPrimitive = string | number | boolean | bigint | symbol | null | undefined;
+type Frozen<T> = T extends FrozenPrimitive
+  ? T
+  : T extends ReadonlyArray<infer U>
+    ? ReadonlyArray<Frozen<U>>
+    : T extends object
+      ? { readonly [K in keyof T]: Frozen<T[K]> }
+      : T;
+
 export type ConditionBandLevel = 'low' | 'mid' | 'high';
 
 export interface ConditionBand {
@@ -36,11 +45,11 @@ export type ChooseClubAction =
   | { type: 'REVEAL_ALL_CLUBS' }
   | { type: 'PROCEED_FROM_DRAW' };
 
-export interface ChooseClubViewModel {
+export type ChooseClubViewModel = Frozen<{
   mode: 'draw' | 'select';
   draw: FoundationDrawState;
   clubs: ClubBrief[];
   selectedClubId: number | null;
   selectedClub: ClubBrief | null;
   actions: ChooseClubAction[];
-}
+}>;

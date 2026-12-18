@@ -1,3 +1,12 @@
+type FrozenPrimitive = string | number | boolean | bigint | symbol | null | undefined;
+type Frozen<T> = T extends FrozenPrimitive
+  ? T
+  : T extends ReadonlyArray<infer U>
+    ? ReadonlyArray<Frozen<U>>
+    : T extends object
+      ? { readonly [K in keyof T]: Frozen<T[K]> }
+      : T;
+
 export type DraftRoomMode = 'lottery' | 'foundation' | 'annual';
 
 export type PlayerRole = 'BAT' | 'WK' | 'AR' | 'BOWL';
@@ -73,7 +82,7 @@ export type DraftRoomAction =
   | { type: 'RETURN_TO_OFFSEASON' }
   | { type: 'OPEN_PLAYER_DOSSIER'; playerId: number };
 
-export interface DraftRoomViewModel {
+export type DraftRoomViewModel = Frozen<{
   year: number;
   mode: DraftRoomMode;
   isComplete: boolean;
@@ -93,4 +102,4 @@ export interface DraftRoomViewModel {
   squad: SquadCompositionSummary;
   allocatedPicks: AllocatedPickSlot[];
   actions: DraftRoomAction[];
-}
+}>;

@@ -1,3 +1,12 @@
+type FrozenPrimitive = string | number | boolean | bigint | symbol | null | undefined;
+type Frozen<T> = T extends FrozenPrimitive
+  ? T
+  : T extends ReadonlyArray<infer U>
+    ? ReadonlyArray<Frozen<U>>
+    : T extends object
+      ? { readonly [K in keyof T]: Frozen<T[K]> }
+      : T;
+
 export type OffseasonPhase = 'market' | 'lottery' | 'draft' | 'cuts' | 'ready';
 
 export type Unavailable = {
@@ -33,11 +42,11 @@ export interface PlayerRow extends PlayerRef {
   injured?: boolean;
 }
 
-export interface SaveStatusViewModel {
+export type SaveStatusViewModel = Frozen<{
   state: 'error';
   message: string;
   code?: string;
-}
+}>;
 
 export interface OffseasonStep {
   id: OffseasonPhase;
@@ -118,7 +127,7 @@ export type OffseasonAction =
   | { type: 'OPEN_ARCHIVE' }
   | { type: 'OPEN_PLAYER_DOSSIER'; playerId: number };
 
-export interface OffseasonViewModel {
+export type OffseasonViewModel = Frozen<{
   year: number;
   phase: OffseasonPhase;
   steps: OffseasonStep[];
@@ -134,4 +143,4 @@ export interface OffseasonViewModel {
   pickGuide: PickGuide | null;
   saveStatus: SaveStatusViewModel | null;
   actions: OffseasonAction[];
-}
+}>;

@@ -1,3 +1,12 @@
+type FrozenPrimitive = string | number | boolean | bigint | symbol | null | undefined;
+type Frozen<T> = T extends FrozenPrimitive
+  ? T
+  : T extends ReadonlyArray<infer U>
+    ? ReadonlyArray<Frozen<U>>
+    : T extends object
+      ? { readonly [K in keyof T]: Frozen<T[K]> }
+      : T;
+
 export type SeasonHubTab = 'overview' | 'fixtures' | 'standings' | 'statistics' | 'squad-info';
 
 export type StatsScope = 'my-players' | 'league-leaders';
@@ -111,7 +120,7 @@ export type SeasonHubAction =
   | { type: 'OPEN_SCORECARD'; matchId: string }
   | { type: 'OPEN_PLAYER_DOSSIER'; playerId: number };
 
-export interface SeasonHubViewModel {
+export type SeasonHubViewModel = Frozen<{
   year: number;
   currentRound: number;
   totalRounds: number;
@@ -134,4 +143,4 @@ export interface SeasonHubViewModel {
     stories: string[];
   };
   actions: SeasonHubAction[];
-}
+}>;
