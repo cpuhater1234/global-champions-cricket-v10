@@ -59,6 +59,8 @@ const state = {
 
 const dispatches = [];
 let silentRecovered = false;
+let revealCalls = 0;
+let rejectRecruit = false;
 const sandbox = {
   console,
   window: {
@@ -68,7 +70,15 @@ const sandbox = {
       continueCareer() { dispatches.push(['continueCareer']); },
     },
     GCC8: {
-      dispatch(name, args) { dispatches.push([name, args]); },
+      dispatch(name, args) {
+        dispatches.push([name, args]);
+        if (name === 'revealClub') revealCalls += 1;
+        if (name === 'recruit' && args?.[0] === 'next') {
+          if (rejectRecruit) return false;
+          state.signingWindow.day += 1;
+          if (state.signingWindow.day >= state.signingWindow.totalDays) state.signingWindow.complete = true;
+        }
+      },
       render() {},
     },
   },
@@ -98,9 +108,22 @@ assert.strictEqual(chooseClub.buildChooseClubViewModel().mode, 'select');
 chooseClub.dispatchChooseClubAction({ type: 'CONFIRM_CLUB', clubId: 1 });
 assert.strictEqual(state.confirmationsGuides.dialogType, 'club-confirm');
 
+// A hostile save cannot make REVEAL_ALL_CLUBS loop beyond the rendered clubs.
+state.chooseClub.mode = 'draw';
+state.chooseClub.draw = { active: true, revealedCount: 0, totalCount: 1e9, paused: false, speed: 1, complete: false };
+revealCalls = 0;
+chooseClub.dispatchChooseClubAction({ type: 'REVEAL_ALL_CLUBS' });
+assert.strictEqual(revealCalls, state.chooseClub.clubs.length);
+
 // 3. 5-Day Signing Window: wire filter, advance to day 5, enter draft lottery
 signingWindow.dispatchSigningWindowAction({ type: 'SET_WIRE_FILTER', filter: 'signed' });
 assert.strictEqual(signingWindow.buildSigningWindowViewModel().filteredWire.length, 1);
+rejectRecruit = true;
+const rejectedDay = state.signingWindow.day;
+const rejected = signingWindow.dispatchSigningWindowAction({ type: 'ADVANCE_DAY' });
+assert.strictEqual(rejected.ok, false);
+assert.strictEqual(state.signingWindow.day, rejectedDay);
+rejectRecruit = false;
 signingWindow.dispatchSigningWindowAction({ type: 'ADVANCE_DAY' });
 assert.strictEqual(signingWindow.buildSigningWindowViewModel().complete, true);
 signingWindow.dispatchSigningWindowAction({ type: 'ENTER_DRAFT_LOTTERY' });

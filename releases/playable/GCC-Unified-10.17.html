@@ -15133,8 +15133,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const draw = cc?.draw
       ? {
           active: Boolean(cc.draw.active ?? true),
-          revealedCount: Number(cc.draw.revealedCount ?? 0),
-          totalCount: Number(cc.draw.totalCount ?? clubs.length),
+          revealedCount: Math.min(clubs.length, Math.max(0, Number(cc.draw.revealedCount ?? 0))),
+          totalCount: Math.min(clubs.length, Math.max(0, Number(cc.draw.totalCount ?? clubs.length))),
           paused: Boolean(cc.draw.paused),
           speed: toSpeed(cc.draw.speed),
           complete: Boolean(cc.draw.complete),
@@ -15298,7 +15298,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         break;
       case 'REVEAL_ALL_CLUBS': {
         const before = Number(cc.draw?.revealedCount ?? 0);
-        const remaining = Math.max(0, vm.draw.totalCount - before);
+        const remaining = Math.max(0, Math.min(vm.clubs.length, vm.draw.totalCount) - before);
         if (remaining === 0) call('revealClub');
         else for (let i = 0; i < remaining; i += 1) call('revealClub');
         if (cc.draw && Number(cc.draw.revealedCount ?? before) === before) {
@@ -15364,12 +15364,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         else sw.paused = !sw.paused;
         break;
       case 'ADVANCE_DAY': {
-        const before = Number(sw.day ?? 0);
-        if (typeof G?.advanceSigningDay === 'function') G.advanceSigningDay();
-        else call('recruit', ['next']);
-        if (Number(sw.day ?? before) === before) {
-          sw.day = before + 1;
-          if (Number(sw.day) >= Number(sw.totalDays ?? 5)) sw.complete = true;
+        const result = typeof G?.advanceSigningDay === 'function'
+          ? G.advanceSigningDay()
+          : call('recruit', ['next']);
+        if (result === false || result?.ok === false) {
+          return { ok: false, error: 'Recruitment day could not be advanced.' };
         }
         break;
       }
