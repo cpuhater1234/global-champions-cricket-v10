@@ -16,6 +16,7 @@ if test -f scripts/build1014.py; then python scripts/build1014.py; fi
 if test -f scripts/build1015.py; then python scripts/build1015.py; fi
 if test -f scripts/build1016.py; then python scripts/build1016.py; fi
 if test -f scripts/build1017.py; then python scripts/build1017.py; fi
+if test -f scripts/build1018.py; then python scripts/build1018.py; fi
 sha256sum -c SHA256SUMS
 node_modules/.bin/tsc --strict --noEmit tests/verify.ts
 for c in \
@@ -58,7 +59,8 @@ for t in \
   tests/trade_prematch.py \
   tests/confirmations_guides.py \
   tests/early_screens.py \
-  tests/smoke1017.py
+  tests/smoke1017.py \
+  tests/e2e_1018_loop.py
 do
   if test -f "$t"; then
     python "$t"
