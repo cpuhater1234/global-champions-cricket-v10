@@ -37,7 +37,7 @@ class Smoke1017Test(unittest.TestCase):
         try:
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(
-                    executable_path=os.environ.get("CHROMIUM", "/usr/bin/chromium"),
+                    executable_path=os.environ.get("CHROMIUM"),
                     args=["--no-sandbox", "--disable-dev-shm-usage"],
                 )
                 page = browser.new_page()
@@ -52,11 +52,13 @@ class Smoke1017Test(unittest.TestCase):
                 page.get_by_role("button", name="Continue career").click()
                 page.wait_for_timeout(350)
 
+                # Finding 9: the shipped release must open a real scorecard.
                 page.evaluate("GCC.openScorecard(14)")
                 page.locator(".scorecard-shell").wait_for(state="attached")
                 self.assertIn("SCORECARD", page.locator(".scorecard-shell").inner_text())
                 page.evaluate("GCC.closeModal()")
 
+                # The same loaded career must enter the live Finals screen.
                 self.assertTrue(page.evaluate("GCC8.dispatch('postSeason')"))
                 page.wait_for_timeout(350)
                 self.assertEqual(page.evaluate("GCC8.ui.view"), "finals")
