@@ -127,7 +127,7 @@ export type OffseasonAction =
   | { type: 'OPEN_ARCHIVE' }
   | { type: 'OPEN_PLAYER_DOSSIER'; playerId: number };
 
-export interface OffseasonViewModel {
+export type OffseasonViewModel = Frozen<{
   year: number;
   phase: OffseasonPhase;
   steps: OffseasonStep[];
@@ -143,4 +143,4 @@ export interface OffseasonViewModel {
   pickGuide: PickGuide | null;
   saveStatus: SaveStatusViewModel | null;
   actions: OffseasonAction[];
-}
+}>;
