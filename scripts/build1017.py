@@ -16,6 +16,7 @@ def rep(a, b):
 
 
 adapter_js = (w / 'src' / 'adapters' / 'earlyScreens.js').read_text(encoding='utf-8')
+route_js = (w / 'src' / 'adapters' / 'routeBridge.js').read_text(encoding='utf-8')
 
 stitch_html = ''
 stitch_file = w / 'design' / 'stitch' / 'finals.html'
@@ -38,7 +39,7 @@ if stitch_html:
 
 rep(
     '</head>',
-    '<script>' + stitch_script + adapter_js + '</script></head>',
+    '<script>' + stitch_script + adapter_js + route_js + '</script></head>',
 )
 
 if 'Unified 10.16 / Confirmations & Guides' in s:
