@@ -1,6 +1,9 @@
 (function () {
   const ROUTE_MAP = {
     home: 'title',
+    story: 'title',
+    leagueDraw: 'chooseClub',
+    clubs: 'chooseClub',
     recruit: 'signingWindow',
     dynasty: 'season',
   };
@@ -22,8 +25,12 @@
     dialogs: () => window.GCCConfirmationsGuides,
   };
   function normalizeRoute(raw) {
-    if (!raw || typeof raw !== 'string') return null;
+    if (typeof raw !== 'string') return null;
     const trimmed = raw.trim();
+    if (!trimmed || trimmed.startsWith('{') || trimmed.startsWith('[') || trimmed.length > 40) {
+      return null;
+    }
+    if (!/^[a-zA-Z0-9_-]+$/.test(trimmed)) return null;
     return ROUTE_MAP[trimmed] || trimmed;
   }
   function resolveModule(route) {
@@ -33,12 +40,11 @@
   }
   function getCurrentRawRoute() {
     if (typeof window === 'undefined') return null;
-    return (
-      window.GCC8?.ui?.view ||
-      window.GCC?.state?.activeTab ||
-      window.localStorage?.getItem('gcc-active-tab') ||
-      null
-    );
+    const v = window.GCC8?.ui?.view;
+    if (typeof v === 'string' && v.trim()) return v.trim();
+    const tab = window.GCC?.state?.activeTab;
+    if (typeof tab === 'string') return tab.trim();
+    return null;
   }
   function findModelBuilder(mod) {
     if (!mod || typeof mod !== 'object') return null;
@@ -56,6 +62,8 @@
     );
     return key ? mod[key].bind(mod) : null;
   }
+  let _lastRoute = null;
+  let _lastViewModel = null;
   const GCCRoutes = {
     list() {
       return Object.keys(ROUTES);
@@ -83,22 +91,33 @@
       return dispatcher(action, state);
     },
     sync(explicitRoute) {
-      const key = normalizeRoute(explicitRoute || getCurrentRawRoute());
+      const key = normalizeRoute(explicitRoute) || normalizeRoute(getCurrentRawRoute());
       if (!key) return null;
-      GCCRoutes.lastRoute = key;
+      _lastRoute = key;
       if (GCCRoutes.has(key)) {
         try {
-          GCCRoutes.lastViewModel = GCCRoutes.getViewModel(key);
+          _lastViewModel = GCCRoutes.getViewModel(key);
         } catch (_) {
-          GCCRoutes.lastViewModel = null;
+          _lastViewModel = null;
         }
       } else {
-        GCCRoutes.lastViewModel = null;
+        _lastViewModel = null;
       }
-      return GCCRoutes.lastViewModel ?? null;
+      return _lastViewModel ?? null;
     },
-    lastRoute: null,
-    lastViewModel: null,
+    get lastRoute() {
+      return _lastRoute;
+    },
+    set lastRoute(val) {
+      const norm = normalizeRoute(val);
+      if (norm) _lastRoute = norm;
+    },
+    get lastViewModel() {
+      return _lastViewModel;
+    },
+    set lastViewModel(val) {
+      _lastViewModel = val ?? null;
+    },
   };
   function installHooks() {
     if (typeof window === 'undefined') return;
