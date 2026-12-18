@@ -42,7 +42,7 @@ with sync_playwright() as p:
   assert ev("GCC8.dispatch('lodge')");assert state()[0]=='finals'
   assert ev('JSON.stringify(GCC.state.finals)')==before
  lodge('ready')
- print(ev("""()=>{let s=GCC.state;let base=JSON.stringify(s.finals);for(let k=105;k<500;k++){s.finals=JSON.parse(base);s.seed=k;GCC.simulateFinals();if(s.finals.gfPair&&(s.finals.gfPair.home.abbr===s.userClub.abbr||s.finals.gfPair.away.abbr===s.userClub.abbr))break;}if(s.finals.gfPair&&s.finals.gfPair.home.abbr!==s.userClub.abbr&&s.finals.gfPair.away.abbr!==s.userClub.abbr){s.finals.gfPair.home=s.userClub;}if(!GCCFinals.dispatch({type:'ADVANCE_FINALS'}).ok)throw Error('advance');GCC8.render(true);return [s.seed,s.finals.gfPair.home.abbr,s.finals.gfPair.away.abbr,s.userClub.abbr]}"""))
+ print(ev("""()=>{let s=GCC.state;let base=JSON.stringify(s.finals);for(let k=105;k<500;k++){s.finals=JSON.parse(base);s.seed=k;GCC.simulateFinals();GCCFinals.dispatch({type:'ADVANCE_FINALS'});if(s.finals.gfPair&&(s.finals.gfPair.home.abbr===s.userClub.abbr||s.finals.gfPair.away.abbr===s.userClub.abbr))break;}if(!GCCFinals.dispatch({type:'ADVANCE_FINALS'}).ok)throw Error('advance');GCC8.render(true);return [s.seed,s.finals.gfPair.home.abbr,s.finals.gfPair.away.abbr,s.userClub.abbr]}"""))
  injure()
  print(ev("GCC8.dispatch('simulateFinals')"),state())
  assert state()[0]=='team';lodge('gf-ready')
