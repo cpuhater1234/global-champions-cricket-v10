@@ -25,15 +25,26 @@
   }
 
   function resolveRoster(state) {
-    if (Array.isArray(state.userRoster)) return state.userRoster;
     const club = resolveUserClub(state);
+    const abbr = club?.abbr ?? state.userClub?.abbr;
+    const teamIds = abbr && state.teams ? state.teams[abbr] : null;
+    if (Array.isArray(teamIds)) {
+      const byId = new Map();
+      const pool = state.players || state.playerMap || state.allPlayers || [];
+      if (Array.isArray(pool)) {
+        for (const p of pool) byId.set(String(p.id ?? p.playerId), p);
+      } else if (pool && typeof pool === 'object') {
+        for (const [k, p] of Object.entries(pool)) byId.set(String(k), p);
+      }
+      return teamIds.map((id) => (typeof id === 'object' ? id : byId.get(String(id)) || { id })).filter(Boolean);
+    }
+    if (Array.isArray(state.userRoster)) return state.userRoster;
     if (club && Array.isArray(club.roster)) return club.roster;
     return [];
   }
-
   function resolveSelectedIds(state, roster) {
-    const raw = state.playingXIIds ?? state.xiIds ?? state.teamRoom?.xiIds;
-    if (Array.isArray(raw)) return raw.map(Number);
+    const raw = state.battingOrder ?? state.xi ?? state.playingXIIds ?? state.xiIds ?? state.teamRoom?.xiIds;
+    if (Array.isArray(raw) && raw.length > 0) return raw.map(Number);
     const marked = roster.filter((p) => p.inXI || p.selected);
     return marked.map((p) => Number(p.id ?? p.playerId));
   }
@@ -275,8 +286,18 @@
     }
 
     state.teamRoom = state.teamRoom || {};
-    const currentIds = Array.isArray(state.playingXIIds) ? [...state.playingXIIds] : vm.xi.map((r) => r.playerId);
-
+    const syncXI = (ids) => {
+      state.xi = [...ids];
+      state.battingOrder = [...ids];
+      state.playingXIIds = [...ids];
+    };
+    const currentIds = Array.isArray(state.battingOrder) && state.battingOrder.length
+      ? [...state.battingOrder]
+      : Array.isArray(state.xi) && state.xi.length
+        ? [...state.xi]
+        : Array.isArray(state.playingXIIds)
+          ? [...state.playingXIIds]
+          : vm.xi.map((r) => r.playerId);
     switch (action.type) {
       case 'OPEN_TEAM_ANALYSIS':
         if (X?.dispatch) X.dispatch('teamAnalysis');
@@ -292,15 +313,15 @@
         if (typeof G?.autoOrderXI === 'function') G.autoOrderXI();
         break;
       case 'CLEAR_XI':
-        state.playingXIIds = [];
+        syncXI([]);
         state.teamRoom.pendingSwapInId = null;
         break;
       case 'ADD_TO_XI':
         if (!currentIds.includes(action.playerId)) currentIds.push(action.playerId);
-        state.playingXIIds = currentIds;
+        syncXI(currentIds);
         break;
       case 'REMOVE_FROM_XI':
-        state.playingXIIds = currentIds.filter((id) => id !== action.playerId);
+        syncXI(currentIds.filter((id) => id !== action.playerId));
         break;
       case 'BEGIN_SWAP':
         state.teamRoom.pendingSwapInId = action.playerId;
@@ -311,7 +332,7 @@
       case 'REPLACE_XI': {
         const idx = currentIds.indexOf(action.outPlayerId);
         if (idx >= 0) currentIds[idx] = action.inPlayerId;
-        state.playingXIIds = currentIds;
+        syncXI(currentIds);
         state.teamRoom.pendingSwapInId = null;
         break;
       }
@@ -320,7 +341,7 @@
         const swapWith = action.direction === 'up' ? idx - 1 : idx + 1;
         if (idx >= 0 && swapWith >= 0 && swapWith < currentIds.length) {
           [currentIds[idx], currentIds[swapWith]] = [currentIds[swapWith], currentIds[idx]];
-          state.playingXIIds = currentIds;
+          syncXI(currentIds);
         }
         break;
       }

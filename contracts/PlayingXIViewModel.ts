@@ -1,10 +1,19 @@
+type FrozenPrimitive = string | number | boolean | bigint | symbol | null | undefined;
+export type Frozen<T> = T extends FrozenPrimitive
+  ? T
+  : T extends ReadonlyArray<infer U>
+    ? ReadonlyArray<Frozen<U>>
+    : T extends object
+      ? { readonly [K in keyof T]: Frozen<T[K]> }
+      : T;
+
 export type PlayingXIContext = 'pre-season' | 'mid-season' | 'injury-replacement';
 
 export type PlayingXIReturnRoute = '@06' | '@09';
 
 export type PlayerRole = 'BAT' | 'WK' | 'AR' | 'BOWL';
 
-export interface PlayingXIPlayerRow {
+export type PlayingXIPlayerRow = Frozen<{
   playerId: number;
   name: string;
   role: PlayerRole;
@@ -20,9 +29,9 @@ export interface PlayingXIPlayerRow {
   canSwap: boolean;
   isPendingSwapIn: boolean;
   isSwapOutTarget: boolean;
-}
+}>;
 
-export interface NextFixtureContext {
+export type NextFixtureContext = Frozen<{
   round: number;
   homeAway: 'HOME' | 'AWAY';
   opponentName: string;
@@ -31,9 +40,9 @@ export interface NextFixtureContext {
   pitchTrait: string;
   weather: string;
   groundReport?: string;
-}
+}>;
 
-export interface PitchRailSummary {
+export type PitchRailSummary = Frozen<{
   xiRating: number;
   battingScore: number;
   bowlingScore: number;
@@ -42,17 +51,17 @@ export interface PitchRailSummary {
   recognisedKeeper: boolean;
   bowlingOptions: number;
   advisoryWarnings: string[];
-}
+}>;
 
-export interface HardBlockStatus {
+export type HardBlockStatus = Frozen<{
   selectedCount: number;
   injuredOutInXI: number;
   canConfirm: boolean;
   confirmLabel: string;
   blockingReasons: string[];
-}
+}>;
 
-export type PlayingXIAction =
+export type PlayingXIAction = Frozen<
   | { type: 'SELECT_RECOMMENDED_XI' }
   | { type: 'RESET_NATURAL_ORDER' }
   | { type: 'CLEAR_XI' }
@@ -64,9 +73,10 @@ export type PlayingXIAction =
   | { type: 'MOVE_BATTING_SLOT'; playerId: number; direction: 'up' | 'down' }
   | { type: 'OPEN_PLAYER_DOSSIER'; playerId: number }
   | { type: 'OPEN_TEAM_ANALYSIS' }
-  | { type: 'CONFIRM_PLAYING_XI' };
+  | { type: 'CONFIRM_PLAYING_XI' }
+>;
 
-export interface PlayingXIViewModel {
+export type PlayingXIViewModel = Frozen<{
   year: number;
   context: PlayingXIContext;
   returnRoute: PlayingXIReturnRoute;
@@ -77,4 +87,4 @@ export interface PlayingXIViewModel {
   pitchRail: PitchRailSummary;
   eligibility: HardBlockStatus;
   actions: PlayingXIAction[];
-}
+}>;
