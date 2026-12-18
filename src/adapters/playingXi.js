@@ -44,7 +44,7 @@
   }
   function resolveSelectedIds(state, roster) {
     const raw = state.battingOrder ?? state.xi ?? state.playingXIIds ?? state.xiIds ?? state.teamRoom?.xiIds;
-    if (Array.isArray(raw) && raw.length > 0) return raw.map(Number);
+    if (Array.isArray(raw)) return raw.map(Number);
     const marked = roster.filter((p) => p.inXI || p.selected);
     return marked.map((p) => Number(p.id ?? p.playerId));
   }
