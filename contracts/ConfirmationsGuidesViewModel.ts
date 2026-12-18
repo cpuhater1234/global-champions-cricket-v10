@@ -1,3 +1,12 @@
+type FrozenPrimitive = string | number | boolean | bigint | symbol | null | undefined;
+type Frozen<T> = T extends FrozenPrimitive
+  ? T
+  : T extends ReadonlyArray<infer U>
+    ? ReadonlyArray<Frozen<U>>
+    : T extends object
+      ? { readonly [K in keyof T]: Frozen<T[K]> }
+      : T;
+
 export type ConfirmationsGuidesDialogType =
   | 'club-confirm'
   | 'release-review'
@@ -99,7 +108,7 @@ export type ConfirmationsGuidesAction =
   | { type: 'RESET_SAVE' }
   | { type: 'SELECT_HANDBOOK_SECTION'; section: HandbookSectionId };
 
-export interface ConfirmationsGuidesViewModel {
+export type ConfirmationsGuidesViewModel = Frozen<{
   dialogType: ConfirmationsGuidesDialogType;
   clubConfirm: ClubConfirmationData | null;
   confirmation: GenericConfirmationData | null;
@@ -109,4 +118,4 @@ export interface ConfirmationsGuidesViewModel {
   squadBalance: SquadBalanceData | null;
   careerSnapshot: CareerSnapshotData | null;
   actions: ConfirmationsGuidesAction[];
-}
+}>;

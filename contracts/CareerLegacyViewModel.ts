@@ -1,3 +1,12 @@
+type FrozenPrimitive = string | number | boolean | bigint | symbol | null | undefined;
+type Frozen<T> = T extends FrozenPrimitive
+  ? T
+  : T extends ReadonlyArray<infer U>
+    ? ReadonlyArray<Frozen<U>>
+    : T extends object
+      ? { readonly [K in keyof T]: Frozen<T[K]> }
+      : T;
+
 export type CareerTierBand =
   | 'Hall of Fame'
   | 'Dynasty Builder'
@@ -73,7 +82,7 @@ export type CareerLegacyAction =
   | { type: 'RETURN_HOME' }
   | { type: 'OPEN_PLAYER_DOSSIER'; playerId: number };
 
-export interface CareerLegacyViewModel {
+export type CareerLegacyViewModel = Frozen<{
   year: number;
   clubName: string;
   clubShortName: string;
@@ -86,4 +95,4 @@ export interface CareerLegacyViewModel {
   shareCard: LegacyShareCardState;
   canFinishCareer: boolean;
   actions: CareerLegacyAction[];
-}
+}>;

@@ -1,3 +1,12 @@
+type FrozenPrimitive = string | number | boolean | bigint | symbol | null | undefined;
+type Frozen<T> = T extends FrozenPrimitive
+  ? T
+  : T extends ReadonlyArray<infer U>
+    ? ReadonlyArray<Frozen<U>>
+    : T extends object
+      ? { readonly [K in keyof T]: Frozen<T[K]> }
+      : T;
+
 export interface TitleSaveInfo {
   saved: boolean;
   saveKey: string;
@@ -13,7 +22,7 @@ export type TitleAction =
   | { type: 'NEW_CAREER' }
   | { type: 'OPEN_GUIDE' };
 
-export interface TitleViewModel {
+export type TitleViewModel = Frozen<{
   title: string;
   subtitle: string;
   saveInfo: TitleSaveInfo;
@@ -21,4 +30,4 @@ export interface TitleViewModel {
   continueDisabled: boolean;
   storageWarning: string | null;
   actions: TitleAction[];
-}
+}>;
