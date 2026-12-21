@@ -45,4 +45,4 @@ rep(
 if 'Unified 10.7 / Draft Room' in s:
     rep('Unified 10.7 / Draft Room', 'Unified 10.8 / Playing XI')
 
-out_path.write_text(s, encoding='utf-8')
+out_path.write_text(s, encoding='utf-8', newline='\n')

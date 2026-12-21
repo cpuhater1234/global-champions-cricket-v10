@@ -1,5 +1,5 @@
 from pathlib import Path
-s=Path('releases/playable/GCC-Unified-10.4.html').read_text()
+s=Path('releases/playable/GCC-Unified-10.4.html').read_text(encoding='utf-8')
 def rep(a,b):
  global s
  assert s.count(a)==1,a
@@ -16,5 +16,5 @@ rep("if(ui.teamReturn==='finals'&&s.finals){G.go('finals');","if(ui.teamReturn==
 rep("ui.teamReturn=savedUI.teamReturn;","ui.teamReturn=savedUI.view==='team'&&pendingFinalXI()?'finals':savedUI.teamReturn;")
 rep("ui.teamReturn=from==='finals'?'finals':'season';","ui.teamReturn=ui.view==='finals'?'finals':'season';")
 rep('Unified 10.4 / Scorecard','10.5 engineering preview / Finals XI')
-rep('</head>','<script>'+Path('src/adapters/finals.js').read_text()+'</script></head>')
-Path('releases/playable/GCC-10.5-XI-preview.html').write_text(s)
+rep('</head>','<script>'+Path('src/adapters/finals.js').read_text(encoding='utf-8')+'</script></head>')
+Path('releases/playable/GCC-10.5-XI-preview.html').write_text(s, encoding='utf-8', newline='\n')

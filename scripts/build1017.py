@@ -44,4 +44,4 @@ rep(
 if 'Unified 10.16 / Confirmations & Guides' in s:
     rep('Unified 10.16 / Confirmations & Guides', 'Unified 10.17 / Early Screens (Final)')
 
-out_path.write_text(s, encoding='utf-8')
+out_path.write_text(s, encoding='utf-8', newline='\n')

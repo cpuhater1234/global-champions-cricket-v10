@@ -45,4 +45,4 @@ rep(
 if 'Unified 10.6 / Offseason' in s:
     rep('Unified 10.6 / Offseason', 'Unified 10.7 / Draft Room')
 
-out_path.write_text(s, encoding='utf-8')
+out_path.write_text(s, encoding='utf-8', newline='\n')

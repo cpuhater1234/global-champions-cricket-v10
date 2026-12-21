@@ -45,4 +45,4 @@ rep(
 if 'Unified 10.14 / Full Scorecard' in s:
     rep('Unified 10.14 / Full Scorecard', 'Unified 10.15 / Trade & Pre-Match')
 
-out_path.write_text(s, encoding='utf-8')
+out_path.write_text(s, encoding='utf-8', newline='\n')

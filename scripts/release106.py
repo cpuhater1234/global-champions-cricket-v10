@@ -32,7 +32,7 @@ def main() -> int:
     existing = SUMS_FILE.read_text(encoding="utf-8").splitlines() if SUMS_FILE.exists() else []
     filtered = [line for line in existing if not line.endswith(rel_path)]
     filtered.append(f"{digest}  {rel_path}")
-    SUMS_FILE.write_text("\n".join(filtered) + "\n", encoding="utf-8")
+    SUMS_FILE.write_text("\n".join(filtered) + "\n", encoding="utf-8", newline="\n")
 
     print(f"Verified {rel_path}: {digest}")
     return 0
