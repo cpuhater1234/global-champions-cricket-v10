@@ -1,3 +1,4 @@
 *.html -text
 *.zip binary
 SHA256SUMS text eol=lf
+tests/fixtures/seed.js text eol=lf
