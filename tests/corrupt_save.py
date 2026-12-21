@@ -2,7 +2,7 @@ import json, os, sys, threading, http.server
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-target = Path(sys.argv[1] if len(sys.argv) > 1 else 'releases/playable/GCC-Unified-10.20.html')
+target = Path(sys.argv[1] if len(sys.argv) > 1 else 'releases/playable/GCC-Unified-10.21.html')
 assert target.exists(), f'Missing {target}'
 
 class H(http.server.SimpleHTTPRequestHandler):
@@ -39,6 +39,7 @@ with sync_playwright() as p:
         except Exception:
             page.close()
             raise AssertionError(f'{label}: #gccLoadError did not appear (fix not present)')
+        assert page.get_by_role('alert').filter(has_text='could not be read').count() == 1, f'{label}: error not exposed as an alert'
         assert banner.count() == 1, f'{label}: expected 1 banner, got {banner.count()}'
         assert 'could not be read' in banner.inner_text(), f'{label}: unexpected text'
         box = banner.bounding_box()
