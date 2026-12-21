@@ -43,7 +43,24 @@ with sync_playwright() as p:
         assert 'could not be read' in banner.inner_text(), f'{label}: unexpected text'
         box = banner.bounding_box()
         assert box and box['x'] >= 0 and (box['x'] + box['width']) <= 321, f'{label}: overflows 320px: {box}'
-        print(f'PASS corrupt ({label}): visible, single, fits 320px')
+        close = banner.get_by_role('button', name='Dismiss message')
+        size = close.bounding_box()
+        assert size['width'] >= 44 and size['height'] >= 44, f'{label}: small target: {size}'
+        for key in ('Enter', 'Space'):
+            btn.focus()
+            page.keyboard.press('Enter')
+            for _ in range(200):
+                if close.evaluate('e => e === document.activeElement'):
+                    break
+                page.keyboard.press('Tab')
+            assert close.evaluate('e => e === document.activeElement'), f'{label}: Tab never reached close'
+            if label == 'truncated' and key == 'Enter':
+                page.wait_for_timeout(9500)
+                assert banner.count() == 1, 'focused banner timed out'
+            page.keyboard.press(key)
+            assert banner.count() == 0, f'{label}: {key} did not dismiss'
+            assert btn.evaluate('e => e === document.activeElement'), f'{label}: focus not returned'
+        print(f'PASS corrupt ({label}): visible, single, fits 320px, keyboard dismiss')
         page.close()
 
     # 2. Valid save negative case (no banner)
