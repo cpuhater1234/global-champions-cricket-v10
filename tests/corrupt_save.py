@@ -1,8 +1,8 @@
-import os, sys, threading, http.server
+import json, os, sys, threading, http.server
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-target = Path(sys.argv[1] if len(sys.argv) > 1 else 'releases/playable/GCC-Unified-10.19.html')
+target = Path(sys.argv[1] if len(sys.argv) > 1 else 'releases/playable/GCC-Unified-10.20.html')
 assert target.exists(), f'Missing {target}'
 
 class H(http.server.SimpleHTTPRequestHandler):
@@ -74,6 +74,33 @@ with sync_playwright() as p:
     page.wait_for_timeout(400)
     assert page.locator('#gccLoadError').count() == 0, 'valid save showed #gccLoadError'
     print('PASS valid save: no banner')
+    page.close()
+
+    # 3. Corrupt localStorage + valid IndexedDB checkpoint: recovers without a banner
+    page = b.new_page(viewport={'width': 320, 'height': 700})
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(url, wait_until='domcontentloaded')
+    raw = json.loads(Path('tests/fixtures/sav.json').read_text(encoding='utf-8'))['gcc-save-v10']
+    page.evaluate("""raw => new Promise((resolve, reject) => {
+      const req = indexedDB.open('gcc-career-recovery-v1', 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains('checkpoints')) req.result.createObjectStore('checkpoints');
+      };
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const tx = req.result.transaction('checkpoints', 'readwrite');
+        tx.objectStore('checkpoints').put({version: 1, cleared: false, raw, previous: null,
+          updatedAt: Date.now(), strict: false}, 'career');
+        tx.onabort = () => reject(tx.error);
+        tx.oncomplete = () => { req.result.close(); resolve(true); };
+      };
+    })""", raw)
+    page.evaluate("v => { localStorage.clear(); localStorage.setItem('gcc-save-v10', v); }", '{"v":10')
+    page.reload(wait_until='domcontentloaded')
+    page.get_by_role('button', name='Continue career').first.click(timeout=10000)
+    page.wait_for_function("() => window.GCC8?.ui?.view === 'season'", timeout=5000)
+    assert page.locator('#gccLoadError').count() == 0, 'checkpoint recovery showed banner'
+    print('PASS checkpoint recovery: no banner, season view')
     page.close()
 
     assert not errors, f'Page errors: {errors}'
