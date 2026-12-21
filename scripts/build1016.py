@@ -45,4 +45,4 @@ rep(
 if 'Unified 10.15 / Trade & Pre-Match' in s:
     rep('Unified 10.15 / Trade & Pre-Match', 'Unified 10.16 / Confirmations & Guides')
 
-out_path.write_text(s, encoding='utf-8')
+out_path.write_text(s, encoding='utf-8', newline='\n')

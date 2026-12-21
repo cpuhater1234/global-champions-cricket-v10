@@ -45,4 +45,4 @@ rep(
 if 'Unified 10.9 / Season Hub' in s:
     rep('Unified 10.9 / Season Hub', 'Unified 10.10 / Live Matchday')
 
-out_path.write_text(s, encoding='utf-8')
+out_path.write_text(s, encoding='utf-8', newline='\n')

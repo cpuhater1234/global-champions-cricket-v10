@@ -1,6 +1,6 @@
 from pathlib import Path
-s=next(Path('releases').glob('*/*(14).html')).read_text()
-m=Path('src/engine/build8.js').read_text()
+s=next(Path('releases').glob('*/*(14).html')).read_text(encoding='utf-8')
+m=Path('src/engine/build8.js').read_text(encoding='utf-8')
 def edit(a,x,y):
  assert a.count(x)==1,(x,a.count(x))
  return a.replace(x,y)
@@ -81,4 +81,4 @@ s=edit(s," if(!Array.isArray(s.results)||s.results.some(r=>r?.status==='noResult
  };
  if(!Array.isArray(s.results)||s.results.some((r,index)=>r?.status==='noResult'""")
 s=edit(s,'  ? !validSavedWashout(r)','  ? !validSavedWashout(r) : r?.displayOnly&&r?.homeInnings?.deliveryVersion===1 ? !validSummary(r,index)')
-Path('releases/playable/GCC-Unified.html').write_text(s)
+Path('releases/playable/GCC-Unified.html').write_text(s, encoding='utf-8', newline='\n')

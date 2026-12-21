@@ -45,4 +45,4 @@ rep(
 if 'Unified 10.13 / Player Dossier' in s:
     rep('Unified 10.13 / Player Dossier', 'Unified 10.14 / Full Scorecard')
 
-out_path.write_text(s, encoding='utf-8')
+out_path.write_text(s, encoding='utf-8', newline='\n')

@@ -45,4 +45,4 @@ rep(
 if 'Unified 10.12 / Career Finale' in s:
     rep('Unified 10.12 / Career Finale', 'Unified 10.13 / Player Dossier')
 
-out_path.write_text(s, encoding='utf-8')
+out_path.write_text(s, encoding='utf-8', newline='\n')
