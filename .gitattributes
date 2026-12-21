@@ -1,2 +1,3 @@
 *.html -text
 *.zip binary
+SHA256SUMS text eol=lf
