@@ -34,7 +34,7 @@ Toasts are now visible. In 10.22, `#toast` sat inside hidden engine markup,
 so the save-failure message fired but never appeared on screen. In 10.23 it
 sits directly under the page body as a manual popover in the top layer.
 While a modal dialog is open, the toast moves into that dialog so it remains
-visible and is not made inert. It returns to the body when dismissed.
+visible and is not made inert. It returns to the body when dismissed or when the modal closes or is replaced.
 
 The hide timer uses the browser timer rather than the game clock, so messages
 clear after 3.5 seconds even while the game is paused. A replacement message

@@ -96,6 +96,17 @@ try:
                     expect(toast).to_be_visible()
                     expect(toast).not_to_be_visible(timeout=2300)
                     print('PASS toast: replacement receives its own 3.5s timer')
+                if case == 'dialog':
+                    page.evaluate("() => GCC.toast('Dialog close test')")
+                    expect(toast).to_be_visible()
+                    page.get_by_role('dialog').get_by_role('button', name='Close', exact=True).click()
+                    expect(toast).to_be_visible()
+                    assert toast.evaluate('el => el.parentElement === document.body')
+                    print('PASS toast: survives modal removal and returns to body')
+                    page.evaluate("() => GCC.toast('After dialog close')")
+                    expect(toast).to_have_text('After dialog close')
+                    expect(toast).to_be_visible()
+                    print('PASS toast: subsequent message after modal close')
                 assert not errors, f'Unexpected page errors: {errors}'
             except Exception as error:
                 failures.append(f'{case}: {error}')
