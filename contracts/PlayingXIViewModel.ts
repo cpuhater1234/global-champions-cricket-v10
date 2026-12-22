@@ -13,6 +13,17 @@ export type PlayingXIReturnRoute = '@06' | '@09';
 
 export type PlayerRole = 'BAT' | 'WK' | 'AR' | 'BOWL';
 
+export type PlayingXIStatusTag = Frozen<{
+  text: string;
+  tone?: string;
+}>;
+
+export type PlayingXIRating = Frozen<{
+  value: number;
+  band: string | null;
+  tone: string | null;
+}>;
+
 export type PlayingXIPlayerRow = Frozen<{
   playerId: number;
   name: string;
@@ -23,12 +34,30 @@ export type PlayingXIPlayerRow = Frozen<{
   keeping?: number;
   injured: boolean;
   injuryStatus: 'FIT' | 'OUT';
+  injuryState?: 'FIT' | 'MANAGING' | 'OUT';
   injuryLabel?: string;
   battingOrder?: number;
   canPick: boolean;
   canSwap: boolean;
   isPendingSwapIn: boolean;
   isSwapOutTarget: boolean;
+  roleRaw?: string;
+  roleLabel?: string;
+  overall?: number;
+  age?: number | null;
+  bat?: number | null;
+  bowl?: number | null;
+  fielding?: number | null;
+  form?: number | null;
+  formLabel?: string | null;
+  formTone?: 'positive' | 'neutral' | 'negative';
+  status?: PlayingXIStatusTag[];
+  slot?: number | null;
+  keeper?: boolean;
+  outOfRole?: boolean;
+  rating?: PlayingXIRating | null;
+  coverAvailable?: boolean;
+  meta?: string;
 }>;
 
 export type NextFixtureContext = Frozen<{
@@ -51,6 +80,17 @@ export type PitchRailSummary = Frozen<{
   recognisedKeeper: boolean;
   bowlingOptions: number;
   advisoryWarnings: string[];
+  keeperName?: string | null;
+  keeperLabel?: string;
+  ground?: Frozen<{ name: string; description: string }>;
+  conditions?: string | null;
+  balanceTitle?: string;
+  balanceText?: string;
+  balanceTone?: 'ok' | 'advisory' | 'blocker';
+  paceAttack?: number | null;
+  spinAttack?: number | null;
+  fielding?: number | null;
+  chemistry?: number | null;
 }>;
 
 export type HardBlockStatus = Frozen<{
@@ -59,6 +99,27 @@ export type HardBlockStatus = Frozen<{
   canConfirm: boolean;
   confirmLabel: string;
   blockingReasons: string[];
+}>;
+
+export type PlayingXIDesk = Frozen<{
+  kicker: string;
+  count: number;
+  rating: PlayingXIRating | null;
+  returnLabel: string;
+  problem: string;
+  openQuestion: string;
+  swapping: boolean;
+  incomingName: string;
+}>;
+
+export type PlayingXIClub = Frozen<{
+  name: string;
+  abbr: string;
+  ground: string;
+  trait: string;
+  color: string | null;
+  accent: string | null;
+  ink: string | null;
 }>;
 
 export type PlayingXIAction = Frozen<
@@ -72,6 +133,7 @@ export type PlayingXIAction = Frozen<
   | { type: 'REPLACE_XI'; outPlayerId: number; inPlayerId: number }
   | { type: 'MOVE_BATTING_SLOT'; playerId: number; direction: 'up' | 'down' }
   | { type: 'OPEN_PLAYER_DOSSIER'; playerId: number }
+  | { type: 'OPEN_INJURY_COVER'; playerId: number }
   | { type: 'OPEN_TEAM_ANALYSIS' }
   | { type: 'CONFIRM_PLAYING_XI' }
 >;
@@ -80,7 +142,10 @@ export type PlayingXIViewModel = Frozen<{
   year: number;
   context: PlayingXIContext;
   returnRoute: PlayingXIReturnRoute;
+  returnLabel?: string;
   nextFixture: NextFixtureContext | null;
+  club?: PlayingXIClub;
+  desk?: PlayingXIDesk;
   xi: PlayingXIPlayerRow[];
   bench: PlayingXIPlayerRow[];
   pendingSwapIn: PlayingXIPlayerRow | null;
