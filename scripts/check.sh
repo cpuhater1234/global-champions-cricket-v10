@@ -20,6 +20,7 @@ if test -f scripts/build1018.py; then python scripts/build1018.py; fi
 if test -f scripts/build1019.py; then python scripts/build1019.py; fi
 if test -f scripts/build1020.py; then python scripts/build1020.py; fi
 if test -f scripts/build1021.py; then python scripts/build1021.py; fi
+if test -f scripts/build1022.py; then python scripts/build1022.py; fi
 sha256sum -c SHA256SUMS
 node_modules/.bin/tsc --strict --noEmit tests/verify.ts
 for c in \

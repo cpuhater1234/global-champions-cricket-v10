@@ -2,7 +2,7 @@ import json, os, sys, threading, http.server
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-target = Path(sys.argv[1] if len(sys.argv) > 1 else 'releases/playable/GCC-Unified-10.21.html')
+target = Path(sys.argv[1] if len(sys.argv) > 1 else 'releases/playable/GCC-Unified-10.22.html')
 assert target.exists(), f'Missing {target}'
 
 class H(http.server.SimpleHTTPRequestHandler):
@@ -22,6 +22,15 @@ url = 'http' + '://' + '127.0.0.1:' + str(server.server_port)
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROMIUM'), args=['--no-sandbox'])
     errors = []
+
+    # 0. Structural check: toast is a polite live region
+    page = b.new_page(viewport={'width': 320, 'height': 700})
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(url, wait_until='domcontentloaded')
+    assert page.locator('#toast').get_attribute('role') == 'status', 'toast missing role=status'
+    assert page.locator('#toast').get_attribute('aria-live') == 'polite', 'toast missing aria-live=polite'
+    print('PASS toast: role=status aria-live=polite')
+    page.close()
 
     # 1. Corrupt saves (truncated, malformed, empty) + double-click guard + 320px fit
     for label, payload in [('truncated', '{"v":10'), ('garbage', '{not json'), ('empty', '{}')]:
