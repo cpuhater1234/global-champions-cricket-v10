@@ -41,9 +41,13 @@
   }
 
   function statusTags(row) {
-    if (!row.status || !row.status.length) return '';
-    const tone = row.status.some((tag) => tag.tone === 'alert') ? 'alert' : row.formTone === 'negative' ? 'alert' : row.formTone === 'positive' ? 'positive' : 'neutral';
-    return `<span class="flex flex-wrap gap-1">${row.status.map((tag) => `<span class="gxi-tag ${tagClass(tag.tone === 'alert' ? 'alert' : tone)}">${esc(tag.text)}</span>`).join('')}</span>`;
+    const tags = [...(row.status || [])];
+    if (row.outOfRole && !tags.some((tag) => tag.text === 'Out of role')) {
+      tags.push({ text: 'Out of role', tone: 'alert' });
+    }
+    if (!tags.length) return '';
+    const tone = tags.some((tag) => tag.tone === 'alert') ? 'alert' : row.formTone === 'negative' ? 'alert' : row.formTone === 'positive' ? 'positive' : 'neutral';
+    return `<span class="flex flex-wrap gap-1">${tags.map((tag) => `<span class="gxi-tag ${tagClass(tag.tone === 'alert' ? 'alert' : tone)}">${esc(tag.text)}</span>`).join('')}</span>`;
   }
 
   function ratingChip(row) {
@@ -201,7 +205,7 @@
       <header class="border-b border-paper-deep pb-gutter-sm">
         <p class="gxi-paper-eyebrow">XI PITCH RAIL</p>
         <h2 class="gxi-paper-title">XI Rating ${rail.xiRating || '–'}</h2>
-        <p class="gxi-paper-body">${esc(rail.ground.name)} · ${esc(rail.ground.description)}${rail.conditions ? ` · ${esc(rail.conditions)}` : ''}</p>
+        <p class="gxi-paper-body">${esc(rail.ground.name)} · ${esc(rail.ground.description)}${rail.conditions && rail.conditions !== rail.ground.description ? ` · ${esc(rail.conditions)}` : ''}</p>
       </header>
       <div class="bg-paper-subtle p-gutter-sm rounded-sm border border-paper-deep flex flex-col gap-1">
         <span class="gxi-paper-eyebrow">${esc(rail.balanceTitle)}</span>

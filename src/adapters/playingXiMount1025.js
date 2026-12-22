@@ -20,6 +20,10 @@
     let lastVm = null;
     let pendingFallback = null;
     let clickHandler = null;
+    let dialogOpenerKey = null;
+    let dialogFallbackKey = null;
+    let dialogWasOpen = false;
+    let dialogWatcher = null;
 
     function scope() {
       if (options.shadowRoot) return options.shadowRoot;
@@ -74,6 +78,46 @@
       else container.focus?.({ preventScroll: true });
     }
 
+    function stopDialogWatcher() {
+      if (dialogWatcher) {
+        clearInterval(dialogWatcher);
+        dialogWatcher = null;
+      }
+    }
+
+    function restoreDialogFocus() {
+      const key = dialogOpenerKey;
+      const fallback = dialogFallbackKey;
+      dialogOpenerKey = null;
+      dialogFallbackKey = null;
+      dialogWasOpen = false;
+      stopDialogWatcher();
+      if (key || fallback) restoreFocus({ hadFocus: true, key }, fallback);
+    }
+
+    // Dialogs live outside the shadow root and closing one does not
+    // refresh the sheet, so watch for the modal to close and then put
+    // keyboard focus back on the control that opened it.
+    function watchDialogClose() {
+      stopDialogWatcher();
+      if (typeof window === 'undefined' || !window.GCC8) return;
+      let ticks = 0;
+      dialogWatcher = setInterval(() => {
+        ticks += 1;
+        const modalOpen = window.GCC8?.ui?.modal != null;
+        if (modalOpen) {
+          dialogWasOpen = true;
+        } else if (dialogWasOpen) {
+          restoreDialogFocus();
+        } else if (ticks > 50) {
+          // The dialog never opened; do not steal focus later.
+          dialogOpenerKey = null;
+          dialogFallbackKey = null;
+          stopDialogWatcher();
+        }
+      }, 100);
+    }
+
     function render(fallbackKey) {
       const captured = captureFocus();
       const vm = api.buildPlayingXIViewModel(options.state);
@@ -90,7 +134,19 @@
         window.renderPlayingXI(container, vm, handleAction);
       }
 
-      restoreFocus(captured, fallbackKey || pendingFallback);
+      if (captured.hadFocus) {
+        restoreFocus(captured, fallbackKey || pendingFallback);
+      } else if (dialogOpenerKey) {
+        // The host refreshes the sheet when a dialog opens and closes,
+        // replacing the opener node. Once the dialog has closed, put
+        // keyboard focus back on the control that opened it.
+        const modalOpen = typeof window !== 'undefined' && window.GCC8?.ui?.modal != null;
+        if (modalOpen) {
+          dialogWasOpen = true;
+        } else if (dialogWasOpen) {
+          restoreDialogFocus();
+        }
+      }
       return vm;
     }
 
@@ -117,6 +173,14 @@
     }
 
     function handleAction(action) {
+      if (['OPEN_TEAM_ANALYSIS', 'OPEN_PLAYER_DOSSIER', 'OPEN_INJURY_COVER'].includes(action.type)) {
+        dialogOpenerKey = captureFocus().key
+          || (action.type === 'OPEN_TEAM_ANALYSIS' ? 'team-analysis'
+            : action.type === 'OPEN_INJURY_COVER' ? `cover-${action.playerId}`
+            : `xi-player-${action.playerId}`);
+        dialogFallbackKey = action.type === 'OPEN_PLAYER_DOSSIER' ? `bench-player-${action.playerId}` : null;
+        dialogWasOpen = false;
+      }
       pendingFallback = fallbackFor(action);
       let result;
       try {
@@ -126,6 +190,14 @@
         if (!live) throw error;
         render();
         return { ok: false, error: error?.message || 'The action could not be completed.' };
+      }
+
+      // Dialog-only actions leave the sheet untouched so the opener keeps
+      // keyboard focus when the dialog closes.
+      if (['OPEN_TEAM_ANALYSIS', 'OPEN_PLAYER_DOSSIER', 'OPEN_INJURY_COVER'].includes(action.type)) {
+        pendingFallback = null;
+        watchDialogClose();
+        return result;
       }
 
       if (action.type === 'CONFIRM_PLAYING_XI') {
@@ -166,6 +238,7 @@
       update: () => render(),
       initialVm,
       destroy() {
+        stopDialogWatcher();
         if (clickHandler && typeof container.removeEventListener === 'function') {
           container.removeEventListener('click', clickHandler);
           clickHandler = null;

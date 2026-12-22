@@ -423,7 +423,7 @@
       : [
           `${bowlingOptions} bowling options cover ${oversCapacity} overs.`,
           recognisedKeeper ? `${xiKeeper.name} keeps.` : emergency ? `${emergency.name} keeps (keeping ${emergency.keeping}).` : 'No wicketkeeper in the XI.',
-          profile ? `Pace ${profile.paceAttack ?? '–'} · spin ${profile.spinAttack ?? '–'} · fielding ${profile.fielding ?? '–'}.` : '',
+          profile ? `Pace ${profile.paceAttack == null ? '–' : Math.round(profile.paceAttack)} · spin ${profile.spinAttack == null ? '–' : Math.round(profile.spinAttack)} · fielding ${profile.fielding == null ? '–' : Math.round(profile.fielding)}.` : '',
         ].filter(Boolean).join(' ');
     const openQuestion = problem
       ? ''
