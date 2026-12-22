@@ -22,6 +22,7 @@ if test -f scripts/build1020.py; then python scripts/build1020.py; fi
 if test -f scripts/build1021.py; then python scripts/build1021.py; fi
 if test -f scripts/build1022.py; then python scripts/build1022.py; fi
 if test -f scripts/build1023.py; then python scripts/build1023.py; fi
+if test -f scripts/build1024.py; then python scripts/build1024.py; fi
 sha256sum -c SHA256SUMS
 node_modules/.bin/tsc --strict --noEmit tests/verify.ts
 for c in \
@@ -74,3 +75,4 @@ do
 done
 
 if test -f tests/toast_visible.py; then python tests/toast_visible.py; fi
+if test -f tests/rain_shortened.py; then python tests/rain_shortened.py; fi
