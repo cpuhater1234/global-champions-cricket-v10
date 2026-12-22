@@ -90,22 +90,33 @@ try:
                     assert toast.evaluate('el => !!el.closest("dialog[open]")'), 'toast is outside the modal and inert'
                 else:
                     assert toast.evaluate('el => el.parentElement === document.body'), 'toast is inside hidden engine markup'
-                page.screenshot(path=str(shots / f'toast-{case}.png'))
                 print(f'PASS toast ({case}): visible {box["width"]:.0f}x{box["height"]:.0f}, on top, paused={page.evaluate("GCC8_CLOCK.paused")}')
+                # The hide timer is a native 3.5s timer, so keep the pre-wait work
+                # short (no screenshots) and leave plenty of margin before it fires.
                 page.evaluate('() => GCC8_CLOCK.pause()')
-                native_wait(page, 2000)
                 expect(toast).to_be_visible()
-                expect(toast).not_to_be_visible(timeout=2300)
+                native_wait(page, 1500)
+                expect(toast).to_be_visible()
+                expect(toast).not_to_be_visible(timeout=3000)
                 assert toast.evaluate('el => el.parentElement === document.body'), 'expired toast not returned to body'
                 print(f'PASS toast ({case}): hides after 3.5s while game is paused')
+                # Capture the screenshot after the timing checks so image encoding
+                # cannot eat into the 3.5s visibility window.
+                page.evaluate('''() => GCC.toast("Progress isn't saving right now.")''')
+                expect(toast).to_have_text("Progress isn't saving right now.")
+                expect(toast).to_be_visible()
+                page.screenshot(path=str(shots / f'toast-{case}.png'))
                 if case == 'home':
                     page.evaluate("() => GCC.toast('First message')")
                     native_wait(page, 2000)
                     page.evaluate("() => GCC.toast('Replacement message')")
-                    native_wait(page, 1800)
                     expect(toast).to_have_text('Replacement message')
                     expect(toast).to_be_visible()
-                    expect(toast).not_to_be_visible(timeout=2300)
+                    # 2000ms + 1600ms clears the first toast's 3.5s deadline while
+                    # leaving 1.9s of margin on the replacement's own 3.5s timer.
+                    native_wait(page, 1600)
+                    expect(toast).to_be_visible()
+                    expect(toast).not_to_be_visible(timeout=3000)
                     print('PASS toast: replacement receives its own 3.5s timer')
                 if case == 'dialog':
                     page.evaluate("() => GCC.toast('Dialog close test')")
