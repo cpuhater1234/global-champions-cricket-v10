@@ -19,40 +19,44 @@ rep('</head>', '''<style>
 #toast:not(.show) { display:none; }
 #toast.show { display:block; }
 </style></head>''')
-rep('  function toast(text) {', '  let toastElement = null;\n  function toast(text) {')
-rep("    const el = $('toast');", "    const el = toastElement || (toastElement = $('toast'));")
-rep("    const t = $('toast');", "    const t = toastElement || (toastElement = $('toast'));")
-rep('''    clearTimeout(el._hideTimer);
+rep('''  function toast(text) {
+    const el = $('toast');
+    clearTimeout(el._hideTimer);
     el.classList.add('show');
     el.textContent = text;
-    el._hideTimer = setTimeout(() => el.classList.remove('show'), 3500);''', '''    window.clearTimeout(el._hideTimer);
+    el._hideTimer = setTimeout(() => el.classList.remove('show'), 3500);
+  }''', '''  let toastElement = null;
+  // Browsers without Popover support reject ':popover-open', so check first.
+  const toastIsOpen = el => !!el.showPopover && el.matches(':popover-open');
+  function closeToastPopover(el) { if (toastIsOpen(el)) el.hidePopover(); }
+  // Keep the toast inside the active modal (anything outside it is inert).
+  function placeToast(el) {
+    const open = [...document.querySelectorAll('dialog[open]')].filter(d => d.getClientRects().length);
+    const host = open.find(d => d.contains(document.activeElement)) || open[open.length - 1] || document.body;
+    if (el.parentNode !== host) { closeToastPopover(el); host.appendChild(el); }
+    if (el.showPopover && !toastIsOpen(el)) el.showPopover();
+  }
+  function dismissToast(el) {
+    window.clearTimeout(el._hideTimer);
     el._hostObserver?.disconnect();
-    if (el.matches(':popover-open')) el.hidePopover();
-    const dialog = [...document.querySelectorAll('dialog[open]')]
-      .filter(d => d.getClientRects().length).at(-1);
-    (dialog || document.body).appendChild(el);
+    el.classList.remove('show');
+    closeToastPopover(el);
+    document.body.appendChild(el);
+  }
+  function toast(text) {
+    const el = toastElement || (toastElement = $('toast'));
+    window.clearTimeout(el._hideTimer);
+    el._hostObserver?.disconnect();
+    closeToastPopover(el);
     el.classList.add('show');
-    if (el.showPopover) el.showPopover();
+    placeToast(el);
     el.textContent = text;
-    el._hostObserver = new window.MutationObserver(() => {
-      const host = el.closest('dialog');
-      if (!el.isConnected || (host && !host.open)) {
-        document.body.appendChild(el);
-        if (el.showPopover && !el.matches(':popover-open')) el.showPopover();
-      }
-    });
+    el._hostObserver = new window.MutationObserver(() => placeToast(el));
     el._hostObserver.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['open']});
-    el._hideTimer = window.setTimeout(() => {
-      el._hostObserver?.disconnect();
-      el.classList.remove('show');
-      if (el.matches(':popover-open')) el.hidePopover();
-      document.body.appendChild(el);
-    }, 3500);''')
-rep('''    clearTimeout(t._hideTimer);
-    t.classList.remove('show');''', '''    window.clearTimeout(t._hideTimer);
-    t._hostObserver?.disconnect();
-    t.classList.remove('show');
-    if (t.matches(':popover-open')) t.hidePopover();
-    document.body.appendChild(t);''')
+    el._hideTimer = window.setTimeout(() => dismissToast(el), 3500);
+  }''')
+rep('''    const t = $('toast');
+    clearTimeout(t._hideTimer);
+    t.classList.remove('show');''', '''    dismissToast(toastElement || (toastElement = $('toast')));''')
 rep('Unified 10.22 / Toast Live Region', 'Unified 10.23 / Visible Toasts')
 P('releases/playable/GCC-Unified-10.23.html').write_text(s, encoding='utf-8', newline='\n')

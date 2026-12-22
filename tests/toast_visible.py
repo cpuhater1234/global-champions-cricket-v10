@@ -32,10 +32,21 @@ def native_wait(page, milliseconds):
 
 try:
     with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        for case, width in [('season', 1280), ('home', 1280), ('dialog', 1280), ('mobile', 320)]:
+        browser = p.chromium.launch(headless=True, executable_path=os.environ.get('CHROMIUM'), args=['--no-sandbox'])
+        for case, width in [('season', 1280), ('home', 1280), ('dialog', 1280), ('mobile', 320), ('dialog-after', 1280), ('no-popover', 1280)]:
             context = browser.new_context(viewport={'width': width, 'height': 1800 if width == 1280 else 700})
             page = context.new_page()
+            if case == 'no-popover':
+                # Behave like a browser without Popover support.
+                page.add_init_script('''
+                    delete HTMLElement.prototype.showPopover;
+                    delete HTMLElement.prototype.hidePopover;
+                    const matches = Element.prototype.matches;
+                    Element.prototype.matches = function(selector) {
+                        if (selector.includes(':popover-open')) throw new SyntaxError('unsupported selector');
+                        return matches.call(this, selector);
+                    };
+                ''')
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
             page.on('console', lambda message: print('CONSOLE:', message.text) if message.type == 'error' else None)
@@ -47,7 +58,7 @@ try:
                 page.reload(wait_until='domcontentloaded')
                 page.get_by_role('button', name='Continue career', exact=True).click()
                 page.wait_for_function('() => GCC8.ui.view === "season"')
-                if case in ('home', 'dialog'):
+                if case in ('home', 'dialog', 'dialog-after', 'no-popover'):
                     page.get_by_role('button', name='Global Champions Cricket home', exact=True).click()
                     expect(page.get_by_role('button', name='Continue career', exact=True)).to_be_visible()
                 if case == 'dialog':
@@ -107,6 +118,23 @@ try:
                     expect(toast).to_have_text('After dialog close')
                     expect(toast).to_be_visible()
                     print('PASS toast: subsequent message after modal close')
+                if case in ('dialog-after', 'no-popover'):
+                    on_top = '''el => {
+                        const r=el.getBoundingClientRect();
+                        return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+                    }'''
+                    page.evaluate("() => GCC.toast('Toast first')")
+                    page.get_by_role('button', name='How to play', exact=True).click()
+                    expect(toast).to_be_visible()
+                    assert toast.evaluate('el => !!el.closest("dialog[open]")'), 'later modal left the toast inert'
+                    assert toast.evaluate(on_top), 'later modal covers the toast'
+                    print(f'PASS toast ({case}): follows a dialog opened afterwards')
+                    # Remove the host dialog and raise a toast in the same task.
+                    page.evaluate("() => { document.querySelector('dialog[open]').remove(); GCC.toast('Host removed'); }")
+                    expect(toast).to_have_text('Host removed')
+                    expect(toast).to_be_visible()
+                    page.evaluate("() => GCC.go('season')")
+                    print(f'PASS toast ({case}): survives host removal and screen change')
                 assert not errors, f'Unexpected page errors: {errors}'
             except Exception as error:
                 failures.append(f'{case}: {error}')
