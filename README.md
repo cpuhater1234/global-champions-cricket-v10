@@ -60,6 +60,21 @@ and post-toss reveal screen contain the reduced-overs copy and never
 `[object Object]`. The same test fails on 10.23. No game rules or save format
 have changed.
 
+## Unified 10.26
+
+[Download the playable v10.26 HTML](releases/playable/GCC-Unified-10.26.html).
+
+Visual polish pass on the Playing XI & Bench Sheet: the sheet eyebrow no longer
+repeats the club name, form/role/keeper copy is stated once, desktop
+truncations wrap instead of ellipsising, there is a single Cancel Swap button,
+the order controls are visually lighter, and the 320px layout keeps player
+names readable with the shell header club block on its own row. The pitch rail
+carries a subtle club-colour top stripe. The team-analysis dialog gains
+label spacing and a bar-colour legend, and toasts sit at the top so they never
+cover a dialog footer. No save format or game rules have changed.
+`tests/playing_xi_1026.py` covers the polish assertions at 1280x900 and
+320-390px alongside the full 10.25 behaviour suite.
+
 ## Unified 10.25
 
 [Download the playable v10.25 HTML](releases/playable/GCC-Unified-10.25.html).
