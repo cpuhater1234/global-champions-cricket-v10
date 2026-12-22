@@ -23,6 +23,8 @@ with sync_playwright() as p:
         })""")
     print("Start:", snap())
     for label in ["New career", "Meet the franchises", "Choose your club", "Inspect & Select", "Take Charge"]:
+        if label == "Choose your club":
+            page.get_by_role("button", name="Reveal All", exact=True).click()
         loc = page.get_by_role("button", name=label)
         if loc.count() > 0 and loc.first.is_visible():
             loc.first.click()

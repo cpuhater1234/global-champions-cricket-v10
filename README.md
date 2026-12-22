@@ -26,6 +26,26 @@ Build 14 supplies the bundled game. Build 8 supplies the two extracted modules i
 
 Read [the integration contract](contracts/integration.md) and [build reconciliation](docs/reconciliation.md). Historical handoff instructions describe prior work. The current scorecard and Finals bridges cover specific screens. Full GameHost conversion, a complete 19-season stress run and cross-browser testing remain open.
 
+## Unified 10.23
+
+[Download the playable v10.23 HTML](releases/playable/GCC-Unified-10.23.html).
+
+Toasts are now visible. In 10.22, `#toast` sat inside hidden engine markup,
+so the save-failure message fired but never appeared on screen. In 10.23 it
+sits directly under the page body as a manual popover in the top layer.
+While a modal dialog is open, the toast moves into that dialog so it remains
+visible and is not made inert. It returns to the body when dismissed or when the modal closes or is replaced.
+
+The hide timer uses the browser timer rather than the game clock, so messages
+clear after 3.5 seconds even while the game is paused. A replacement message
+gets its own full display time. No game rules or save format have changed.
+
+`tests/toast_visible.py` forces a genuine local-storage save failure on the
+season screen, home screen, with a modal open, and at 320px width. It checks
+visibility, stacking, screen fit and timing. The same test fails on 10.22.
+Screenshots are in `docs/toast-10.23/`. Screen-reader announcement and browsers
+other than Chromium have not been manually verified.
+
 ## Unified 10.5
 
 After building the XI preview, scripts/release105.py extracts Screen 09 from design/stitch/finals.html, compiles its styles with the pinned Tailwind dependency and mounts it through src/adapters/finalsMount.js. The preview fixture is excluded. Clubs outside the top four see the completed CPU bracket before Season Review.
