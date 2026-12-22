@@ -29,6 +29,14 @@ with sync_playwright() as p:
     page.goto(url, wait_until='domcontentloaded')
     assert page.locator('#toast').get_attribute('role') == 'status', 'toast missing role=status'
     assert page.locator('#toast').get_attribute('aria-live') == 'polite', 'toast missing aria-live=polite'
+    shown = "() => document.getElementById('toast').classList.contains('show')"
+    page.evaluate("() => { GCC8_CLOCK.resume(); GCC.toast('first') }")
+    page.wait_for_timeout(2000)
+    assert page.evaluate(shown), 'toast hidden too early'
+    page.evaluate("() => GCC.toast('second')")
+    page.wait_for_timeout(2500)
+    assert page.evaluate(shown), 'earlier timer hid newer toast'
+    page.wait_for_function("() => !document.getElementById('toast').classList.contains('show')", timeout=3000)
     print('PASS toast: role=status aria-live=polite')
     page.close()
 
