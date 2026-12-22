@@ -190,6 +190,7 @@ with sync_playwright() as p:
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
     assert page.evaluate("() => GCC8.ui.modal") is None
+    assert (active_key(page) or {}).get("key") == "team-analysis", active_key(page)
 
     xi_id = state(page)["order"][0]
     page.locator(f'button[data-focus-key="xi-player-{xi_id}"]').click()
@@ -198,6 +199,7 @@ with sync_playwright() as p:
     assert modal == "player", modal
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
+    assert (active_key(page) or {}).get("key") == f"xi-player-{xi_id}", active_key(page)
 
     # Clear then auto-pick
     page.locator('button[data-focus-key="clear-xi"]').click()
