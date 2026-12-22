@@ -46,6 +46,20 @@ visibility, stacking, screen fit and timing. The same test fails on 10.22.
 Screenshots are in `docs/toast-10.23/`. Screen-reader announcement and browsers
 other than Chromium have not been manually verified.
 
+## Unified 10.24
+
+[Download the playable v10.24 HTML](releases/playable/GCC-Unified-10.24.html).
+
+Rain-shortened fixtures now show readable text on the match preview and toss
+screens, for example `Reduced to 12 overs`, instead of `[object Object]`. The
+weather helper still exposes the structured reduced-overs description and adds
+a text formatter that reads the object's `overs` field.
+
+`tests/rain_shortened.py` forces a 12-over fixture and checks the match preview
+and post-toss reveal screen contain the reduced-overs copy and never
+`[object Object]`. The same test fails on 10.23. No game rules or save format
+have changed.
+
 ## Unified 10.5
 
 After building the XI preview, scripts/release105.py extracts Screen 09 from design/stitch/finals.html, compiles its styles with the pinned Tailwind dependency and mounts it through src/adapters/finalsMount.js. The preview fixture is excluded. Clubs outside the top four see the completed CPU bracket before Season Review.
