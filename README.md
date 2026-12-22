@@ -60,6 +60,32 @@ and post-toss reveal screen contain the reduced-overs copy and never
 `[object Object]`. The same test fails on 10.23. No game rules or save format
 have changed.
 
+## Unified 10.25
+
+[Download the playable v10.25 HTML](releases/playable/GCC-Unified-10.25.html).
+
+The Playing XI and Bench Sheet is now a rendered screen instead of the legacy
+engine markup. The React team screen mounts it in a shadow root, the sheet
+reads its data through the versioned v10.25 adapter
+(`src/adapters/playingXi1025.js`), and every control goes through a named
+engine command (`select`, `remove`, `move`, `swapIn`, `swapOut`, `cancelSwap`,
+`clearXI`, `naturalOrder`, `teamAnalysis`, `inspect`, `cover` and `lodge`).
+The original adapter and its Node fixture harness are unchanged.
+
+The desktop table keeps the batting order with role, age, batting, bowling,
+fielding and form columns. The paper pitch rail carries the XI rating, ground
+balance check, keeper advisory, reserves and the primary lodge action. At
+phone widths the table keeps the player and order controls and the rail
+stacks below. Swaps are two-step: choose a bench player, then choose who makes
+way. Focus returns to a sensible control after each re-render, every target is
+at least 44x44px, and the layout does not overflow horizontally between 320px
+and 1440px.
+
+`tests/playing_xi.py` keeps the Node fixture harness; `tests/playing_xi_1025.py`
+drives the live screen at 1280x900 and 320-390px through swaps, order moves,
+removal, team analysis, the player dossier, auto-pick, reload persistence and
+the finals return path. No save format or game rules have changed.
+
 ## Unified 10.5
 
 After building the XI preview, scripts/release105.py extracts Screen 09 from design/stitch/finals.html, compiles its styles with the pinned Tailwind dependency and mounts it through src/adapters/finalsMount.js. The preview fixture is excluded. Clubs outside the top four see the completed CPU bracket before Season Review.
