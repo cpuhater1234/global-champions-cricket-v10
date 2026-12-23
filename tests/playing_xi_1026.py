@@ -66,6 +66,66 @@ def metrics(page):
     )
 
 
+def form_and_cta(page):
+    return page.evaluate(
+        """() => {
+          const sh = document.getElementById('gcc-playing-xi').shadowRoot;
+          const visible = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none';
+          const rows = [...sh.querySelectorAll('[data-xi-slot]')].map(row => ({
+            slot: row.dataset.xiSlot,
+            narrow: visible(row.querySelector('[data-form-tag="narrow"]')),
+            column: visible(row.querySelector('[data-form-tag="column"]')),
+            visibleCount: [...row.querySelectorAll('[data-form-tag]')].filter(visible).length,
+          }));
+          const cta = sh.querySelector('[data-focus-key="confirm-xi"]');
+          const arrow = cta?.querySelector('svg');
+          const label = cta?.querySelector('span');
+          const centre = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+          return {
+            rows,
+            cta: cta && arrow && label ? {
+              label: label.textContent.trim(),
+              display: getComputedStyle(cta).display,
+              arrowPosition: getComputedStyle(arrow).position,
+              centreDelta: Math.abs(centre(arrow) - centre(label)),
+            } : null,
+          };
+        }"""
+    )
+
+
+def name_segments(page):
+    return page.evaluate(
+        """() => {
+          const sh = document.getElementById('gcc-playing-xi').shadowRoot;
+          return [...sh.querySelectorAll('[data-xi-slot]')].map(row => {
+            const nameEl = row.querySelector('.gxi-name');
+            const node = nameEl.firstChild;
+            const text = node.textContent;
+            const segments = [];
+            let index = 0;
+            for (const part of text.split(/([\\s-]+)/)) {
+              if (part && !/^[\\s-]+$/.test(part)) {
+                const range = document.createRange();
+                range.setStart(node, index);
+                range.setEnd(node, index + part.length);
+                const rects = [...range.getClientRects()];
+                segments.push({ part, rects: rects.length, right: rects.length ? Math.max(...rects.map(r => r.right)) : null });
+              }
+              index += part.length;
+            }
+            const actions = row.querySelector('.gxi-actions');
+            return {
+              slot: row.dataset.xiSlot, name: text, segments,
+              scrollW: nameEl.scrollWidth, clientW: nameEl.clientWidth,
+              nameRight: nameEl.getBoundingClientRect().right,
+              actionsLeft: actions ? actions.getBoundingClientRect().left : null,
+            };
+          });
+        }"""
+    )
+
+
 def active_key(page):
     return page.evaluate(
         """() => {
@@ -139,7 +199,14 @@ with sync_playwright() as p:
     assert m["text"].count("SEARCHING FOR FORM") <= 1, m["text"]
     assert m["text"].count("takes the gloves") + m["text"].count("keeps (keeping") <= 1, m["text"]
 
-    for width in (320, 375, 390):
+    # Review fixes: at xl exactly one visible form tag per row (the FORM
+    # column, narrow tag hidden); CTA arrow centred on its label
+    fc = form_and_cta(page)
+    assert fc["rows"] and all(r["visibleCount"] == 1 and r["column"] and not r["narrow"] for r in fc["rows"]), fc["rows"]
+    assert fc["cta"] and fc["cta"]["display"] == "flex" and fc["cta"]["arrowPosition"] == "static", fc["cta"]
+    assert fc["cta"]["centreDelta"] <= 2, fc["cta"]
+
+    for width in (320, 375, 390, 1024):
         page.set_viewport_size({"width": width, "height": 844})
         page.wait_for_timeout(200)
         r = metrics(page)
@@ -149,6 +216,22 @@ with sync_playwright() as p:
         clipped = page.evaluate("""() => [...document.getElementById('gcc-playing-xi').shadowRoot.querySelectorAll('.gxi-name')]
           .filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent)""")
         assert not clipped, (width, clipped)
+        if width in (320, 390, 1024):
+            # Below xl the narrow form tag is visible and the FORM column is not
+            fc = form_and_cta(page)
+            assert fc["rows"] and all(r["narrow"] and not r["column"] for r in fc["rows"]), (width, fc["rows"])
+        if width == 320:
+            # Every name segment (split on spaces/hyphens) sits on one line,
+            # names do not overflow or run under the order controls
+            for row in name_segments(page):
+                assert all(s["rects"] == 1 for s in row["segments"]), row
+                assert row["scrollW"] <= row["clientW"] + 1, row
+                assert row["actionsLeft"] is None or row["nameRight"] <= row["actionsLeft"] + 1, row
+                assert row["actionsLeft"] is None or all(
+                    s["right"] is None or s["right"] <= row["actionsLeft"] + 1 for s in row["segments"]
+                ), row
+            fc = form_and_cta(page)
+            assert fc["cta"] and fc["cta"]["centreDelta"] <= 2, fc["cta"]
     page.set_viewport_size({"width": 1280, "height": 900})
     page.wait_for_timeout(200)
 
