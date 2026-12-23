@@ -78,6 +78,16 @@ with sync_playwright() as p:
                     "return {key:e.dataset.focusKey,w:c.outlineWidth,col:c.outlineColor,shadow:c.boxShadow,"
                     "inside:r.left-5>=rail.left&&r.right+5<=rail.right}")
     assert swap['key'].startswith('bench-swap-') and swap['w'] == '3px' and swap['col'] == 'rgb(12, 21, 28)' and 'rgb(231, 168, 66)' in swap['shadow'] and swap['inside'], swap
+    # Disabled order arrows (row 1 up, row 11 down) stay transparent/dimmed,
+    # never the filled disabled style reserved for the main CTA.
+    arrows = se(page, "return [...sh.querySelectorAll('.gxi-iconbtn:disabled')].map(e=>{const c=getComputedStyle(e);"
+                      "return {key:e.dataset.focusKey,bg:c.backgroundColor,border:c.borderColor,op:c.opacity}})")
+    assert len(arrows) >= 2 and all(a['bg'] == 'rgba(0, 0, 0, 0)' and a['border'] == 'rgba(0, 0, 0, 0)'
+                                    and float(a['op']) < 1 for a in arrows), arrows
+    # Divider spacing restored (v10.27 pb-gutter-sm = 8px above both rules).
+    pads = se(page, "return [getComputedStyle(sh.querySelector('.gxi-sheet-head')).paddingBottom,"
+                    "getComputedStyle(sh.querySelector('.gxi-paper-head')).paddingBottom]")
+    assert pads == ['8px', '8px'], pads
     # Disabled CTA uses the disabled token, not faded club colour.
     se(page, "sh.querySelector('[data-focus-key=\"clear-xi\"]').click()"); page.wait_for_timeout(500)
     dis = se(page, "const e=sh.querySelector('[data-focus-key=\"confirm-xi\"]');const c=getComputedStyle(e);"
