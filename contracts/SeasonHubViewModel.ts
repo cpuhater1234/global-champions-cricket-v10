@@ -13,6 +13,7 @@ export type StatsScope = 'my-players' | 'league-leaders';
 
 export interface SeasonClubRef {
   id: number;
+  abbr?: string;
   name: string;
   shortName: string;
   isUser?: boolean;
@@ -28,7 +29,7 @@ export interface LadderRow {
   noResult: number;
   nrr: string;
   points: number;
-  qualified: boolean;
+  qualified: boolean | null;
 }
 
 export interface FixtureRow {
@@ -102,7 +103,7 @@ export interface SquadInfoRow {
 
 export interface PostSeasonGate {
   isSeasonComplete: boolean;
-  qualifiedTopFour: boolean;
+  qualifiedTopFour: boolean | null;
   xiIssueBlocking: boolean;
   xiBlockingReason: string | null;
   primaryRoute: '@09' | '@10' | '@05' | null;
@@ -128,7 +129,7 @@ export type SeasonHubViewModel = Frozen<{
   statsScope: StatsScope;
   canEditXI: boolean;
   canOpenTrades: boolean;
-  tradesRemaining: number;
+  tradesRemaining: number | null;
   nextMatch: NextMatchBanner | null;
   lastResult: LastResultSummary | null;
   postSeason: PostSeasonGate;
