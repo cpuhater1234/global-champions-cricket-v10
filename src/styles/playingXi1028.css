@@ -448,5 +448,12 @@ button:disabled {
   border-color: transparent;
   opacity: 0.35;
 }
+/* Disabled paper buttons (Chosen / Swap In mid-swap) keep dark ink text so
+   the label stays readable on the rail while still looking inactive;
+   enabled paper buttons use light on-club text on the club fill. */
+.gxi-paper .gxi-btn:disabled {
+  color: var(--gcc-on-paper);
+  opacity: 0.65;
+}
 @media (hover: hover) { .gxi-shell .gxi-table .gxi-identity:hover .gxi-name { color: var(--gcc-accent-soft); } }
 @media (max-width: 480px) { .gxi-form-narrow { white-space: normal; max-width: 100%; text-align: left; } }
