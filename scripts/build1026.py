@@ -66,7 +66,13 @@ rep('</head>', '<style>@media (max-width:560px){'
     '._hudClub_16eew_37{flex:1 1 100%;min-width:0}'
     '._hudClubName_16eew_48{overflow:visible;white-space:normal}'
     '._hudMeta_16eew_58{white-space:normal}'
-    '}</style></head>')
+    '}'
+    # Very narrow phones: reclaim ~8px per side from the outer shell padding
+    # so long surnames fit the name column on one line at 320px.
+    '@media (max-width:359px){'
+    '._shell_bg4by_16{box-sizing:border-box;padding-left:16px;padding-right:16px}'
+    '}'
+    '</style></head>')
 
 rep('Unified 10.25 / Playing XI Sheet', 'Unified 10.26 / Playing XI Polish')
 
