@@ -335,7 +335,7 @@ button:disabled {
   line-height: 18px;
 }
 .gxi-bench-row .gxi-meta {
-  font-size: 9px;
+  font-size: var(--gcc-type-meta);
 }
 .gxi-unavailable {
   display: inline-flex;
