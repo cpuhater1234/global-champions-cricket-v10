@@ -184,11 +184,20 @@ with sync_playwright() as p:
     bridge = page.evaluate("()=>({r:GCC8._routeBridgeRenderWrapped,d:GCC8._routeBridgeDispatchWrapped,route:GCCRoutes.lastRoute,vm:!!GCCRoutes.lastViewModel})")
     assert bridge == {'r': True, 'd': True, 'route': 'season', 'vm': True}, bridge
     # C: Season Hub against the real save shape.
-    hub = page.evaluate("()=>{const vm=GCCSeasonHub.model(GCC.state);return {standings:vm.standings.length,roster:vm.squadInfo.roster.length,inXI:vm.squadInfo.roster.filter(r=>r.inXI).length,fx0:vm.fixtures[0],qualified:vm.postSeason.qualifiedTopFour,trades:vm.tradesRemaining}}")
+    hub = page.evaluate("()=>{const vm=GCCSeasonHub.model(GCC.state);return {standings:vm.standings.length,roster:vm.squadInfo.roster.length,inXI:vm.squadInfo.roster.filter(r=>r.inXI).length,fx0:vm.fixtures[0],qualified:vm.postSeason.qualifiedTopFour,trades:vm.tradesRemaining,route:vm.postSeason.primaryRoute,acts:vm.actions.map(a=>a.type),bat:vm.battingStats.length,bowl:vm.bowlingStats.length,topBat:vm.battingStats[0]}}")
     assert hub['standings'] == 8 and hub['roster'] == 15 and hub['inXI'] == 11, hub
     assert hub['fx0']['awayClub']['name'] == 'Mumbai Indians' and hub['fx0']['awayClub']['isUser'] is False, hub
     assert hub['fx0']['ground'] == 'SCG', hub
-    assert hub['qualified'] is None and hub['trades'] is None, hub
+    # Fixture: round 14 complete, engine regularSeasonPosition=1 -> finals.
+    assert hub['qualified'] is True and hub['route'] == '@09' and 'ENTER_FINALS' in hub['acts'], hub
+    assert hub['trades'] is None, hub
+    assert hub['bat'] > 0 and hub['bowl'] > 0 and hub['topBat']['runs'] > 0, hub
+    # Dispatch names must be real engine binds (no preMatch/team-from-season/review-from-season).
+    src = (ROOT / 'src/adapters/seasonHub1029.js').read_text()
+    for bad in ["dispatch('preMatch')", "dispatch('team')", "dispatch('review')"]:
+        assert bad not in src, bad
+    for good in ["dispatch('editXI')", "dispatch('prepare')", "dispatch('postSeason')"]:
+        assert good in src, good
     # VM shape vs contracts (required keys).
     shape = page.evaluate("()=>{const xi=GCCPlayingXI.model(GCC.state);const hub=GCCSeasonHub.model(GCC.state);"
                           "return {xi:Object.keys(xi),desk:Object.keys(xi.desk),hub:Object.keys(hub)}}")
