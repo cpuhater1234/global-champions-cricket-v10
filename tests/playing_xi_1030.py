@@ -76,7 +76,10 @@ with sync_playwright() as p:
     # Focus is still restored when it was genuinely lost (body/host/container).
     open_analysis(page)
     close_analysis(page)
-    page.wait_for_timeout(500)
+    page.wait_for_function(
+        "()=>document.getElementById('gcc-playing-xi')?.shadowRoot?.activeElement?.dataset?.focusKey==='team-analysis'",
+        timeout=5000,
+    )
     state = page.evaluate(FOCUS)
     assert state['shadowKey'] == 'team-analysis', state
 
@@ -85,6 +88,12 @@ with sync_playwright() as p:
     open_analysis(page)
     close_analysis(page)
     page.keyboard.press('Tab')
+    # Tab must move focus off the opener; wait for that state rather than
+    # racing the restore retries with a fixed sleep.
+    page.wait_for_function(
+        "()=>document.getElementById('gcc-playing-xi')?.shadowRoot?.activeElement?.dataset?.focusKey!=='team-analysis'",
+        timeout=5000,
+    )
     target = page.evaluate("""()=>{
       const sh = document.getElementById('gcc-playing-xi')?.shadowRoot;
       const a = sh?.activeElement || null;
@@ -120,6 +129,11 @@ with sync_playwright() as p:
     open_analysis(page)
     close_analysis(page)
     page.keyboard.press('Shift+Tab')
+    page.wait_for_function(
+        "()=>{const d=document.activeElement;const sh=document.getElementById('gcc-playing-xi')?.shadowRoot;"
+        "return d?.tagName==='BUTTON' && !sh?.activeElement;}",
+        timeout=5000,
+    )
     outside = page.evaluate("""()=>{
       const d = document.activeElement || null;
       const sh = document.getElementById('gcc-playing-xi')?.shadowRoot;
