@@ -2,17 +2,8 @@
   display: block;
   width: 100%;
   min-width: 0;
-  color: #e8eef8;
+  color: #f3efe5;
   font-family: Inter, sans-serif;
-  --gxi-indigo: #0f1c2e;
-  --gxi-indigo-mid: #162338;
-  --gxi-indigo-deep: #0b1524;
-  --gxi-cyan: #3ec6e0;
-  --gxi-cyan-soft: #7ad7e8;
-  --gxi-club: #3ec6e0;
-  --gxi-on-indigo: #e8eef8;
-  --gxi-muted: #9aadc2;
-  background: var(--gxi-indigo);
 }
 :host *,
 :host *::before,
@@ -30,7 +21,7 @@ button {
   cursor: pointer;
 }
 button:focus-visible {
-  outline: 3px solid var(--gxi-cyan);
+  outline: 3px solid #e7a842;
   outline-offset: 2px;
 }
 button:disabled {
@@ -47,7 +38,7 @@ button:disabled {
 }
 .gxi-title {
   margin: 0;
-  color: var(--gxi-on-indigo);
+  color: #f3efe5;
   font-family: "Barlow Condensed", sans-serif;
   font-size: clamp(24px, 3vw, 36px);
   font-weight: 700;
@@ -73,10 +64,10 @@ button:disabled {
   justify-content: center;
   gap: 6px;
   padding: 0 12px;
-  border: 1px solid #3a4f66;
+  border: 1px solid #5b6369;
   border-radius: 4px;
-  background: var(--gxi-indigo-mid);
-  color: var(--gxi-on-indigo);
+  background: #1b2b35;
+  color: #f3efe5;
   font: 600 11px/14px Inter, sans-serif;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -86,8 +77,8 @@ button:disabled {
   background: transparent;
 }
 .gxi-btn-secondary {
-  background: #1a2d42;
-  border-color: var(--gxi-on-indigo);
+  background: #263943;
+  border-color: #f3efe5;
 }
 .gxi-primary {
   display: flex;
@@ -95,15 +86,15 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background: var(--gxi-cyan);
-  border: 1px solid #0b1524;
-  color: #0b1524;
+  background: #e7a842;
+  border: 1px solid #0c151c;
+  color: #0c151c;
   font: 700 13px/18px Inter, sans-serif;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .gxi-primary:hover:not(:disabled) {
-  background: var(--gxi-cyan-soft);
+  background: #f3efe5;
 }
 .gxi-primary svg,
 .gxi-primary::before,
@@ -122,12 +113,12 @@ button:disabled {
   border: 1px solid transparent;
   border-radius: 4px;
   background: transparent;
-  color: var(--gxi-muted);
+  color: #9aa4a4;
 }
 .gxi-iconbtn:hover:not(:disabled) {
   border-color: #5b6369;
-  background: var(--gxi-indigo-mid);
-  color: var(--gxi-on-indigo);
+  background: #1b2b35;
+  color: #f3efe5;
 }
 .gxi-actions {
   display: inline-flex;
@@ -147,14 +138,14 @@ button:disabled {
   font: 600 10px/13px Inter, sans-serif;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--gxi-muted);
+  color: #9aa4a4;
 }
 .gxi-slot {
   font-family: "Barlow Condensed", sans-serif;
   font-size: 18px;
   font-weight: 700;
   line-height: 1;
-  color: var(--gxi-on-indigo);
+  color: #f3efe5;
   font-variant-numeric: tabular-nums;
 }
 .gxi-identity {
@@ -192,7 +183,7 @@ button:disabled {
   display: block;
   max-width: 100%;
   min-width: 0;
-  color: var(--gxi-on-indigo);
+  color: #f3efe5;
   font: 600 14px/19px Inter, sans-serif;
   overflow-wrap: normal;
   word-break: normal;
@@ -204,7 +195,7 @@ button:disabled {
 .gxi-meta {
   display: block;
   max-width: 100%;
-  color: var(--gxi-muted);
+  color: #9aa4a4;
   font: 500 10px/14px Inter, sans-serif;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -234,7 +225,7 @@ button:disabled {
 .gxi-stat {
   font: 500 13px/18px Inter, sans-serif;
   font-variant-numeric: tabular-nums;
-  color: var(--gxi-on-indigo);
+  color: #f3efe5;
 }
 /* Narrow form tag: xl:hidden is not generated (nothing in the scanned sheet
    used it), so hide this explicitly once the xl FORM column appears. */
@@ -259,21 +250,21 @@ button:disabled {
   transition: background 120ms ease-out;
 }
 .gxi-row:hover {
-  background: var(--gxi-indigo-deep);
+  background: #121f29;
 }
 .gxi-swap-target {
-  box-shadow: inset 3px 0 0 var(--gxi-club, var(--gxi-cyan));
+  box-shadow: inset 3px 0 0 #8fbd73;
 }
 .gxi-out .gxi-name {
-  color: #e07a6e;
+  color: #c75649;
 }
 .gxi-out .gxi-slot {
-  color: #e07a6e;
+  color: #c75649;
 }
 .gxi-empty {
   margin: 0;
   padding: 8px;
-  color: var(--gxi-muted);
+  color: #9aa4a4;
   font: 400 12px/17px Inter, sans-serif;
 }
 .gxi-paper {
@@ -351,7 +342,7 @@ button:disabled {
   padding: 0 10px;
   border: 1px solid #c75649;
   border-radius: 4px;
-  color: #e07a6e;
+  color: #c75649;
   font: 600 10px/14px Inter, sans-serif;
   letter-spacing: 0.1em;
 }
@@ -410,23 +401,3 @@ button:disabled {
   .gxi-table th:first-child { width: 24px; }
   .gxi-name-cell { padding-left: 1px; padding-right: 1px; }
 }
-
-.gxi-shell { background: var(--gxi-indigo); color: var(--gxi-on-indigo); --gxi-club-on-indigo: color-mix(in srgb, var(--gxi-club, #3ec6e0) 55%, #ffffff); }
-.gxi-eyebrow.text-primary, .gxi-shell .text-primary { color: var(--gxi-cyan-soft); }
-.gxi-pill.border-secondary, .gxi-pill.text-secondary { border-color: var(--gxi-cyan); color: var(--gxi-cyan-soft); }
-.gxi-btn-secondary { border-color: var(--gxi-cyan); }
-.gxi-wk { border-color: var(--gxi-cyan); color: var(--gxi-cyan-soft); margin-left: 4px; vertical-align: middle; }
-.gxi-bench-skills { display:block; max-width:100%; color:#3d4a52; font:600 10px/14px Inter,sans-serif; letter-spacing:.04em; text-transform:uppercase; overflow-wrap:anywhere; }
-.gxi-paper .gxi-paper-eyebrow { color: var(--gxi-club-text, #8c1e1b); }
-.gxi-paper .gxi-btn-secondary { border-color: var(--gxi-club, #0c151c); color: #f3efe5; }
-.gxi-paper .gxi-primary { background: var(--gxi-club, #e7a842); border-color:#0c151c; color: var(--gxi-on-club, #0c151c); }
-.gxi-paper .gxi-primary:hover:not(:disabled) { background: var(--gxi-club, #e7a842); box-shadow: 0 0 0 3px #0c151c; }
-.gxi-shell .gxi-identity:hover .gxi-name { color: var(--gxi-cyan-soft); }
-.gxi-table { background: var(--gxi-indigo-mid); border-color:#3a4f66; }
-.gxi-shell .border-outline, .gxi-shell .border-outline-variant { border-color:#3a4f66; }
-.gxi-shell .bg-surface-container-low { background: var(--gxi-indigo-mid); }
-.gxi-shell .bg-surface-container { background: var(--gxi-indigo-deep); }
-.gxi-shell .text-on-surface { color: var(--gxi-on-indigo); }
-.gxi-shell .text-on-surface-variant { color: var(--gxi-muted); }
-@media (max-width:480px){ .gxi-form-narrow{white-space:normal;max-width:100%;text-align:left;} }
-.gxi-bench-row .gxi-meta{font-size:10px;}
