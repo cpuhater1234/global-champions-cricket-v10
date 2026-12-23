@@ -54,7 +54,7 @@ def click_cta(page):
     se(page,"sh.querySelector('[data-focus-key=\\\"confirm-xi\\\"]').click()"); page.wait_for_timeout(900)
     return page.evaluate('()=>GCC8.ui.view')
 with sync_playwright() as p:
-    b=p.chromium.launch()
+    b=p.chromium.launch(executable_path=__import__('os').environ.get('CHROMIUM'),args=['--no-sandbox'])
     page=sheet(b,320,720)
     bench=se(page,"return [...sh.querySelectorAll('[data-bench-player-id]')].map(r=>({k:r.querySelector('[data-bench-skills]')?.textContent||'',o:r.scrollWidth>r.clientWidth+1}))")
     assert bench and all('BAT' in r['k'] and 'BWL' in r['k'] and not r['o'] for r in bench),bench
@@ -63,6 +63,36 @@ with sync_playwright() as p:
     page=sheet(b)
     wk=se(page,"return [...sh.querySelectorAll('.gxi-wk')].map(t=>[t.textContent.trim(),t.getAttribute('aria-label')])")
     assert wk==[['WK','Wicketkeeper']],wk
+    # Keeper choice matches the engine: highest keeping wins, batting order breaks ties.
+    def keepers(first,third):
+        return ("()=>{const s=GCC.state,by=new Map((s.pool||[]).map(p=>[Number(p.id),p]));"
+                "const xi=(s.battingOrder||s.xi).map(id=>by.get(Number(id)));"
+                "xi.forEach(p=>{p.keeping=10;if(p.role==='WK')p.role='BAT'});"
+                f"xi[0].role='WK';xi[0].keeping={first};xi[2].role='WK';xi[2].keeping={third};"
+                "window.__k=[xi[0].name,xi[2].name];GCC8.render(true)}")
+    for first,third,want in [(70,90,1),(80,80,0)]:
+        page=sheet(b,before=keepers(first,third))
+        names=page.evaluate('()=>window.__k')
+        badge=se(page,"return [...sh.querySelectorAll('.gxi-wk')].map(t=>t.closest('.gxi-name').textContent.trim())")
+        assert len(badge)==1 and badge[0].startswith(names[want]),(first,third,names,badge)
+        pill=se(page,"return [...sh.querySelectorAll('.gxi-pill')].map(t=>t.textContent.trim())")
+        assert f'WK: {names[want]}' in pill,(names,pill)
+        rail=se(page,"return sh.querySelector('.gxi-paper').textContent")
+        assert f'{names[want]} keeps' in rail,(names,rail[:400])
+        page.close()
+    # Reserve names stay readable on hover and keyboard focus (paper rail).
+    page=sheet(b)
+    box=se(page,"const e=sh.querySelector('.gxi-paper .gxi-identity');const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}")
+    page.mouse.move(box['x'],box['y']); page.wait_for_timeout(150)
+    def reserve_ratio():
+        m=se(page,"const e=sh.querySelector('.gxi-paper .gxi-name');const rgb=c=>c.match(/[\\d.]+/g).map(Number);"
+                  "let n=e,bg;while(n&&n.nodeType===1){const c=rgb(getComputedStyle(n).backgroundColor);if(c[3]===undefined||c[3]>0.99){bg=c;break}n=n.parentElement||n.getRootNode().host}"
+                  "return {fg:rgb(getComputedStyle(e).color).slice(0,3),bg:(bg||[232,226,213]).slice(0,3)}")
+        return ratio(m['fg'],m['bg'])
+    assert reserve_ratio()>=4.5,('hover',reserve_ratio())
+    se(page,"sh.querySelector('.gxi-paper .gxi-identity').focus()"); page.wait_for_timeout(150)
+    assert reserve_ratio()>=4.5,('focus',reserve_ratio())
+    page.close(); page=sheet(b)
     clubs=page.evaluate("()=>[...new Set(GCC.state.schedule.flatMap(f=>[f.home.abbr,f.away.abbr]))]"); page.close()
     assert len(clubs)>=8,clubs
     clubs.append('STA')
