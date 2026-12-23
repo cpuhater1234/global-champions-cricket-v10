@@ -414,7 +414,7 @@ button:disabled {
 .gxi-form-positive { color: var(--gcc-accent-soft); }
 .gxi-form-alert { color: var(--gcc-alert-text); }
 .gxi-form-neutral { color: var(--gcc-text-muted); }
-.gxi-sheet-head { border-bottom: 1px solid var(--gcc-border); }
+.gxi-sheet-head { border-bottom: 1px solid var(--gcc-border); padding-bottom: var(--gcc-space-2); }
 .gxi-banner { border: 1px solid var(--gcc-accent); border-radius: var(--gcc-radius-sm); background: var(--gcc-surface-raised); padding: var(--gcc-space-2) var(--gcc-space-3); }
 .gxi-banner-text { margin: 0; color: var(--gcc-text-primary); font: 400 var(--gcc-type-body)/18px var(--gcc-font-ui); }
 .gxi-table-wrap { width: 100%; overflow: hidden; border: 1px solid var(--gcc-border); border-radius: var(--gcc-radius-md); background: transparent; }
@@ -423,9 +423,9 @@ button:disabled {
 .gxi-divide > tr + tr { border-top: 1px solid var(--gcc-border); }
 .gxi-row:hover { background: var(--gcc-surface-raised); }
 .gxi-paper { background: var(--gcc-paper); color: var(--gcc-on-paper); border: 1px solid var(--gcc-paper-deep); border-radius: var(--gcc-radius-md); }
-.gxi-paper-head { border-bottom: 1px solid var(--gcc-paper-deep); }
+.gxi-paper-head { border-bottom: 1px solid var(--gcc-paper-deep); padding-bottom: var(--gcc-space-2); }
 .gxi-paper-well { background: var(--gcc-paper-subtle); border: 1px solid var(--gcc-paper-deep); border-radius: var(--gcc-radius-sm); }
-.gxi-paper-foot { border-top: 1px solid var(--gcc-paper-deep); }
+.gxi-paper-foot { border-top: 1px solid var(--gcc-paper-deep); padding-top: var(--gcc-space-3); }
 .gxi-bench-list { background: var(--gcc-paper-subtle); border: 1px solid var(--gcc-paper-deep); border-radius: var(--gcc-radius-sm); }
 .gxi-bench-list > * + * { border-top: 1px solid var(--gcc-paper-deep); }
 .gxi-callout-blocker { background: var(--gcc-paper-subtle); color: var(--gcc-on-paper); border-color: var(--gcc-alert); }
@@ -435,11 +435,18 @@ button:disabled {
 .gxi-paper .gxi-btn-secondary { border-color: var(--gcc-club); background: var(--gcc-club); color: var(--gcc-on-club); }
 .gxi-paper .gxi-primary { background: var(--gcc-club); border-color: var(--gcc-on-paper); color: var(--gcc-on-club); }
 .gxi-paper .gxi-primary:hover:not(:disabled) { background: var(--gcc-club); box-shadow: 0 0 0 3px var(--gcc-on-paper); }
-button:disabled, .gxi-paper .gxi-primary:disabled, .gxi-btn:disabled {
+/* Filled disabled style is for the main CTA only; icon/ghost buttons stay
+   transparent and dimmed so unusable controls recede, not stand out. */
+.gxi-primary:disabled, .gxi-paper .gxi-primary:disabled {
   background: var(--gcc-disabled-bg);
   border-color: var(--gcc-disabled-border);
   color: var(--gcc-disabled-text);
   opacity: 1;
+}
+.gxi-iconbtn:disabled, .gxi-btn:disabled {
+  background: transparent;
+  border-color: transparent;
+  opacity: 0.35;
 }
 @media (hover: hover) { .gxi-shell .gxi-table .gxi-identity:hover .gxi-name { color: var(--gcc-accent-soft); } }
 @media (max-width: 480px) { .gxi-form-narrow { white-space: normal; max-width: 100%; text-align: left; } }
