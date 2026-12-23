@@ -9,7 +9,7 @@ export type Frozen<T> = T extends FrozenPrimitive
 
 export type PlayingXIContext = 'pre-season' | 'mid-season' | 'injury-replacement';
 
-export type PlayingXIReturnRoute = '@06' | '@09';
+export type PlayingXIReturnRoute = '@06' | '@09' | '@season' | '@finals';
 
 export type PlayerRole = 'BAT' | 'WK' | 'AR' | 'BOWL';
 
@@ -57,6 +57,7 @@ export type PlayingXIPlayerRow = Frozen<{
   outOfRole?: boolean;
   rating?: PlayingXIRating | null;
   coverAvailable?: boolean;
+  isResolvedKeeper?: boolean;
   meta?: string;
 }>;
 
@@ -108,6 +109,7 @@ export type PlayingXIDesk = Frozen<{
   returnLabel: string;
   problem: string;
   openQuestion: string;
+  advisoryTitle?: string;
   swapping: boolean;
   incomingName: string;
 }>;
@@ -143,6 +145,8 @@ export type PlayingXIViewModel = Frozen<{
   context: PlayingXIContext;
   returnRoute: PlayingXIReturnRoute;
   returnLabel?: string;
+  seasonLabel?: string;
+  progress?: 'preseason' | 'league' | 'finals-pending' | 'finals' | 'complete' | 'offseason';
   nextFixture: NextFixtureContext | null;
   club?: PlayingXIClub;
   desk?: PlayingXIDesk;
