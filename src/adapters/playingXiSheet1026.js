@@ -57,11 +57,8 @@
 
   function playerIdentity(row, scope) {
     const key = `${scope}-player-${row.playerId}`;
-    const wk = row.isResolvedKeeper
-      ? `<span class="gxi-tag gxi-wk" aria-label="Wicketkeeper">WK</span>`
-      : '';
     return `<button type="button" class="gxi-identity" ${actionAttrs('OPEN_PLAYER_DOSSIER', [row.playerId], key)}>
-      <span class="gxi-name">${esc(row.name)}${wk ? ` ${wk}` : ''}</span>
+      <span class="gxi-name">${esc(row.name)}</span>
       <span class="gxi-subline">
         <span class="gxi-meta"><span class="lg:hidden">${esc(row.roleRaw || row.role)} · </span><span class="gxi-desc">${esc(row.roleLabel)} · </span>${row.ovr ? `OVR ${row.ovr}` : 'OVR –'}</span>
         ${row.formLabel ? `<span class="gxi-tag gxi-form-narrow ${tagClass(row.formTone === 'negative' ? 'alert' : row.formTone === 'positive' ? 'positive' : 'neutral')}" data-form-tag="narrow">${esc(row.formLabel)}</span>` : ''}
@@ -180,30 +177,11 @@
       : button({ type: 'ADD_TO_XI', args: [row.playerId], focusKey: `bench-pick-${row.playerId}`, label: 'Select', className: 'gxi-btn gxi-btn-secondary' });
   }
 
-  const lum = (rgb) => rgb.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
-    .reduce((total, v, i) => total + v * [0.2126, 0.7152, 0.0722][i], 0);
-  const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
-  const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const toHex = (rgb) => '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('');
-
-  // Text colours that reach 4.5:1 for whatever club is managed.
-  function clubVars(color, ink) {
-    const club = toRgb(color);
-    const valid = /^#[0-9a-f]{6}$/i.test(ink || '') ? [toRgb(ink)] : [];
-    const onClub = [...valid, [255, 255, 255], [0, 0, 0]].find((c) => ratio(c, club) >= 4.5);
-    let onPaper = club;
-    while (ratio(onPaper, [232, 226, 212]) < 4.5) onPaper = onPaper.map((v) => Math.floor(v * 0.92));
-    return `--gxi-club:${color};--gxi-on-club:${toHex(onClub)};--gxi-club-text:${toHex(onPaper)}`;
-  }
-
   function benchRow(row, vm) {
-    const bat = row.bat == null ? '–' : row.bat;
-    const bwl = row.bowl == null ? '–' : row.bowl;
     return `<div class="gxi-bench-row" data-bench-player-id="${row.playerId}">
       <button type="button" class="gxi-identity min-w-0" ${actionAttrs('OPEN_PLAYER_DOSSIER', [row.playerId], `bench-player-${row.playerId}`)}>
         <span class="gxi-name">${esc(row.name)}</span>
         <span class="gxi-meta">${esc(row.roleRaw || row.role)} · ${row.ovr || '–'}${row.age == null ? '' : ` · ${row.age}y`}${row.formLabel ? ` · ${esc(row.formLabel)}` : ''}</span>
-        <span class="gxi-bench-skills" data-bench-skills="bat-bwl">BAT ${bat} · BWL ${bwl}</span>
       </button>
       <div class="shrink-0">${benchAction(row, vm)}</div>
     </div>`;
@@ -223,10 +201,7 @@
     const hint = vm.eligibility.canConfirm
       ? 'XI is legal. Lodge when you are ready.'
       : (vm.eligibility.blockingReasons[0] || 'Complete the XI to continue.');
-    const clubColor = /^#[0-9a-f]{6}$/i.test(vm.club.color || '') ? vm.club.color : '';
-    const clubStripe = clubColor
-      ? ` style="border-top:4px solid ${esc(clubColor)}"`
-      : '';
+    const clubStripe = /^#[0-9a-f]{6}$/i.test(vm.club.color || '') ? ` style="border-top:4px solid ${esc(vm.club.color)}"` : '';
     return `<article class="gxi-paper bg-paper text-on-paper p-gutter-lg rounded-sm border border-paper-deep flex flex-col gap-gutter-md"${clubStripe}>
       <header class="border-b border-paper-deep pb-gutter-sm">
         <p class="gxi-paper-eyebrow">XI PITCH RAIL</p>
@@ -256,9 +231,7 @@
 
   function renderPlayingXI(container, vm, onAction) {
     if (!container || !vm) return '';
-    const clubColor = /^#[0-9a-f]{6}$/i.test(vm.club?.color || '') ? vm.club.color : '';
-    const shellStyle = clubColor ? ` style="${clubVars(clubColor, vm.club.ink)}"` : '';
-    const html = `<div class="gxi-shell flex flex-col gap-gutter-md min-w-0" data-playing-xi data-screen="playing-xi" data-xi-context="${esc(vm.context)}" data-xi-count="${vm.eligibility.selectedCount}" data-season-label="${esc(vm.seasonLabel || '')}"${shellStyle}>
+    const html = `<div class="gxi-shell flex flex-col gap-gutter-md min-w-0" data-playing-xi data-screen="playing-xi" data-xi-context="${esc(vm.context)}" data-xi-count="${vm.eligibility.selectedCount}">
       <header class="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-sm">
         <div class="flex items-center gap-gutter-sm min-w-0">
           <span class="gxi-eyebrow text-primary truncate">${esc(vm.year)} • TEAM SHEET</span>
