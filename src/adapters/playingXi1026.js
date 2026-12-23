@@ -194,6 +194,7 @@
   function resolveReturnRoute(state, context, X) {
     const ret = teamReturn(state, X);
     if (ret === '@09' || ret === 'finals') return '@09';
+    if (state.finals?.stage && state.finals.stage !== 'done') return '@09';
     if (context === 'injury-replacement' && state.finals?.stage) return '@09';
     return '@06';
   }
@@ -239,6 +240,18 @@
     if (conditions.spin != null) parts.push(`spin ${conditions.spin > 0 ? '+' : ''}${conditions.spin}`);
     if (conditions.boundary != null) parts.push(`boundary ${conditions.boundary > 0 ? '+' : ''}${conditions.boundary}`);
     return parts.length ? parts.join(' · ') : null;
+  }
+
+
+  // Season progress as the game records it: round 0-14, then finals (null until
+  // drawn, then ready | semis | gf-ready | done). Fixtures carry no "played" flag.
+  function seasonProgress(state) {
+    const started = Array.isArray(state.fullSchedule) && state.fullSchedule.length > 0;
+    if (state.dynasty?.offseason) return 'offseason';
+    if (state.finals?.stage === 'done') return 'complete';
+    if (state.finals?.stage) return 'finals';
+    if (!started) return 'preseason';
+    return Number(state.round) >= 14 ? 'finals-pending' : 'league';
   }
 
   function buildPlayingXIViewModel(overrideState) {
@@ -310,6 +323,14 @@
     const oversCapacity = profile?.oversCapacity != null ? num(profile.oversCapacity) : Math.min(20, bowlingOptions * 4);
     const emergency = (() => { try { return X?.read?.emergencyKeeper?.() || null; } catch { return null; } })();
     const problem = (() => { try { return String(X?.read?.xiProblem?.() || ''); } catch { return ''; } })();
+    const resolvedKeeperId = xiKeeper
+      ? playerId(xiKeeper)
+      : (emergency && emergency.id != null ? Number(emergency.id) : null);
+    if (resolvedKeeperId != null) {
+      for (const row of xi) {
+        if (row.playerId === resolvedKeeperId) row.isResolvedKeeper = true;
+      }
+    }
 
     const advisoryWarnings = [];
     if (selectedCount > 0 && !recognisedKeeper) {
@@ -360,9 +381,13 @@
 
     const canConfirm = selectedCount === XI_LIMIT && injuredOutInXI === 0 && !validPendingIn && !problem;
     const fullSchedule = Array.isArray(state.fullSchedule) ? state.fullSchedule : [];
-    const returnLabel = fullSchedule.length
-      ? (returnRoute === '@09' ? 'Return to finals' : 'Return to matchday')
-      : 'Lodge XI & Start Season';
+    const progress = seasonProgress(state);
+    const seasonStarted = fullSchedule.length > 0;
+    const returnLabel = returnRoute === '@09'
+      ? 'Return to finals'
+      : progress === 'league'
+        ? 'Return to matchday'
+        : progress === 'preseason' ? 'Lodge XI & Start Season' : 'Return to season';
     let confirmLabel = 'Confirm XI';
     if (selectedCount < XI_LIMIT) {
       confirmLabel = `Select ${XI_LIMIT - selectedCount} More`;
@@ -372,13 +397,21 @@
       confirmLabel = 'Finish Swap';
     } else if (problem) {
       confirmLabel = 'Resolve Selection Issue';
-    } else if (fullSchedule.length) {
+    } else if (seasonStarted) {
       confirmLabel = returnLabel;
     } else if (context === 'injury-replacement') {
       confirmLabel = 'Confirm Injury Replacement';
     } else {
       confirmLabel = 'Lodge XI & Start Season';
     }
+    const seasonLabel = {
+      offseason: 'Offseason',
+      complete: 'Season complete',
+      finals: 'Finals',
+      'finals-pending': 'Regular season complete',
+      league: `Round ${Number(state.round) + 1}`,
+      preseason: num(state.year, 2008) === 2008 ? 'Foundation' : 'Preseason',
+    }[progress];
 
     const actions = [];
     const push = (action) => actions.push(action);
@@ -436,6 +469,8 @@
       context,
       returnRoute,
       returnLabel,
+      seasonLabel,
+      progress,
       nextFixture,
       club: {
         name: String(club.name ?? ''),
