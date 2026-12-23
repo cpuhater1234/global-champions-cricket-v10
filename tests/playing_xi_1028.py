@@ -44,9 +44,12 @@ with sync_playwright() as p:
         page = sheet(b, w, h)
         m = se(page, "const bs=[...sh.querySelectorAll('button')].filter(x=>x.getBoundingClientRect().width>0);"
                      "return {small:bs.filter(x=>{const r=x.getBoundingClientRect();return r.height<44||r.width<44}).map(x=>x.textContent.trim().slice(0,20)),"
-                     "slots:[...sh.querySelectorAll('.gxi-slot')].map(x=>x.textContent.trim())}")
+                     "slots:[...sh.querySelectorAll('.gxi-slot')].map(x=>x.textContent.trim()),"
+                     "benchMeta:parseFloat(getComputedStyle(sh.querySelector('.gxi-bench-row .gxi-meta')).fontSize)}")
         assert m['small'] == [], (w, m['small'])
         assert m['slots'] == [str(i) for i in range(1, 12)], (w, m['slots'])
+        # Documented 10px type minimum (--gcc-type-meta), bench meta included.
+        assert m['benchMeta'] >= 10, (w, m['benchMeta'])
         assert page.evaluate('()=>document.documentElement.scrollWidth') <= w + 2, w
         page.close()
     page = sheet(b)
@@ -95,6 +98,56 @@ with sync_playwright() as p:
     page = sheet(b, reduced_motion='reduce')
     tr = se(page, "return getComputedStyle(sh.querySelector('.gxi-row')).transitionDuration")
     assert tr in ('0s', '0.00001s'), tr
+    page.close()
+    # Behaviour against 10.28 (mirrors playing_xi_1025): two-step bench swap,
+    # saved batting order, dialog focus return, lodge to matchday.
+    page = sheet(b)
+    def st():
+        return page.evaluate("()=>{const s=GCC.state;return{xi:s.xi.slice(),order:s.battingOrder.slice(),"
+                             "pending:s.pendingSwapIn??s.teamRoom?.pendingSwapInId??null,"
+                             "bench:s.teams[s.userClub.abbr].filter(id=>!s.xi.includes(id)),"
+                             "modal:GCC8.ui.modal,view:GCC8.ui.view,tab:GCC8.ui.seasonTab,problem:GCC8.read.xiProblem()}}")
+    def active():
+        return se(page, "return sh.activeElement?.dataset.focusKey")
+    before = st()
+    assert len(before['xi']) == 11 and before['bench'] and before['problem'] == '', before
+    incoming, outgoing = before['bench'][0], before['order'][0]
+    page.locator(f'button[data-focus-key="bench-swap-{incoming}"]').click(); page.wait_for_timeout(300)
+    assert st()['pending'] == incoming, st()
+    assert page.locator('button[data-focus-key="banner-cancel-swap"]').count() == 1
+    assert page.locator('button[data-action="REPLACE_XI"]').count() == 11
+    assert se(page, "return sh.querySelector('[data-focus-key=\"confirm-xi\"]').disabled")
+    assert active() == f'replace-{outgoing}', active()
+    page.locator(f'button[data-focus-key="replace-{outgoing}"]').click(); page.wait_for_timeout(300)
+    s = st()
+    assert s['pending'] is None and incoming in s['xi'] and outgoing in s['bench'] and s['problem'] == '', s
+    assert active() == f'xi-player-{incoming}', active()
+    # Batting-order move persists after reload + Continue.
+    first = s['order'][0]
+    page.locator(f'button[data-focus-key="move-down-{first}"]').click(); page.wait_for_timeout(300)
+    moved = st()['order']
+    assert moved[0] != first and moved[1] == first, moved
+    assert active() == f'move-down-{first}', active()
+    page.wait_for_timeout(900)  # autosave debounce, as in 1025
+    page.reload(wait_until='domcontentloaded')
+    page.get_by_role('button', name='Continue career', exact=True).click()
+    page.wait_for_function("()=>['season','team'].includes(GCC8.ui.view)")
+    assert page.evaluate("()=>GCC.state.battingOrder.slice()") == moved
+    if page.evaluate("()=>GCC8.ui.view") != 'team':
+        enter(page)
+    else:
+        page.wait_for_selector('#gcc-playing-xi'); page.wait_for_timeout(400)
+    # Dialog focus returns to its opener after Escape.
+    page.locator('button[data-focus-key="team-analysis"]').click(); page.wait_for_timeout(500)
+    assert st()['modal'] == 'teamAnalysis', st()
+    page.keyboard.press('Escape')
+    page.wait_for_function("()=>GCC8.ui.modal===null"); page.wait_for_timeout(300)
+    assert active() == 'team-analysis', active()
+    # Lodge returns to the season matchday view.
+    assert not se(page, "return sh.querySelector('[data-focus-key=\"confirm-xi\"]').disabled")
+    page.locator('button[data-focus-key="confirm-xi"]').click()
+    page.wait_for_function("()=>GCC8.ui.view==='season'"); page.wait_for_timeout(300)
+    assert [st()['view'], st()['tab']] == ['season', 'matchday'], st()
     page.close()
     # All-club contrast sweep incl. Stars.
     page = sheet(b)
