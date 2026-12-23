@@ -61,6 +61,7 @@
       <span class="gxi-name">${esc(row.name)}</span>
       <span class="gxi-subline">
         <span class="gxi-meta"><span class="lg:hidden">${esc(row.roleRaw || row.role)} · </span><span class="gxi-desc">${esc(row.roleLabel)} · </span>${row.ovr ? `OVR ${row.ovr}` : 'OVR –'}</span>
+        ${row.formLabel ? `<span class="gxi-tag gxi-form-narrow ${tagClass(row.formTone === 'negative' ? 'alert' : row.formTone === 'positive' ? 'positive' : 'neutral')}" data-form-tag="narrow">${esc(row.formLabel)}</span>` : ''}
         ${statusTags(row)}
       </span>
     </button>`;
@@ -119,13 +120,13 @@
         });
     return `<tr class="gxi-row${row.isSwapOutTarget ? ' gxi-swap-target' : ''}${row.injured ? ' gxi-out' : ''}" data-player-id="${row.playerId}" data-xi-slot="${index + 1}">
       <td class="gxi-cell text-center"><span class="gxi-slot">${String(index + 1).padStart(2, '0')}</span></td>
-      <td class="gxi-cell min-w-0">${playerIdentity(row, 'xi')}</td>
+      <td class="gxi-cell gxi-name-cell min-w-0">${playerIdentity(row, 'xi')}</td>
       <td class="gxi-cell hidden lg:table-cell text-center"><span class="gxi-meta">${esc(row.roleRaw || row.role)}</span></td>
       <td class="gxi-cell hidden xl:table-cell text-center"><span class="gxi-stat">${row.age == null ? '–' : row.age}</span></td>
       <td class="gxi-cell hidden xl:table-cell text-center"><span class="gxi-stat">${row.bat == null ? '–' : row.bat}</span></td>
       <td class="gxi-cell hidden xl:table-cell text-center"><span class="gxi-stat">${row.bowl == null ? '–' : row.bowl}</span></td>
       <td class="gxi-cell hidden xl:table-cell text-center"><span class="gxi-stat">${row.fielding == null ? '–' : row.fielding}</span></td>
-      <td class="gxi-cell hidden xl:table-cell text-center"><span class="gxi-form ${row.formTone === 'positive' ? 'text-secondary' : row.formTone === 'negative' ? 'text-wicket' : 'text-on-surface-variant'}">${esc(row.formLabel || (row.form == null ? '–' : row.form > 0 ? `+${row.form}` : row.form))}</span></td>
+      <td class="gxi-cell hidden xl:table-cell text-center"><span class="gxi-form ${row.formTone === 'positive' ? 'text-secondary' : row.formTone === 'negative' ? 'text-wicket' : 'text-on-surface-variant'}" data-form-tag="column">${esc(row.formLabel || (row.form == null ? '–' : row.form > 0 ? `+${row.form}` : row.form))}</span></td>
       <td class="gxi-cell text-center"><div class="gxi-actions">${swapping ? third : `${up}${down}${third}`}</div></td>
     </tr>`;
   }
