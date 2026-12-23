@@ -99,9 +99,13 @@
         // opener node; retry briefly until focus sticks.
         [0, 80, 200, 400].forEach((ms) => setTimeout(() => {
           const root = scope();
-          if (root?.activeElement?.dataset?.focusKey !== key) {
-            restoreFocus({ hadFocus: true, key }, fallback);
-          }
+          const active = root?.activeElement;
+          if (active?.dataset?.focusKey === key) return;
+          // Only reclaim focus if it was lost (body/host/container). If the
+          // user has Tabbed to another control, never pull it back.
+          const lost = !active || active === document.body || active === container
+            || active === root?.host || active.tagName === 'BODY';
+          if (lost) restoreFocus({ hadFocus: true, key }, fallback);
         }, ms));
       }
     }
