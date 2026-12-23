@@ -106,3 +106,15 @@ the finals return path. No save format or game rules have changed.
 After building the XI preview, scripts/release105.py extracts Screen 09 from design/stitch/finals.html, compiles its styles with the pinned Tailwind dependency and mounts it through src/adapters/finalsMount.js. The preview fixture is excluded. Clubs outside the top four see the completed CPU bracket before Season Review.
 
 The release checks run scoring, save and scorecard regressions on the new file. tests/finals.py exercises the bracket, simulated injury cover decisions and reloads at both pending fixtures. The cover dialog uses Cancel to decline. A squad with fewer than eleven fit players still needs a valid XI to proceed.
+
+## Unified 10.28
+
+Design foundations: `docs/design-system.md` is the Bolt standard and
+`src/styles/tokens.css` its token source, consumed by the Playing XI sheet
+(shadow root) and the global shell. The sheet sits flush with the shell
+(no box-in-box), focus is gold 3px everywhere, disabled states use an
+explicit token, batting numbers are plain 1-11, and the Team analysis
+dialog is scoped by an explicit `data-dialog` hook. Earlier releases are
+unchanged. `tests/playing_xi_1028.py` covers surfaces, focus, disabled
+CTA, dialog scoping, slot numbers, reduced motion, widths 320-1280 and
+an all-club contrast sweep.
