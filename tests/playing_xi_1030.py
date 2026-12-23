@@ -123,6 +123,37 @@ with sync_playwright() as p:
     assert stayed['same'] is True, (target, stayed)
     assert stayed['shadowKey'] != 'team-analysis', stayed
 
+    # Regression (CI flake): Escape and Tab back-to-back, with no wait in
+    # between. Depending on scheduling the Tab is either in-dialog
+    # navigation (then close restores the opener) or lands after close
+    # (then it tabs onward from the restored opener). Either interleaving
+    # must end with focus on a real sheet control, never lost to the
+    # host/body and never hanging waiting for a state that cannot occur:
+    # the opener is the first tabbable control in the sheet, so a Tab
+    # processed before restoration used to land back on it and the
+    # wait for focus to move off the opener timed out.
+    open_analysis(page)
+    page.keyboard.press('Escape')
+    page.keyboard.press('Tab')
+    page.wait_for_function("()=>GCC8.ui.modal===null")
+    page.wait_for_timeout(700)
+    settled = page.evaluate(FOCUS)
+    assert settled['shadowKey'], settled
+    page.evaluate(
+        "()=>{const sh=document.getElementById('gcc-playing-xi')?.shadowRoot;"
+        "window.__p2SettledTarget=sh?.activeElement||document.activeElement;}"
+    )
+    page.wait_for_timeout(600)
+    still = page.evaluate("""()=>{
+      const sh = document.getElementById('gcc-playing-xi')?.shadowRoot;
+      const a = sh?.activeElement || null;
+      return {
+        same: (a || document.activeElement) === window.__p2SettledTarget,
+        shadowKey: a?.dataset?.focusKey || null,
+      };
+    }""")
+    assert still['same'] is True, (settled, still)
+
     # Backward Tab moves to a control outside the shadow root (the shell nav).
     # The old shadowRoot.activeElement === null check mistook this for lost
     # focus and stole it back to the opener; it must stay on the shell control.
