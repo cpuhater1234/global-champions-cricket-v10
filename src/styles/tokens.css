@@ -1,0 +1,89 @@
+/* GCC design tokens — the Bolt standard. See docs/design-system.md.
+   One file, two delivery paths: injected into shadow roots at build time
+   (:host) and into the global page (<style>, :root). Semantic tokens only
+   in product code; primitives exist so semantics change in one place. */
+:root,
+:host {
+  /* Primitives */
+  --gcc-navy-950: #0b1524;
+  --gcc-navy-900: #0c151c;
+  --gcc-navy-800: #162338;
+  --gcc-cyan-500: #3ec6e0;
+  --gcc-cyan-300: #7ad7e8;
+  --gcc-gold-500: #e7a842;
+  --gcc-clay-500: #c75649;
+  --gcc-clay-300: #e07a6e;
+  --gcc-paper-100: #f3efe5;
+  --gcc-paper-200: #e8e2d5;
+  --gcc-paper-300: #d5cdbc;
+  --gcc-ink-900: #0c151c;
+  --gcc-slate-600: #4d5a59;
+  --gcc-slate-400: #9aadc2;
+  --gcc-line-600: #3a4f66;
+
+  /* Semantic: surfaces (maximum one nested step above base) */
+  --gcc-surface-base: var(--gcc-navy-900);
+  --gcc-surface-raised: var(--gcc-navy-800);
+  --gcc-surface-sunken: var(--gcc-navy-950);
+  --gcc-border: var(--gcc-line-600);
+
+  /* Semantic: text */
+  --gcc-text-primary: #e8eef8;
+  --gcc-text-muted: var(--gcc-slate-400);
+  --gcc-paper: var(--gcc-paper-100);
+  --gcc-paper-subtle: var(--gcc-paper-200);
+  --gcc-paper-deep: var(--gcc-paper-300);
+  --gcc-on-paper: var(--gcc-ink-900);
+  --gcc-on-paper-muted: var(--gcc-slate-600);
+  --gcc-on-paper-strong: #3d4a52;
+
+  /* Semantic: roles. Gold = CTA + focus only. Clay = advisory/blocker
+     only. Cyan = league accent, never focus, never a surface. */
+  --gcc-accent: var(--gcc-cyan-500);
+  --gcc-accent-soft: var(--gcc-cyan-300);
+  --gcc-focus: var(--gcc-gold-500);
+  /* Two-colour focus ring: dark band contrasts paper, gold band contrasts
+     indigo. Neither hue alone reaches 3:1 on both surfaces (cyan/gold
+     ~1.8-2:1 on paper), so the ring carries both, no per-component rules. */
+  --gcc-focus-ring-dark: var(--gcc-ink-900);
+  --gcc-focus-ring-light: var(--gcc-gold-500);
+  --gcc-cta-bg: var(--gcc-gold-500);
+  --gcc-on-cta: var(--gcc-ink-900);
+  --gcc-alert: var(--gcc-clay-500);
+  --gcc-alert-text: var(--gcc-clay-300);
+  --gcc-positive: var(--gcc-cyan-300);
+  --gcc-disabled-bg: #2a3644;
+  --gcc-disabled-text: #8fa3b8;
+  --gcc-disabled-border: #46586a;
+
+  /* Club accent: set per managed club by the sheet (contrast-solved). */
+  --gcc-club: var(--gcc-accent);
+  --gcc-on-club: var(--gcc-ink-900);
+  --gcc-club-text: #8c1e1b;
+
+  /* Type, spacing, radius, motion */
+  --gcc-font-ui: Inter, sans-serif;
+  --gcc-font-display: "Barlow Condensed", sans-serif;
+  --gcc-type-display: clamp(24px, 3vw, 36px);
+  --gcc-type-hero: 30px;
+  --gcc-type-name: 14px;
+  --gcc-type-body: 13px;
+  --gcc-type-meta: 10px;
+  --gcc-tracking-label: 0.09em;
+  --gcc-space-1: 4px;
+  --gcc-space-2: 8px;
+  --gcc-space-3: 12px;
+  --gcc-space-4: 16px;
+  --gcc-space-5: 24px;
+  --gcc-space-6: 32px;
+  --gcc-radius-sm: 4px;
+  --gcc-radius-md: 8px;
+  --gcc-radius-pill: 9999px;
+  --gcc-motion-fast: 120ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  :host {
+    --gcc-motion-fast: 0ms;
+  }
+}

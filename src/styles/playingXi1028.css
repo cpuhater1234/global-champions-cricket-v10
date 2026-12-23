@@ -1,0 +1,445 @@
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  color: var(--gcc-text-primary);
+  font-family: var(--gcc-font-ui);
+  /* Flush with the shell: no nested surface step (design-system.md). */
+  background: transparent;
+}
+:host *,
+:host *::before,
+:host *::after {
+  box-sizing: border-box;
+}
+.gccPlayingXiHost {
+  min-width: 0;
+  outline: none;
+}
+button {
+  min-height: 44px;
+  min-width: 44px;
+  font-family: inherit;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 3px solid var(--gcc-focus-ring-dark);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--gcc-focus-ring-light);
+}
+button:disabled {
+  cursor: not-allowed;
+}
+.gxi-shell {
+  min-width: 0;
+}
+.gxi-eyebrow {
+  font: 600 11px/14px Inter, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.gxi-title {
+  margin: 0;
+  color: var(--gcc-text-primary);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.2px;
+  overflow-wrap: anywhere;
+}
+.gxi-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  border: 1px solid;
+  border-radius: var(--gcc-radius-pill);
+  font: 600 10px/14px Inter, sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.gxi-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--gcc-border);
+  border-radius: var(--gcc-radius-sm);
+  background: var(--gcc-surface-raised);
+  color: var(--gcc-text-primary);
+  font: 600 11px/14px Inter, sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.gxi-btn-ghost {
+  background: transparent;
+}
+.gxi-btn-secondary {
+  background: var(--gcc-surface-raised);
+  border-color: var(--gcc-accent);
+}
+.gxi-primary {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--gcc-cta-bg);
+  border: 1px solid var(--gcc-surface-sunken);
+  color: var(--gcc-on-cta);
+  font: 700 13px/18px Inter, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.gxi-primary:hover:not(:disabled) {
+  background: var(--gcc-cta-bg);
+  box-shadow: 0 0 0 3px var(--gcc-surface-sunken);
+}
+.gxi-primary svg,
+.gxi-primary::before,
+.gxi-primary::after {
+  position: static;
+  flex: none;
+}
+.gxi-iconbtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--gcc-radius-sm);
+  background: transparent;
+  color: var(--gcc-text-muted);
+}
+.gxi-iconbtn:hover:not(:disabled) {
+  border-color: var(--gcc-border);
+  background: var(--gcc-surface-raised);
+  color: var(--gcc-text-primary);
+}
+.gxi-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.gxi-table {
+  table-layout: fixed;
+}
+.gxi-cell {
+  padding: 2px;
+  vertical-align: middle;
+}
+.gxi-th {
+  font: 600 10px/13px Inter, sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--gcc-text-muted);
+}
+.gxi-slot {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--gcc-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.gxi-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: var(--gcc-radius-sm);
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.gxi-subline {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.gxi-subline .gxi-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.gxi-subline .gxi-tag {
+  flex: 0 0 auto;
+}
+.gxi-name {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--gcc-text-primary);
+  font: 600 14px/19px Inter, sans-serif;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+.gxi-name-cell {
+  min-width: 0;
+}
+.gxi-meta {
+  display: block;
+  max-width: 100%;
+  color: var(--gcc-text-muted);
+  font: 500 10px/14px Inter, sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.gxi-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  border: 1px solid;
+  border-radius: var(--gcc-radius-pill);
+  font: 600 9px/14px Inter, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.gxi-rating {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  border: 1px solid;
+  border-radius: var(--gcc-radius-sm);
+  font: 600 9px/15px Inter, sans-serif;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.gxi-stat {
+  font: 500 13px/18px Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--gcc-text-primary);
+}
+/* Narrow form tag: xl:hidden is not generated (nothing in the scanned sheet
+   used it), so hide this explicitly once the xl FORM column appears. */
+.gxi-form-narrow {
+  white-space: normal;
+  text-align: center;
+}
+@media (min-width: 1280px) {
+  .gxi-form-narrow {
+    display: none;
+  }
+}
+.gxi-form {
+  display: block;
+  max-width: 100%;
+  font: 600 9px/13px Inter, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.gxi-row {
+  transition: background var(--gcc-motion-fast);
+}
+.gxi-row:hover {
+  background: var(--gcc-surface-sunken);
+}
+.gxi-swap-target {
+  box-shadow: inset 3px 0 0 var(--gcc-club);
+}
+.gxi-out .gxi-name {
+  color: var(--gcc-alert-text);
+}
+.gxi-out .gxi-slot {
+  color: var(--gcc-alert-text);
+}
+.gxi-empty {
+  margin: 0;
+  padding: 8px;
+  color: var(--gcc-text-muted);
+  font: 400 12px/17px Inter, sans-serif;
+}
+.gxi-paper {
+  min-width: 0;
+}
+.gxi-paper .gxi-name {
+  color: var(--gcc-on-paper);
+}
+.gxi-paper .gxi-meta {
+  color: var(--gcc-on-paper-muted);
+}
+.gxi-paper .gxi-identity:hover .gxi-name {
+  text-decoration: underline;
+}
+.gxi-paper-eyebrow {
+  margin: 0 0 2px;
+  color: var(--gcc-club-text);
+  font: 600 10px/14px Inter, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.gxi-paper-title {
+  margin: 0 0 4px;
+  color: var(--gcc-on-paper);
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.4px;
+  font-variant-numeric: tabular-nums;
+}
+.gxi-paper-body {
+  margin: 0;
+  color: var(--gcc-on-paper-muted);
+  font: 400 12px/17px Inter, sans-serif;
+}
+.gxi-paper-hint {
+  color: var(--gcc-on-paper-muted);
+  font: 500 10px/14px Inter, sans-serif;
+}
+.gxi-callout {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid;
+  border-radius: var(--gcc-radius-sm);
+  font: 400 12px/17px Inter, sans-serif;
+}
+.gxi-callout-title {
+  font: 700 10px/14px Inter, sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.gxi-bench-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 8px;
+}
+.gxi-bench-row .gxi-name {
+  font-size: 13px;
+  line-height: 18px;
+}
+.gxi-bench-row .gxi-meta {
+  font-size: 9px;
+}
+.gxi-unavailable {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--gcc-alert);
+  border-radius: var(--gcc-radius-sm);
+  color: var(--gcc-alert-text);
+  font: 600 10px/14px Inter, sans-serif;
+  letter-spacing: 0.1em;
+}
+.gxi-paper .gxi-empty {
+  color: var(--gcc-on-paper-muted);
+}
+
+@media (min-width: 640px) {
+  .gxi-cell {
+    padding: 3px 6px;
+  }
+}
+
+@media (max-width: 639px) {
+  .gxi-btn {
+    padding: 0 8px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  .gxi-paper {
+    padding: 12px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .gxi-shell .gxi-row .gxi-cell {
+    padding-top: 1px;
+    padding-bottom: 1px;
+  }
+  .gxi-shell .gxi-paper {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .gxi-cell { padding: 2px 1px; }
+  .gxi-table th:first-child { width: 26px; }
+  .gxi-table th:last-child { width: 138px; }
+  .gxi-desc { display: none; }
+  .gxi-name { font-size: 0.8125rem; line-height: 17px; overflow-wrap: normal; word-break: normal; hyphens: manual; }
+  .gxi-slot { font-size: 16px; }
+  .gxi-actions { gap: 1px; }
+  .gxi-identity { padding: 2px 2px; }
+  .gxi-bench-row { padding: 2px 4px; gap: 4px; }
+}
+
+@media (max-width: 359px) {
+  .gxi-shell,
+  .gxi-paper {
+    box-sizing: border-box;
+  }
+  .gxi-paper {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .gxi-table th:first-child { width: 24px; }
+  .gxi-name-cell { padding-left: 1px; padding-right: 1px; }
+}
+
+
+/* Semantic tones and flattened surfaces (tokens only, no remaps). */
+.gxi-accent-text { color: var(--gcc-accent-soft); }
+.gxi-tone-positive { border-color: var(--gcc-accent); color: var(--gcc-accent-soft); }
+.gxi-tone-alert { border-color: var(--gcc-alert); color: var(--gcc-alert-text); }
+.gxi-tone-neutral { border-color: var(--gcc-border); color: var(--gcc-text-muted); }
+.gxi-form-positive { color: var(--gcc-accent-soft); }
+.gxi-form-alert { color: var(--gcc-alert-text); }
+.gxi-form-neutral { color: var(--gcc-text-muted); }
+.gxi-sheet-head { border-bottom: 1px solid var(--gcc-border); }
+.gxi-banner { border: 1px solid var(--gcc-accent); border-radius: var(--gcc-radius-sm); background: var(--gcc-surface-raised); padding: var(--gcc-space-2) var(--gcc-space-3); }
+.gxi-banner-text { margin: 0; color: var(--gcc-text-primary); font: 400 var(--gcc-type-body)/18px var(--gcc-font-ui); }
+.gxi-table-wrap { width: 100%; overflow: hidden; border: 1px solid var(--gcc-border); border-radius: var(--gcc-radius-md); background: transparent; }
+.gxi-table { background: transparent; }
+.gxi-thead-row { background: var(--gcc-surface-raised); border-bottom: 1px solid var(--gcc-border); }
+.gxi-divide > tr + tr { border-top: 1px solid var(--gcc-border); }
+.gxi-row:hover { background: var(--gcc-surface-raised); }
+.gxi-paper { background: var(--gcc-paper); color: var(--gcc-on-paper); border: 1px solid var(--gcc-paper-deep); border-radius: var(--gcc-radius-md); }
+.gxi-paper-head { border-bottom: 1px solid var(--gcc-paper-deep); }
+.gxi-paper-well { background: var(--gcc-paper-subtle); border: 1px solid var(--gcc-paper-deep); border-radius: var(--gcc-radius-sm); }
+.gxi-paper-foot { border-top: 1px solid var(--gcc-paper-deep); }
+.gxi-bench-list { background: var(--gcc-paper-subtle); border: 1px solid var(--gcc-paper-deep); border-radius: var(--gcc-radius-sm); }
+.gxi-bench-list > * + * { border-top: 1px solid var(--gcc-paper-deep); }
+.gxi-callout-blocker { background: var(--gcc-paper-subtle); color: var(--gcc-on-paper); border-color: var(--gcc-alert); }
+.gxi-callout-advisory { background: var(--gcc-paper-subtle); color: var(--gcc-on-paper); border-color: var(--gcc-paper-deep); }
+.gxi-wk { border-color: var(--gcc-accent); color: var(--gcc-accent-soft); margin-left: var(--gcc-space-1); vertical-align: middle; }
+.gxi-bench-skills { display: block; max-width: 100%; color: var(--gcc-on-paper-strong); font: 600 var(--gcc-type-meta)/14px var(--gcc-font-ui); letter-spacing: 0.04em; text-transform: uppercase; overflow-wrap: anywhere; }
+.gxi-paper .gxi-btn-secondary { border-color: var(--gcc-club); background: var(--gcc-club); color: var(--gcc-on-club); }
+.gxi-paper .gxi-primary { background: var(--gcc-club); border-color: var(--gcc-on-paper); color: var(--gcc-on-club); }
+.gxi-paper .gxi-primary:hover:not(:disabled) { background: var(--gcc-club); box-shadow: 0 0 0 3px var(--gcc-on-paper); }
+button:disabled, .gxi-paper .gxi-primary:disabled, .gxi-btn:disabled {
+  background: var(--gcc-disabled-bg);
+  border-color: var(--gcc-disabled-border);
+  color: var(--gcc-disabled-text);
+  opacity: 1;
+}
+@media (hover: hover) { .gxi-shell .gxi-table .gxi-identity:hover .gxi-name { color: var(--gcc-accent-soft); } }
+@media (max-width: 480px) { .gxi-form-narrow { white-space: normal; max-width: 100%; text-align: left; } }
