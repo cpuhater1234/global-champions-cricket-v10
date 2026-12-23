@@ -81,6 +81,11 @@ button:disabled {
   border-color: #f3efe5;
 }
 .gxi-primary {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   background: #e7a842;
   border: 1px solid #0c151c;
   color: #0c151c;
@@ -91,7 +96,14 @@ button:disabled {
 .gxi-primary:hover:not(:disabled) {
   background: #f3efe5;
 }
+.gxi-primary svg,
+.gxi-primary::before,
+.gxi-primary::after {
+  position: static;
+  flex: none;
+}
 .gxi-iconbtn {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -170,9 +182,15 @@ button:disabled {
 .gxi-name {
   display: block;
   max-width: 100%;
+  min-width: 0;
   color: #f3efe5;
   font: 600 14px/19px Inter, sans-serif;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+.gxi-name-cell {
+  min-width: 0;
 }
 .gxi-meta {
   display: block;
@@ -208,6 +226,17 @@ button:disabled {
   font: 500 13px/18px Inter, sans-serif;
   font-variant-numeric: tabular-nums;
   color: #f3efe5;
+}
+/* Narrow form tag: xl:hidden is not generated (nothing in the scanned sheet
+   used it), so hide this explicitly once the xl FORM column appears. */
+.gxi-form-narrow {
+  white-space: normal;
+  text-align: center;
+}
+@media (min-width: 1280px) {
+  .gxi-form-narrow {
+    display: none;
+  }
 }
 .gxi-form {
   display: block;
@@ -353,9 +382,22 @@ button:disabled {
   .gxi-table th:first-child { width: 26px; }
   .gxi-table th:last-child { width: 138px; }
   .gxi-desc { display: none; }
-  .gxi-name { font-size: 13px; line-height: 17px; overflow-wrap: break-word; }
+  .gxi-name { font-size: 0.8125rem; line-height: 17px; overflow-wrap: normal; word-break: normal; hyphens: manual; }
   .gxi-slot { font-size: 16px; }
   .gxi-actions { gap: 1px; }
   .gxi-identity { padding: 2px 2px; }
   .gxi-bench-row { padding: 2px 4px; gap: 4px; }
+}
+
+@media (max-width: 359px) {
+  .gxi-shell,
+  .gxi-paper {
+    box-sizing: border-box;
+  }
+  .gxi-paper {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .gxi-table th:first-child { width: 24px; }
+  .gxi-name-cell { padding-left: 1px; padding-right: 1px; }
 }
