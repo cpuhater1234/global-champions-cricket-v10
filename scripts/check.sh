@@ -26,7 +26,6 @@ if test -f scripts/build1024.py; then python scripts/build1024.py; fi
 if test -f scripts/build1025.py; then python scripts/build1025.py; fi
 if test -f scripts/build1026.py; then python scripts/build1026.py; fi
 if test -f scripts/build1027.py; then python scripts/build1027.py; fi
-if test -f releases/playable/GCC-Unified-10.26.html; then git checkout HEAD -- releases/playable/GCC-Unified-10.26.html 2>/dev/null || true; fi
 sha256sum -c SHA256SUMS
 node_modules/.bin/tsc --strict --noEmit tests/verify.ts
 for c in \

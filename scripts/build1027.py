@@ -11,15 +11,15 @@ def rep(a,b):
     s=s.replace(a,b)
 design = DESIGN.read_text(encoding='utf-8')
 cfg = design.split('id="tailwind-config">')[1].split('</script>')[0]
-cfg += "\nmodule.exports.content=['./src/adapters/playingXiSheet1026.js'];\n"
+cfg += "\nmodule.exports.content=['./src/adapters/playingXiSheet1027.js'];\n"
 (ROOT/'.cache').mkdir(exist_ok=True)
 (ROOT/'.cache/playingxi.cjs').write_text(cfg, encoding='utf-8', newline='\n')
 css = subprocess.check_output(['node','node_modules/tailwindcss/lib/cli.js','-c','.cache/playingxi.cjs','-i','src/styles/base.css','--minify']).decode()
-css += (ROOT/'src/styles/playingXi1026.css').read_text(encoding='utf-8')
+css += (ROOT/'src/styles/playingXi1027.css').read_text(encoding='utf-8')
 bundle = '\n'.join([
     'window.playingXiCSS=' + json.dumps(css) + ';',
-    (ROOT/'src/adapters/playingXi1026.js').read_text(encoding='utf-8'),
-    (ROOT/'src/adapters/playingXiSheet1026.js').read_text(encoding='utf-8'),
+    (ROOT/'src/adapters/playingXi1027.js').read_text(encoding='utf-8'),
+    (ROOT/'src/adapters/playingXiSheet1027.js').read_text(encoding='utf-8'),
     (ROOT/'src/adapters/playingXiMount1026.js').read_text(encoding='utf-8'),
 ]).replace('</script','<\\/script')
 start = s.index('<script>window.playingXiCSS='); end = s.index('</script></body>', start)
