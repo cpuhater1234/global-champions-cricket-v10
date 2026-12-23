@@ -16335,7 +16335,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     let dialogObserver = null;
     let dialogRestoreTimers = [];
     let dialogTabHandler = null;
-    let dialogUserTabbed = false;
 
     function scope() {
       if (options.shadowRoot) return options.shadowRoot;
@@ -16405,12 +16404,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const docActive = typeof document !== 'undefined' ? document.activeElement : null;
       const host = root?.host || null;
       // Focus on a control inside the sheet (or a nested shadow host) is not lost.
-      // For a light-DOM mount scope() is the document, so body/documentElement
-      // must be exempted here too or lost focus is mistaken for a user control
-      // and the opener is never restored.
-      const doc = typeof document !== 'undefined' ? document : null;
+      // In a light-DOM mount scope() is the document, so activeElement is body
+      // when focus is lost; that must not count as a control inside the sheet.
       if (active && active !== container && active !== host
-        && active !== doc?.body && active !== doc?.documentElement) return false;
+        && active !== document.body && active !== document.documentElement) return false;
       // Focus on any control outside the sheet belongs to the user: light DOM
       // controls, another shadow root's control (docActive is that host), etc.
       if (docActive && docActive !== document.body && docActive !== document.documentElement
@@ -16427,25 +16424,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if (!keepRestoreTimers) clearDialogRestoreTimers();
     }
 
-    // Installed when the dialog opens, not when restoration is scheduled:
-    // a fast Tab right after Escape can land before the observer/render
-    // path schedules the restore retries, and a guard installed only then
-    // would miss it and let a retry steal focus back to the opener.
-    // Tabbing inside the open dialog is normal navigation and is ignored;
-    // a Tab once no dialog is open is the user choosing their own target.
-    function installDialogTabGuard() {
-      if (dialogTabHandler || typeof document === 'undefined') return;
-      dialogTabHandler = (event) => {
-        if (event.key !== 'Tab') return;
-        const modalOpen = Boolean(document.querySelector?.('dialog[open]'))
-          || (typeof window !== 'undefined' && window.GCC8?.ui?.modal != null);
-        if (modalOpen) return;
-        dialogUserTabbed = true;
-        clearDialogRestoreTimers();
-      };
-      document.addEventListener('keydown', dialogTabHandler, true);
-    }
-
     function restoreDialogFocus() {
       const key = dialogOpenerKey;
       const fallback = dialogFallbackKey;
@@ -16455,20 +16433,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       // A duplicate close notification (observer + close event + host render)
       // must not cancel the restoration timers already in flight.
       stopDialogWatcher(true);
-      if (dialogUserTabbed) {
-        // The user already Tabbed to their own target after close; never
-        // reclaim focus from them.
-        clearDialogRestoreTimers();
-        return;
-      }
       if (key || fallback) {
-        installDialogTabGuard();
+        // Tab can arrive before the first retry timer on a busy machine. Restore
+        // the opener first so Tab moves on from it, then never reclaim focus.
+        if (typeof document !== 'undefined') {
+          dialogTabHandler = (event) => {
+            if (event.key !== 'Tab') return;
+            if (focusWasLost()) restoreFocus({ hadFocus: true, key }, fallback);
+            clearDialogRestoreTimers();
+          };
+          document.addEventListener('keydown', dialogTabHandler, true);
+        }
         // Host may refresh the sheet once more after close, replacing the
         // opener node; retry briefly until focus sticks.
         [0, 80, 200, 400].forEach((ms, index) => {
           const id = setTimeout(() => {
             if (index === 3) clearDialogRestoreTimers();
-            if (!dialogUserTabbed && focusWasLost()) restoreFocus({ hadFocus: true, key }, fallback);
+            if (focusWasLost()) restoreFocus({ hadFocus: true, key }, fallback);
           }, ms);
           dialogRestoreTimers.push(id);
         });
@@ -16480,9 +16461,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     // no polling. The render() path below covers host refreshes.
     function watchDialogClose() {
       stopDialogWatcher();
-      dialogUserTabbed = false;
       if (typeof document === 'undefined') return;
-      installDialogTabGuard();
       // The host unmounts the dialog on close (no 'close' event), so watch
       // for the open dialog disappearing, scoped to this opener.
       let seenOpen = Boolean(document.querySelector('dialog[open]'));
