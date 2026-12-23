@@ -11856,7 +11856,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       : null;
 
     const userStanding = standings.find((s) => s.club.isUser) || null;
-    const qualifiedTopFour = state.finals?.qualifiedTopFour ?? state.qualifiedTopFour ?? null;
+    // Engine truth: regularSeasonPosition is recorded by the engine at
+    // season end (never qualifiedTopFour); the engine's own season screen
+    // derives ENTER FINALS from it (regularSeasonPosition <= 4). Reading
+    // that recorded finish is not a UI qualification calculation.
+    const regPos = Number(state.regularSeasonPosition);
+    const qualifiedTopFour = state.finals?.qualifiedTopFour ?? state.qualifiedTopFour
+      ?? (isSeasonComplete && Number.isFinite(regPos) && regPos > 0 ? regPos <= 4 : null);
 
     let primaryRoute = null;
     let primaryLabel = null;
@@ -11882,35 +11888,48 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       primaryLabel,
     };
 
-    const rawBatting = Array.isArray(state.seasonStats?.batting) ? state.seasonStats.batting : [];
-    const rawBowling = Array.isArray(state.seasonStats?.bowling) ? state.seasonStats.bowling : [];
-    const filterScope = (row) => statsScope === 'league-leaders' || (row.abbr ?? row.clubShortName) === userAbbr || Boolean(row.isUser);
-
-    const battingStats = rawBatting.filter(filterScope).map((b) => ({
-      playerId: Number(b.playerId ?? b.id),
-      name: String(b.name ?? ''),
-      clubShortName: String(b.clubShortName ?? b.abbr ?? ''),
-      matches: Number(b.matches ?? b.m ?? 0),
-      innings: Number(b.innings ?? b.inn ?? 0),
-      runs: Number(b.runs ?? 0),
-      average: formatRate(b.average ?? b.avg),
-      strikeRate: formatRate(b.strikeRate ?? b.sr),
-      highScore: String(b.highScore ?? b.hs ?? '0'),
-      fifties: Number(b.fifties ?? b.f50 ?? 0),
-      hundreds: Number(b.hundreds ?? b.f100 ?? 0),
-    }));
-
-    const bowlingStats = rawBowling.filter(filterScope).map((bw) => ({
-      playerId: Number(bw.playerId ?? bw.id),
-      name: String(bw.name ?? ''),
-      clubShortName: String(bw.clubShortName ?? bw.abbr ?? ''),
-      matches: Number(bw.matches ?? bw.m ?? 0),
-      overs: String(bw.overs ?? '0.0'),
-      wickets: Number(bw.wickets ?? 0),
-      economy: formatRate(bw.economy ?? bw.econ),
-      average: formatRate(bw.average ?? bw.avg),
-      bestFigures: String(bw.bestFigures ?? bw.bbi ?? '0/0'),
-    }));
+    // Engine truth: state.playerSeasonStats is a dict by player id with raw
+    // counts; there is no state.seasonStats batting/bowling array.
+    const pss = state.playerSeasonStats && typeof state.playerSeasonStats === 'object' ? state.playerSeasonStats : {};
+    const poolById = new Map((Array.isArray(state.pool) ? state.pool : []).map((pl) => [Number(pl.id ?? pl.playerId), pl]));
+    const clubOf = {};
+    if (state.teams && typeof state.teams === 'object') {
+      Object.entries(state.teams).forEach(([abbr, ids]) => {
+        (Array.isArray(ids) ? ids : []).forEach((id) => { clubOf[Number(id?.id ?? id)] = abbr; });
+      });
+    }
+    const statRows = Object.entries(pss).map(([id, st]) => {
+      const pid = Number(id);
+      const pl = poolById.get(pid) || {};
+      return { pid, st: st || {}, name: String(pl.name ?? ''), abbr: clubOf[pid] ?? pl.draftedBy ?? '' };
+    }).filter((r) => statsScope === 'league-leaders' || r.abbr === userAbbr);
+    const battingStats = statRows.filter((r) => Number(r.st.innings ?? 0) > 0).map((r) => ({
+      playerId: r.pid,
+      name: r.name,
+      clubShortName: String(r.abbr ?? ''),
+      matches: Number(r.st.matches ?? 0),
+      innings: Number(r.st.innings ?? 0),
+      runs: Number(r.st.runs ?? 0),
+      average: Number(r.st.outs ?? 0) > 0 ? formatRate(Number(r.st.runs ?? 0) / Number(r.st.outs)) : null,
+      strikeRate: Number(r.st.balls ?? 0) > 0 ? formatRate((Number(r.st.runs ?? 0) / Number(r.st.balls)) * 100) : null,
+      highScore: r.st.bestRuns != null ? String(r.st.bestRuns) : '—',
+      fifties: Number(r.st.fifties ?? 0),
+      hundreds: Number(r.st.hundreds ?? 0),
+    })).sort((a, b) => b.runs - a.runs);
+    const bowlingStats = statRows.filter((r) => Number(r.st.bowlBalls ?? 0) > 0).map((r) => {
+      const balls = Number(r.st.bowlBalls ?? 0);
+      return {
+        playerId: r.pid,
+        name: r.name,
+        clubShortName: String(r.abbr ?? ''),
+        matches: Number(r.st.matches ?? 0),
+        overs: `${Math.floor(balls / 6)}.${balls % 6}`,
+        wickets: Number(r.st.wickets ?? 0),
+        economy: balls > 0 ? formatRate(Number(r.st.runsConceded ?? 0) / (balls / 6)) : null,
+        average: Number(r.st.wickets ?? 0) > 0 ? formatRate(Number(r.st.runsConceded ?? 0) / Number(r.st.wickets)) : null,
+        bestFigures: r.st.bestWickets != null ? `${r.st.bestWickets}/${r.st.bestBowlingRuns ?? '—'}` : '—',
+      };
+    }).sort((a, b) => b.wickets - a.wickets);
 
     const squadInfo = {
       roster: roster.map((p) => {
@@ -12023,25 +12042,25 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         state.seasonHub.statsScope = action.scope;
         break;
       case 'OPEN_EDIT_XI':
-        if (X?.dispatch) X.dispatch('team');
+        if (X?.dispatch) X.dispatch('editXI'); // engine bind editXI from season/finals; 'team' only from draft/team
         break;
       case 'OPEN_TRADE_DESK':
         if (X?.dispatch) X.dispatch('trade');
         break;
       case 'PREPARE_AND_PLAY':
         if (vm.nextMatch && !vm.nextMatch.xiReady) {
-          if (X?.dispatch) X.dispatch('team');
-        } else if (typeof G?.openPreMatch === 'function') {
-          G.openPreMatch();
+          if (X?.dispatch) X.dispatch('editXI');
         } else if (X?.dispatch) {
-          X.dispatch('preMatch');
+          X.dispatch('prepare'); // engine bind; no 'preMatch' dispatch exists
         }
         break;
       case 'ENTER_FINALS':
         if (X?.dispatch) X.dispatch('postSeason');
         break;
       case 'OPEN_SEASON_REVIEW':
-        if (X?.dispatch) X.dispatch('review');
+        // 'review' bind is finals-only (asserts Grand Final done); from the
+        // season view the engine entry is postSeason, which routes to review.
+        if (X?.dispatch) X.dispatch('postSeason');
         break;
       case 'OPEN_SCORECARD':
         if (typeof window !== 'undefined' && window.GCCScorecards?.dispatch) {
@@ -16382,9 +16401,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         // opener node; retry briefly until focus sticks.
         [0, 80, 200, 400].forEach((ms) => setTimeout(() => {
           const root = scope();
-          if (root?.activeElement?.dataset?.focusKey !== key) {
-            restoreFocus({ hadFocus: true, key }, fallback);
-          }
+          const active = root?.activeElement;
+          if (active?.dataset?.focusKey === key) return;
+          // Only reclaim focus if it was lost (body/host/container). If the
+          // user has Tabbed to another control, never pull it back.
+          const lost = !active || active === document.body || active === container
+            || active === root?.host || active.tagName === 'BODY';
+          if (lost) restoreFocus({ hadFocus: true, key }, fallback);
         }, ms));
       }
     }
