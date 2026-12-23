@@ -124,6 +124,16 @@ with sync_playwright() as p:
     incoming, outgoing = before['bench'][0], before['order'][0]
     page.locator(f'button[data-focus-key="bench-swap-{incoming}"]').click(); page.wait_for_timeout(300)
     assert st()['pending'] == incoming, st()
+    # Mid-swap disabled paper labels (Chosen / Swap In) stay readable:
+    # dark ink on paper, effective contrast >= 4.5 after opacity blending.
+    labels = se(page, "return [...sh.querySelectorAll('.gxi-paper .gxi-btn:disabled')].map(e=>{"
+                      "const c=getComputedStyle(e);return {t:e.textContent.trim(),col:c.color,op:c.opacity,bg:c.backgroundColor}})")
+    assert labels and any(l['t'] == 'Chosen' for l in labels), labels
+    for l in labels:
+        fg = [int(x) for x in l['col'].strip('rgb()').split(',')]
+        op = float(l['op']); paper = [232, 226, 213]
+        blend = [round(fg[i] * op + paper[i] * (1 - op)) for i in range(3)]
+        assert l['bg'] == 'rgba(0, 0, 0, 0)' and ratio(blend, paper) >= 4.5, (l, blend)
     assert page.locator('button[data-focus-key="banner-cancel-swap"]').count() == 1
     assert page.locator('button[data-action="REPLACE_XI"]').count() == 11
     assert se(page, "return sh.querySelector('[data-focus-key=\"confirm-xi\"]').disabled")
