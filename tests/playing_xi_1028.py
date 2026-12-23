@@ -45,11 +45,14 @@ with sync_playwright() as p:
         m = se(page, "const bs=[...sh.querySelectorAll('button')].filter(x=>x.getBoundingClientRect().width>0);"
                      "return {small:bs.filter(x=>{const r=x.getBoundingClientRect();return r.height<44||r.width<44}).map(x=>x.textContent.trim().slice(0,20)),"
                      "slots:[...sh.querySelectorAll('.gxi-slot')].map(x=>x.textContent.trim()),"
-                     "benchMeta:parseFloat(getComputedStyle(sh.querySelector('.gxi-bench-row .gxi-meta')).fontSize)}")
+                     "benchMeta:parseFloat(getComputedStyle(sh.querySelector('.gxi-bench-row .gxi-meta')).fontSize),"
+                     "tags:Math.min(...[...sh.querySelectorAll('.gxi-tag,.gxi-rating,.gxi-form')].map(x=>parseFloat(getComputedStyle(x).fontSize)))}")
         assert m['small'] == [], (w, m['small'])
         assert m['slots'] == [str(i) for i in range(1, 12)], (w, m['slots'])
         # Documented 10px type minimum (--gcc-type-meta), bench meta included.
         assert m['benchMeta'] >= 10, (w, m['benchMeta'])
+        # WK/status tags, form tags, rating chips, desktop Form column too.
+        assert m['tags'] >= 10, (w, m['tags'])
         assert page.evaluate('()=>document.documentElement.scrollWidth') <= w + 2, w
         page.close()
     page = sheet(b)
