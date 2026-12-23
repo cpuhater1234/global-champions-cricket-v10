@@ -112,8 +112,9 @@ The release checks run scoring, save and scorecard regressions on the new file. 
 Design foundations: `docs/design-system.md` is the Bolt standard and
 `src/styles/tokens.css` its token source, consumed by the Playing XI sheet
 (shadow root) and the global shell. The sheet sits flush with the shell
-(no box-in-box), focus is gold 3px everywhere, disabled states use an
-explicit token, batting numbers are plain 1-11, and the Team analysis
+(no box-in-box), focus is the two-colour ring (3px `--gcc-focus-ring-dark`
+plus the light outer ring, matching `src/styles/tokens.css`), disabled
+states use an explicit token, batting numbers are plain 1-11, and the Team analysis
 dialog is scoped by an explicit `data-dialog` hook. Earlier releases are
 unchanged. `tests/playing_xi_1028.py` covers surfaces, focus, disabled
 CTA, dialog scoping, slot numbers, reduced motion, widths 320-1280 and
