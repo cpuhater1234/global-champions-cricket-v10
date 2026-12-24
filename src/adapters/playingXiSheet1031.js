@@ -218,7 +218,7 @@
       : (vm.eligibility.blockingReasons[0] || 'Complete the XI to continue.');
     const clubColor = /^#[0-9a-f]{6}$/i.test(vm.club?.color || '') ? vm.club.color : '';
     const clubStripe = clubColor
-      ? ` style="border-top:4px solid ${esc(clubColor)}"`
+      ? ` style="border-top:4px solid ${esc(clubColor)};border-top-color:oklch(from ${esc(clubColor)} min(l, 0.60) c h)"`
       : '';
     return `<article class="gxi-paper p-gutter-lg flex flex-col gap-gutter-md"${clubStripe}>
       <header class="gxi-paper-head">
