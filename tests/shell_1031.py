@@ -38,6 +38,23 @@ def rgb(hex_colour):
     return f'rgb({int(h[0:2], 16)}, {int(h[2:4], 16)}, {int(h[4:6], 16)})'
 
 
+def luminance(colour):
+    def channel(value):
+        value /= 255
+        return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+    r, g, b = (channel(value) for value in colour[:3])
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a, b):
+    la, lb = luminance(a), luminance(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+HEADER_BG = (0x16, 0x23, 0x38)  # --gcc-surface-raised
+PAPER_BG = (0xF3, 0xEF, 0xE5)   # --gcc-paper
+
+
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -110,10 +127,20 @@ STRIPES = """()=>{
   const h = document.querySelector('header');
   const sh = document.getElementById('gcc-playing-xi')?.shadowRoot;
   const p = sh?.querySelector('.gxi-paper');
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext('2d');
+  const rendered = (colour) => {
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = colour;
+    ctx.fillRect(0, 0, 1, 1);
+    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  };
   const read = (el) => {
     if (!el) return null;
     const c = getComputedStyle(el);
-    return {color: c.borderTopColor, width: c.borderTopWidth, style: c.borderTopStyle};
+    return {color: c.borderTopColor, rgb: rendered(c.borderTopColor),
+            width: c.borderTopWidth, style: c.borderTopStyle};
   };
   const save = JSON.parse(localStorage.getItem('gcc-save-v10'));
   return {header: read(h), panel: read(p), want: save.state.userClub.c};
@@ -131,10 +158,14 @@ NAV_FOCUS = """()=>{
 def check_stripes(page, want_hex, label, panel=False):
     data = page.evaluate(STRIPES)
     assert data['want'].lower() == want_hex.lower(), (label, data)
-    expected = {'color': rgb(want_hex), 'width': '4px', 'style': 'solid'}
-    assert data['header'] == expected, (label, 'header', data['header'], expected)
-    if panel:
-        assert data['panel'] == expected, (label, 'panel', data['panel'], expected)
+    for surface, background in (('header', HEADER_BG), ('panel', PAPER_BG)):
+        if surface == 'panel' and not panel:
+            continue
+        stripe = data[surface]
+        assert stripe and stripe['width'] == '4px' and stripe['style'] == 'solid', (label, surface, stripe)
+        ratio = contrast(stripe['rgb'], background)
+        assert ratio >= 3, (label, surface, stripe, round(ratio, 2))
+    return data
 
 
 def check_selected_nav_focus(page):
@@ -174,12 +205,48 @@ with sync_playwright() as p:
         assert not errors, errors
         page.close()
 
+    # Every club, through the real save -> header -> Match Sheet path: both
+    # stripes must clear 3:1 (header on raised surface, sheet on paper).
+    page = b.new_page(viewport={'width': 1280, 'height': 900})
+    seed(page)
+    clubs = page.evaluate("()=>GCC_DATA.clubs.map(c=>({name:c.name,c:c.c}))")
+    assert len(clubs) == 36, clubs
+    lowest = {'header': (99, None), 'panel': (99, None)}
+    for club in clubs:
+        page.evaluate(
+            """colour=>{const d=JSON.parse(localStorage.getItem('gcc-save-v10'));
+            d.state.userClub.c=colour;
+            localStorage.setItem('gcc-save-v10',JSON.stringify(d))}""",
+            club['c'],
+        )
+        page.reload(wait_until='domcontentloaded')
+        page.get_by_role('button', name='Continue career', exact=True).click()
+        page.wait_for_timeout(300)
+        if page.evaluate("()=>GCC8.ui.view") != 'team':
+            page.evaluate("()=>GCC8.dispatch('editXI')")
+        page.wait_for_selector('#gcc-playing-xi')
+        data = check_stripes(page, club['c'], club['name'], panel=True)
+        for surface, background in (('header', HEADER_BG), ('panel', PAPER_BG)):
+            ratio = contrast(data[surface]['rgb'], background)
+            if ratio < lowest[surface][0]:
+                lowest[surface] = (ratio, club['name'])
+    print('stripe contrast lowest header %.2f (%s) panel %.2f (%s)' % (
+        lowest['header'][0], lowest['header'][1],
+        lowest['panel'][0], lowest['panel'][1]))
+    page.close()
+
     FALLBACK = """()=>{
       const h = document.querySelector('header');
       const c = getComputedStyle(h);
       const p = h.querySelector('svg path[fill]');
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = c.borderTopColor;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
       return {
-        color: c.borderTopColor, width: c.borderTopWidth, style: c.borderTopStyle,
+        color: `rgb(${r}, ${g}, ${b})`, width: c.borderTopWidth, style: c.borderTopStyle,
         fill: p ? getComputedStyle(p).fill : null,
       };
     }"""
@@ -188,7 +255,8 @@ with sync_playwright() as p:
         seed(page, save_with_club_colour(broken_colour))
         fallback = page.evaluate(FALLBACK)
         assert fallback == {
-            'color': 'rgb(58, 79, 102)', 'width': '4px', 'style': 'solid',
+            # Neutral --gcc-line-600 stripe lifted by max(l, 0.58); crest fill below is not.
+            'color': 'rgb(102, 125, 150)', 'width': '4px', 'style': 'solid',
             'fill': 'rgb(58, 79, 102)',
         }, (broken_colour, fallback)
         page.close()
