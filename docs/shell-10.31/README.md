@@ -47,7 +47,7 @@ Stripe lightness clamp (CodeRabbit Verify follow-up): stripe colours only — cr
 
 Callouts:
 
-- Crest ink: the dark-ink branch now uses pure black `#000000` and the crest overlays keep the dark-ink branch; Rajasthan Royals `#ea1a85` rises from 4.37:1 to 4.98:1, so all 36 clubs pass the 4.5:1 text target (lowest is Rajasthan Royals at 4.98:1).
+- Crest ink: the dark-ink branch now uses pure black `#000000` and the crest overlays keep the dark-ink branch; Rajasthan Royals `#ea1a85` rises from 4.37:1 to 4.98:1, so all 36 clubs pass the 4.5:1 text target (lowest is Melbourne Stars at 4.61:1).
 - Table ratios below are the clamped stripe ratios; crest ink contrast is unchanged.
 
 | Club | Colour | Header `--gcc-surface-raised` | Paper `--gcc-paper` | Crest ink (`Wn`) | Ink contrast |
