@@ -111,6 +111,13 @@ Each migration: consume tokens, delete screen-local overrides, add the
 acceptance checks below for that screen, keep earlier playable releases
 byte-identical, version the new playable file.
 
+Deferred from v10.31 to engine ownership (v10.33), and not yet passed:
+
+- one club resolver across Season Hub, Matchday and fixtures
+- token-based colour maths
+- abbreviation mutation handling
+- the Match Sheet reading `vm.club?.color`
+
 ## Known constraints
 
 - The engine is a minified bundle; shell/nav markup is reachable only via
