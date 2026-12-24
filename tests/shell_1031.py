@@ -15,6 +15,10 @@ assert '--club:var(--gcc-line-600)' in HTML
 # Deliberate raw-hex exception: black crest ink and its overlay branch key.
 assert 'return .2126*r+.7152*n+.0722*i>.179?"#000000":"#ffffff"' in HTML
 assert 'd=i==="#000000"' in HTML
+# Contrast-safe stripe fallback precedes (and is overridden by) relative OKLCH.
+FALLBACK_CSS = 'border-top-color:color-mix(in srgb, var(--club) 50%, var(--gcc-paper))'
+assert FALLBACK_CSS in HTML
+assert HTML.index(FALLBACK_CSS) < HTML.index('@supports (color: oklch(from red l c h))')
 
 
 def run_build_with_base(content):
@@ -143,7 +147,11 @@ STRIPES = """()=>{
             width: c.borderTopWidth, style: c.borderTopStyle};
   };
   const save = JSON.parse(localStorage.getItem('gcc-save-v10'));
-  return {header: read(h), panel: read(p), want: save.state.userClub.c};
+  const want = save.state.userClub.c;
+  return {header: read(h), panel: read(p), want,
+    expectedHeader: rendered(`oklch(from ${want} max(l, 0.58) c h)`),
+    expectedPanel: rendered(`oklch(from ${want} min(l, 0.60) c h)`),
+    fallbackHeader: rendered(`color-mix(in srgb, ${want} 50%, #f3efe5)`) };
 }"""
 
 
@@ -163,8 +171,16 @@ def check_stripes(page, want_hex, label, panel=False):
             continue
         stripe = data[surface]
         assert stripe and stripe['width'] == '4px' and stripe['style'] == 'solid', (label, surface, stripe)
+        # Rendered stripe must be the clamped club colour, not just any
+        # colour that happens to clear 3:1 (allow 1/255 rounding per channel).
+        expected = data['expectedHeader' if surface == 'header' else 'expectedPanel']
+        assert all(abs(a - b) <= 1 for a, b in zip(stripe['rgb'], expected)), (
+            label, surface, stripe, expected)
         ratio = contrast(stripe['rgb'], background)
         assert ratio >= 3, (label, surface, stripe, round(ratio, 2))
+    # The no-relative-OKLCH fallback must also clear 3:1 on the header.
+    fallback_ratio = contrast(data['fallbackHeader'], HEADER_BG)
+    assert fallback_ratio >= 3, (label, data['fallbackHeader'], round(fallback_ratio, 2))
     return data
 
 
