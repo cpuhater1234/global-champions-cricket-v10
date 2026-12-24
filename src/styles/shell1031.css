@@ -10,7 +10,10 @@ header[class*="_hudBar_"] button:focus-visible,header[class*="_hudBar_"] summary
 header[class*="_hudBar_"] [class*="_navBtn_"][aria-current="page"]:focus-visible{box-shadow:inset 0 -3px var(--gcc-accent),0 0 0 5px var(--gcc-focus-ring-light)}
 header[class*="_hudBar_"] [class*="_hudUtilitySummary_"]{background:transparent;border-color:var(--gcc-border);font-family:var(--font-display);text-transform:uppercase;letter-spacing:.04em;min-height:44px}
 /* Stripe only: lift dark club colours to 3:1 on the raised header surface.
-   Crest/body colours and --club itself are untouched. */
+   Crest/body colours and --club itself are untouched. The color-mix rule is
+   the contrast-safe fallback where relative OKLCH is unavailable (50% paper
+   clears 3:1 even for a black club colour); OKLCH overrides it where supported. */
+header[class*="_hudBar_"]{border-top-color:color-mix(in srgb, var(--club) 50%, var(--gcc-paper))}
 @supports (color: oklch(from red l c h)){
 header[class*="_hudBar_"]{border-top-color:oklch(from var(--club) max(l, 0.58) c h)}
 }
