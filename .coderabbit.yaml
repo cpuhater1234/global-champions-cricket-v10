@@ -1,3 +1,5 @@
+# Note: auto-review is still blocked by CodeRabbit's <10-stars OSS gate;
+# tick both "Trigger review" and "Run Verify" manually on every PR.
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 reviews:
   auto_review:
