@@ -74,8 +74,9 @@ export interface BattingStatRow {
   average: string | null;
   strikeRate: string | null;
   highScore: string;
-  fifties: number;
-  hundreds: number;
+  // The engine does not persist milestone counts; null means not recorded.
+  fifties: number | null;
+  hundreds: number | null;
 }
 
 export interface BowlingStatRow {
