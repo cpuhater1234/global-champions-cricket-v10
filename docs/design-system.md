@@ -100,12 +100,12 @@ for club-coloured elements; hover states meet the same contrast as rest.
 
 ## Migration order (game-wide)
 
-1. Playing XI — reference implementation (v10.28 foundations).
-2. Season hub + matchday (most-seen).
-3. Scorecard + finals (Stitch designs exist; re-tokenise, don't copy).
-4. Draft / signing / trade (table-heavy; reuse XI row).
-5. Title + club choice (identity moment; club accent rules apply).
-6. Dossier, legacy, offseason, dialogs/toasts everywhere.
+1. Shell, header and club identity (v10.31).
+2. Interaction polish: button states, icons, Team analysis.
+3. Engine ownership of rules now decided in adapters.
+4. Screens: season hub and matchday, scorecard and finals, dossier and
+   management, draft/signing/trade, title/club choice/legacy.
+5. Compact mobile selection (320-390px).
 
 Each migration: consume tokens, delete screen-local overrides, add the
 acceptance checks below for that screen, keep earlier playable releases
