@@ -1,0 +1,10 @@
+/* 10.31 shell: broadcast header and nav. Colours come from tokens.css.
+   The engine sets --club inline on the header; this default applies only without one. */
+header[class*="_hudBar_"]{--club:var(--gcc-border);background:var(--gcc-surface-raised);border-top:4px solid var(--club);box-shadow:inset 0 1px 0 var(--gcc-text-muted);border-bottom:1px solid var(--gcc-border);border-radius:var(--gcc-radius-md);padding:8px 12px}
+header[class*="_hudBar_"] [class*="_hudClubName_"]{font-family:var(--font-display);text-transform:uppercase;letter-spacing:.02em;color:var(--gcc-text-primary)}
+header[class*="_hudBar_"] [class*="_hudMeta_"]{color:var(--gcc-text-muted)}
+header[class*="_hudBar_"] [class*="_navBtn_"]{background:transparent;border-color:transparent;color:var(--gcc-text-muted);font-family:var(--font-display);font-size:15px;text-transform:uppercase;letter-spacing:.04em;min-height:44px}
+header[class*="_hudBar_"] [class*="_navBtn_"]:hover{color:var(--gcc-text-primary);border-color:var(--gcc-border)}
+header[class*="_hudBar_"] [class*="_navBtn_"][aria-current="page"]{background:var(--gcc-surface-base);color:var(--gcc-accent-soft);box-shadow:inset 0 -3px var(--gcc-accent)}
+header[class*="_hudBar_"] button:focus-visible,header[class*="_hudBar_"] summary:focus-visible{outline:3px solid var(--gcc-focus-ring-dark);outline-offset:0;box-shadow:0 0 0 5px var(--gcc-focus-ring-light)}
+header[class*="_hudBar_"] [class*="_hudUtilitySummary_"]{background:transparent;border-color:var(--gcc-border);font-family:var(--font-display);text-transform:uppercase;letter-spacing:.04em;min-height:44px}

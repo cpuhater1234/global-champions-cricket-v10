@@ -119,3 +119,10 @@ dialog is scoped by an explicit `data-dialog` hook. Earlier releases are
 unchanged. `tests/playing_xi_1028.py` covers surfaces, focus, disabled
 CTA, dialog scoping, slot numbers, reduced motion, widths 320-1280 and
 an all-club contrast sweep.
+
+## Unified 10.31
+
+Shell and club identity: broadcast header and nav from the design tokens,
+club colour stripe from the engine's club record, neutral crest default,
+duplicate season/club and team-sheet headings removed, "Selectors' desk"
+renamed to "Match Sheet". `tests/shell_1031.py` covers it.
