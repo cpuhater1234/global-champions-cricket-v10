@@ -33,6 +33,12 @@ rep('colour:r="#1b6b45",size:', 'colour:r="var(--gcc-line-600)",size:', 'crest d
 rep('function Wn(e){const t=String(e||"#1b6b45").replace("#","");if(t.length!==6)return"#ffffff";',
     'function Wn(e){const t=String(e||"").replace("#","");if(!/^[0-9a-f]{6}$/i.test(t))return"#ffffff";',
     'ink default')
+# Deliberate raw-hex exception: pure black dark ink clears 4.5:1 for light
+# club colours, and st's overlay branch key changes with it.
+rep('return .2126*r+.7152*n+.0722*i>.179?"#0c151c":"#ffffff"',
+    'return .2126*r+.7152*n+.0722*i>.179?"#000000":"#ffffff"',
+    'dark ink')
+rep('d=i==="#0c151c"', 'd=i==="#000000"', 'crest overlay key')
 rep('Unified 10.30 / Review Fixes', 'Unified 10.31 / Shell & Club Identity', 'build label')
 head, sep, tail = s.rpartition('</body>')
 assert sep

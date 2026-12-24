@@ -44,21 +44,21 @@ Callouts:
 - Light cyans/blues on paper: Surrey `#9adfe7` 1.30:1, Derbyshire Falcons `#5db4e5` 2.00:1, Adelaide Strikers `#00a1df` 2.55:1, Brisbane Heat `#00a6b2` 2.58:1.
 - Other paper failures: Sydney Thunder `#80bf3f` 1.94:1, Middlesex `#e86ca9` 2.56:1, Perth Scorchers `#f36c21` 2.62:1, Sunrisers Hyderabad `#f26522` 2.75:1.
 - Dark club colours on the dark header surface: 17 of 36 fall below 3:1 (lowest Yorkshire `#102846` 1.06:1, Warwickshire Bears `#171c25` 1.08:1, Gujarat Titans `#13294b` 1.09:1, Somerset `#111111` 1.20:1, Kolkata Knight Riders `#3d2462` 1.22:1).
-- Crest ink: Rajasthan Royals `#ea1a85` at 4.37:1 is the only ink choice below 4.5:1; all other clubs pass.
+- Crest ink: the dark-ink branch now uses pure black `#000000` and the crest overlays keep the dark-ink branch; Rajasthan Royals `#ea1a85` rises from 4.37:1 to 4.98:1, so all 36 clubs pass the 4.5:1 text target (lowest is Rajasthan Royals at 4.98:1).
 
 | Club | Colour | Header `--gcc-surface-raised` | Paper `--gcc-paper` | Crest ink (`Wn`) | Ink contrast |
 |---|---|---:|---:|---|---:|
-| Adelaide Strikers (STR) | `#00a1df` | 5.38:1 pass | 2.55:1 FAIL | `#0c151c` | 6.29:1 pass |
-| Brisbane Heat (HEA) | `#00a6b2` | 5.33:1 pass | 2.58:1 FAIL | `#0c151c` | 6.23:1 pass |
-| Chennai Super Kings (CSK) | `#f6c700` | 9.83:1 pass | 1.40:1 FAIL | `#0c151c` | 11.48:1 pass |
+| Adelaide Strikers (STR) | `#00a1df` | 5.38:1 pass | 2.55:1 FAIL | `#000000` | 7.16:1 pass |
+| Brisbane Heat (HEA) | `#00a6b2` | 5.33:1 pass | 2.58:1 FAIL | `#000000` | 7.10:1 pass |
+| Chennai Super Kings (CSK) | `#f6c700` | 9.83:1 pass | 1.40:1 FAIL | `#000000` | 13.09:1 pass |
 | Delhi Capitals (DC) | `#1d5aa6` | 2.30:1 FAIL | 5.97:1 pass | `#ffffff` | 6.85:1 pass |
-| Derbyshire Falcons (DER) | `#5db4e5` | 6.85:1 pass | 2.00:1 FAIL | `#0c151c` | 8.01:1 pass |
+| Derbyshire Falcons (DER) | `#5db4e5` | 6.85:1 pass | 2.00:1 FAIL | `#000000` | 9.13:1 pass |
 | Durham (DUR) | `#173b80` | 1.48:1 FAIL | 9.27:1 pass | `#ffffff` | 10.64:1 pass |
 | Essex (ESS) | `#d5212a` | 3.06:1 pass | 4.48:1 pass | `#ffffff` | 5.15:1 pass |
 | Glamorgan (GLA) | `#153e72` | 1.47:1 FAIL | 9.31:1 pass | `#ffffff` | 10.69:1 pass |
-| Gloucestershire (GLO) | `#f2ce22` | 10.23:1 pass | 1.34:1 FAIL | `#0c151c` | 11.96:1 pass |
+| Gloucestershire (GLO) | `#f2ce22` | 10.23:1 pass | 1.34:1 FAIL | `#000000` | 13.63:1 pass |
 | Gujarat Titans (GT) | `#13294b` | 1.09:1 FAIL | 12.64:1 pass | `#ffffff` | 14.52:1 pass |
-| Hampshire Hawks (HAM) | `#f3d400` | 10.68:1 pass | 1.29:1 FAIL | `#0c151c` | 12.48:1 pass |
+| Hampshire Hawks (HAM) | `#f3d400` | 10.68:1 pass | 1.29:1 FAIL | `#000000` | 14.23:1 pass |
 | Hobart Hurricanes (HUR) | `#5b2e91` | 1.69:1 FAIL | 8.15:1 pass | `#ffffff` | 9.36:1 pass |
 | Kent Spitfires (KEN) | `#a51d42` | 2.14:1 FAIL | 6.41:1 pass | `#ffffff` | 7.36:1 pass |
 | Kolkata Knight Riders (KKR) | `#3d2462` | 1.22:1 FAIL | 11.24:1 pass | `#ffffff` | 12.91:1 pass |
@@ -67,22 +67,22 @@ Callouts:
 | Lucknow Super Giants (LSG) | `#17468b` | 1.72:1 FAIL | 8.00:1 pass | `#ffffff` | 9.19:1 pass |
 | Melbourne Renegades (REN) | `#d8232a` | 3.15:1 pass | 4.36:1 pass | `#ffffff` | 5.01:1 pass |
 | Melbourne Stars (STA) | `#18864b` | 3.42:1 pass | 4.02:1 pass | `#ffffff` | 4.61:1 pass |
-| Middlesex (MID) | `#e86ca9` | 5.37:1 pass | 2.56:1 FAIL | `#0c151c` | 6.27:1 pass |
+| Middlesex (MID) | `#e86ca9` | 5.37:1 pass | 2.56:1 FAIL | `#000000` | 7.15:1 pass |
 | Mumbai Indians (MI) | `#004ba0` | 1.89:1 FAIL | 7.27:1 pass | `#ffffff` | 8.35:1 pass |
 | Northamptonshire Steelbacks (NOR) | `#731c36` | 1.46:1 FAIL | 9.39:1 pass | `#ffffff` | 10.78:1 pass |
 | Notts Outlaws (NOT) | `#0d6b45` | 2.41:1 FAIL | 5.70:1 pass | `#ffffff` | 6.55:1 pass |
-| Perth Scorchers (SCO) | `#f36c21` | 5.24:1 pass | 2.62:1 FAIL | `#0c151c` | 6.12:1 pass |
+| Perth Scorchers (SCO) | `#f36c21` | 5.24:1 pass | 2.62:1 FAIL | `#000000` | 6.98:1 pass |
 | Punjab Kings (PBKS) | `#d71920` | 3.04:1 pass | 4.52:1 pass | `#ffffff` | 5.19:1 pass |
-| Rajasthan Royals (RR) | `#ea1a85` | 3.74:1 pass | 3.67:1 pass | `#0c151c` | 4.37:1 FAIL |
+| Rajasthan Royals (RR) | `#ea1a85` | 3.74:1 pass | 3.67:1 pass | `#000000` | 4.98:1 pass |
 | Royal Challengers Bengaluru (RCB) | `#d71920` | 3.04:1 pass | 4.52:1 pass | `#ffffff` | 5.19:1 pass |
 | Somerset (SOM) | `#111111` | 1.20:1 FAIL | 16.45:1 pass | `#ffffff` | 18.88:1 pass |
-| Sunrisers Hyderabad (SRH) | `#f26522` | 5.00:1 pass | 2.75:1 FAIL | `#0c151c` | 5.84:1 pass |
-| Surrey (SUR) | `#9adfe7` | 10.58:1 pass | 1.30:1 FAIL | `#0c151c` | 12.36:1 pass |
+| Sunrisers Hyderabad (SRH) | `#f26522` | 5.00:1 pass | 2.75:1 FAIL | `#000000` | 6.66:1 pass |
+| Surrey (SUR) | `#9adfe7` | 10.58:1 pass | 1.30:1 FAIL | `#000000` | 14.08:1 pass |
 | Sussex Sharks (SUS) | `#133e70` | 1.46:1 FAIL | 9.38:1 pass | `#ffffff` | 10.77:1 pass |
 | Sydney Sixers (SIX) | `#d81e5b` | 3.20:1 pass | 4.30:1 pass | `#ffffff` | 4.93:1 pass |
-| Sydney Thunder (THU) | `#80bf3f` | 7.09:1 pass | 1.94:1 FAIL | `#0c151c` | 8.28:1 pass |
+| Sydney Thunder (THU) | `#80bf3f` | 7.09:1 pass | 1.94:1 FAIL | `#000000` | 9.44:1 pass |
 | Warwickshire Bears (WAR) | `#171c25` | 1.08:1 FAIL | 14.88:1 pass | `#ffffff` | 17.08:1 pass |
-| Worcestershire Rapids (WOR) | `#288fc3` | 4.36:1 pass | 3.15:1 pass | `#0c151c` | 5.10:1 pass |
+| Worcestershire Rapids (WOR) | `#288fc3` | 4.36:1 pass | 3.15:1 pass | `#000000` | 5.81:1 pass |
 | Yorkshire (YOR) | `#102846` | 1.06:1 FAIL | 12.93:1 pass | `#ffffff` | 14.85:1 pass |
 
 ## CI

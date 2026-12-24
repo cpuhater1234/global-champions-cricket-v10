@@ -12,6 +12,9 @@ assert '1b6b45' not in HTML.lower()
 assert "colour:presentationClub.c||'#193d31'" not in HTML
 assert 'colour:r="var(--gcc-line-600)",size:' in HTML
 assert '--club:var(--gcc-line-600)' in HTML
+# Deliberate raw-hex exception: black crest ink and its overlay branch key.
+assert 'return .2126*r+.7152*n+.0722*i>.179?"#000000":"#ffffff"' in HTML
+assert 'd=i==="#000000"' in HTML
 
 
 def run_build_with_base(content):
@@ -189,6 +192,39 @@ with sync_playwright() as p:
             'fill': 'rgb(58, 79, 102)',
         }, (broken_colour, fallback)
         page.close()
+
+    CREST = """()=>{
+      const h = document.querySelector('header');
+      const svg = h.querySelector('svg');
+      if (!svg) return null;
+      const text = svg.querySelector('text');
+      const band = svg.querySelector('g > polygon');
+      const sheen = svg.querySelector('g > path');
+      const outline = [...svg.querySelectorAll('path')].find(
+        p => getComputedStyle(p).fill === 'none');
+      return {
+        abbr: text ? text.textContent : null,
+        ink: text ? getComputedStyle(text).fill : null,
+        body: getComputedStyle(svg.querySelector(':scope > path')).fill,
+        band: band ? getComputedStyle(band).fill : null,
+        sheen: sheen ? getComputedStyle(sheen).fill : null,
+        outline: outline ? getComputedStyle(outline).stroke : null,
+      };
+    }"""
+    # Rajasthan Royals #ea1a85 takes the dark-ink branch: black ink and the
+    # dark overlay colours (light-branch overlays would be 0.14/0.18/0.26).
+    page = b.new_page(viewport={'width': 1280, 'height': 900})
+    seed(page, save_with_club_colour('#ea1a85'))
+    crest = page.evaluate(CREST)
+    assert crest == {
+        'abbr': 'SIX',
+        'ink': 'rgb(0, 0, 0)',
+        'body': 'rgb(234, 26, 133)',
+        'band': 'rgba(12, 21, 28, 0.08)',
+        'sheen': 'rgba(255, 255, 255, 0.55)',
+        'outline': 'rgba(12, 21, 28, 0.22)',
+    }, crest
+    page.close()
     b.close()
 
 srv.shutdown()
