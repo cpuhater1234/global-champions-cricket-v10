@@ -1,10 +1,38 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-import http.server, json, os, threading
+import http.server, json, os, subprocess, sys, tempfile, threading
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / 'releases/playable/GCC-Unified-10.31.html'
 SAVE = (ROOT / 'tests/fixtures/sav.json').read_text(encoding='utf-8')
+HTML = GAME.read_text(encoding='utf-8')
+
+# 10.31 must not keep the green fallbacks or invent a raw hex replacement.
+assert '1b6b45' not in HTML.lower()
+assert "colour:presentationClub.c||'#193d31'" not in HTML
+assert 'colour:r="var(--gcc-line-600)",size:' in HTML
+assert '--club:var(--gcc-line-600)' in HTML
+
+
+def run_build_with_base(content):
+    with tempfile.TemporaryDirectory() as td:
+        base = Path(td) / 'releases/playable/GCC-Unified-10.30.html'
+        base.parent.mkdir(parents=True)
+        base.write_text(content, encoding='utf-8')
+        return subprocess.run(
+            [sys.executable, str(ROOT / 'scripts/build1031.py')],
+            cwd=td, capture_output=True, text=True,
+        )
+
+
+for broken_base in ('no match sheet heading\n', "SELECTORS' DESK SELECTORS' DESK\n"):
+    result = run_build_with_base(broken_base)
+    assert result.returncode != 0 and 'AssertionError' in result.stderr, result
+
+
+def rgb(hex_colour):
+    h = hex_colour.lstrip('#').lower()
+    return f'rgb({int(h[0:2], 16)}, {int(h[2:4], 16)}, {int(h[4:6], 16)})'
 
 
 class H(http.server.SimpleHTTPRequestHandler):
@@ -26,15 +54,26 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{srv.server_port}/'
 
 
-def seed(page):
+def seed(page, save=None):
     page.goto(URL, wait_until='domcontentloaded')
     page.evaluate(
         'v=>{localStorage.clear();for(const[k,x]of Object.entries(v))if(k!=="gcc-active-tab")localStorage.setItem(k,x)}',
-        json.loads(SAVE),
+        save if save is not None else json.loads(SAVE),
     )
     page.reload(wait_until='domcontentloaded')
     page.get_by_role('button', name='Continue career', exact=True).click()
     page.wait_for_function("()=>GCC8.ui.view==='season'")
+
+
+def save_with_club_colour(value):
+    data = json.loads(SAVE)
+    state = json.loads(data['gcc-save-v10'])
+    if value is None:
+        state['state']['userClub'].pop('c', None)
+    else:
+        state['state']['userClub']['c'] = value
+    data['gcc-save-v10'] = json.dumps(state)
+    return data
 
 
 def enter(page):
@@ -63,6 +102,51 @@ HEAD = """()=>{const h=document.querySelector('header');return {
   want:GCC8.ui&&JSON.parse(localStorage.getItem('gcc-save-v10')).state.userClub.c.toLowerCase(),
   overflow:document.documentElement.scrollWidth-innerWidth}}"""
 
+
+STRIPES = """()=>{
+  const h = document.querySelector('header');
+  const sh = document.getElementById('gcc-playing-xi')?.shadowRoot;
+  const p = sh?.querySelector('.gxi-paper');
+  const read = (el) => {
+    if (!el) return null;
+    const c = getComputedStyle(el);
+    return {color: c.borderTopColor, width: c.borderTopWidth, style: c.borderTopStyle};
+  };
+  const save = JSON.parse(localStorage.getItem('gcc-save-v10'));
+  return {header: read(h), panel: read(p), want: save.state.userClub.c};
+}"""
+
+
+NAV_FOCUS = """()=>{
+  const d = document.activeElement;
+  if (!d || d.tagName !== 'BUTTON' || !d.closest('header') || d.getAttribute('aria-current') !== 'page') return null;
+  const c = getComputedStyle(d);
+  return {shadow: c.boxShadow, outline: c.outline, focusVisible: d.matches(':focus-visible')};
+}"""
+
+
+def check_stripes(page, want_hex, label, panel=False):
+    data = page.evaluate(STRIPES)
+    assert data['want'].lower() == want_hex.lower(), (label, data)
+    expected = {'color': rgb(want_hex), 'width': '4px', 'style': 'solid'}
+    assert data['header'] == expected, (label, 'header', data['header'], expected)
+    if panel:
+        assert data['panel'] == expected, (label, 'panel', data['panel'], expected)
+
+
+def check_selected_nav_focus(page):
+    found = None
+    for _ in range(15):
+        page.keyboard.press('Tab')
+        found = page.evaluate(NAV_FOCUS)
+        if found:
+            break
+    assert found and found['focusVisible'], found
+    shadow = found['shadow']
+    assert 'inset' in shadow and 'rgb(62, 198, 224)' in shadow, found
+    assert 'rgb(231, 168, 66)' in shadow and '5px' in shadow, found
+    assert shadow.count('rgb(') >= 2, found
+
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROMIUM'), args=['--no-sandbox'])
     for width in (1280, 390, 320):
@@ -72,15 +156,38 @@ with sync_playwright() as p:
         seed(page)
         season = page.evaluate(HEAD)
         assert season['club'] == season['want'], season
+        check_stripes(page, season['want'], width)
+        if width == 1280:
+            check_selected_nav_focus(page)
         assert season['overflow'] <= 0, (width, season)
         assert '2008 · Sydney Sixers' not in page.inner_text('body')
         enter(page)
         xi = page.evaluate(HEAD)
         assert (xi['club'], xi['stripe']) == (season['club'], season['stripe']), (season, xi)
+        check_stripes(page, season['want'], width, panel=True)
         assert xi['overflow'] <= 0, (width, xi)
         text = page.evaluate("()=>document.getElementById('gcc-playing-xi').shadowRoot.textContent")
         assert 'MATCH SHEET' in text and 'TEAM SHEET' not in text and 'DESK' not in text
         assert not errors, errors
+        page.close()
+
+    FALLBACK = """()=>{
+      const h = document.querySelector('header');
+      const c = getComputedStyle(h);
+      const p = h.querySelector('svg path[fill]');
+      return {
+        color: c.borderTopColor, width: c.borderTopWidth, style: c.borderTopStyle,
+        fill: p ? getComputedStyle(p).fill : null,
+      };
+    }"""
+    for broken_colour in (None, 'notacolor'):
+        page = b.new_page(viewport={'width': 1280, 'height': 900})
+        seed(page, save_with_club_colour(broken_colour))
+        fallback = page.evaluate(FALLBACK)
+        assert fallback == {
+            'color': 'rgb(58, 79, 102)', 'width': '4px', 'style': 'solid',
+            'fill': 'rgb(58, 79, 102)',
+        }, (broken_colour, fallback)
         page.close()
     b.close()
 
