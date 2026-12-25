@@ -1,23 +1,10 @@
-type FrozenPrimitive = string | number | boolean | bigint | symbol | null | undefined;
-type Frozen<T> = T extends FrozenPrimitive
-  ? T
-  : T extends ReadonlyArray<infer U>
-    ? ReadonlyArray<Frozen<U>>
-    : T extends object
-      ? { readonly [K in keyof T]: Frozen<T[K]> }
-      : T;
+import type { ClubRef, Frozen } from './shared';
 
 export type SeasonHubTab = 'overview' | 'fixtures' | 'standings' | 'statistics' | 'squad-info';
 
 export type StatsScope = 'my-players' | 'league-leaders';
 
-export interface SeasonClubRef {
-  id: number;
-  abbr?: string;
-  name: string;
-  shortName: string;
-  isUser?: boolean;
-}
+export type SeasonClubRef = ClubRef;
 
 export interface LadderRow {
   position: number;
@@ -41,6 +28,7 @@ export interface FixtureRow {
   resultText: string | null;
   won: boolean | null;
   noResult: boolean;
+  abandoned: boolean;
   scoreAvailable: boolean;
   matchId: string | null;
 }
@@ -122,7 +110,15 @@ export type SeasonHubAction =
   | { type: 'OPEN_SCORECARD'; matchId: string }
   | { type: 'OPEN_PLAYER_DOSSIER'; playerId: number };
 
+export interface HubBrief {
+  nextFixtures: { round: number; opponent: SeasonClubRef; homeAway: 'HOME' | 'AWAY'; ground: string; status: 'next' | 'upcoming' }[];
+  lastResults: { round: number; matchTitle: string; headline: string; won: boolean | null; noResult: boolean; abandoned: boolean }[];
+  ladderMini: LadderRow[];
+  managerBrief: { label: string; text: string }[];
+}
+
 export type SeasonHubViewModel = Frozen<{
+  hubBrief: HubBrief;
   year: number;
   currentRound: number;
   totalRounds: number;
@@ -130,7 +126,7 @@ export type SeasonHubViewModel = Frozen<{
   statsScope: StatsScope;
   canEditXI: boolean;
   canOpenTrades: boolean;
-  tradesRemaining: number | null;
+  tradesRemaining: number;
   nextMatch: NextMatchBanner | null;
   lastResult: LastResultSummary | null;
   postSeason: PostSeasonGate;
