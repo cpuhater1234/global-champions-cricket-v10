@@ -53,7 +53,7 @@ export type PlayingXIPlayerRow = Frozen<{
   formTone?: 'positive' | 'neutral' | 'negative';
   status?: PlayingXIStatusTag[];
   slot?: number | null;
-  keeper?: boolean;
+  keeper?: boolean | null; // null: engine keeper read unavailable
   outOfRole?: boolean;
   rating?: PlayingXIRating | null;
   coverAvailable?: boolean;
@@ -78,7 +78,7 @@ export type PitchRailSummary = Frozen<{
   bowlingScore: number;
   oversCapacity: number | null;
   groundReport: string | null;
-  recognisedKeeper: boolean;
+  recognisedKeeper: boolean | null; // null: unknown, not a negative
   bowlingOptions: number | null;
   advisoryWarnings: string[];
   keeperName?: string | null;
