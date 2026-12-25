@@ -1,0 +1,5 @@
+.gxi-arrow{opacity:.55}.gxi-iconbtn:hover .gxi-arrow,.gxi-iconbtn:focus-visible .gxi-arrow{opacity:1}
+.gxi-metric-strip{display:grid;grid-template-columns:1fr;gap:1px;background:var(--gcc-paper-subtle);border:1px solid var(--gcc-paper-subtle)}
+.gxi-metric-strip>div{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;background:var(--gcc-paper)}
+.gxi-metric-strip span{font-size:10px;letter-spacing:.08em;color:var(--gcc-on-paper-muted)}
+.gxi-metric-strip strong{font-variant-numeric:tabular-nums;text-align:right}
