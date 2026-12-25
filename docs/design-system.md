@@ -129,6 +129,15 @@ Playing XI sheet had no tier-coloured elements in v10.32; v10.34 adds row OVR (d
 Team Analysis and draft analysis bars carry ticks at 65, 80 and 90, drawn above the fill.
 Bars are `value / 99` wide (engine meter default `max=99`), so ticks sit at 65/99, 80/99 and 90/99.
 
+### One-job-per-hue contract (v10.37)
+
+Cyan/teal = interactive selection, active tab, WK pill, elite tier. Green =
+positive/win/In-form dot/ready. Gold = primary CTA, silverware, current-user
+highlight, focus halo. Clay/red = loss, wicket, unavailable/injury,
+destructive. Muted slate = secondary metadata/inactive. Semantic tokens
+`--gcc-semantic-*` in `shell1037.css` name these roles; screens must not
+reassign a hue to a second job.
+
 ### Cyan
 
 Elite uses the same cyan as `--gcc-cyan-500`, which is also the accent (selected nav underline).
