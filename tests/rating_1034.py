@@ -79,7 +79,10 @@ READ = """() => {
       color: s.color, display: s.display, width: r.width, height: r.height,
       borderWidth: s.borderTopWidth, borderStyle: s.borderTopStyle,
       borderColor: s.borderTopColor,
-      dot: before.content, dotColor: before.color};
+      dot: before.content, dotColor: before.color,
+      dotDisplay: before.display, dotOpacity: before.opacity,
+      dotVisibility: before.visibility,
+      dotWidth: parseFloat(before.width), dotHeight: parseFloat(before.height),
   };
   return {
     rows: [...sh.querySelectorAll('.gxi-row .gxi-ovr')].map(read),
@@ -143,14 +146,44 @@ with sync_playwright() as p:
     assert out['xi']['tier'] == tier_of(xi_value), out['xi']
     assert out['xi']['color'] == PAPER[tier_of(xi_value)], out['xi']
 
+    # XI Rating in every tier: set the whole XI to one value per tier and
+    # re-render through the normal editXI flow.
+    for value in (95, 85, 70, 50):
+        page.evaluate("""(v) => {
+          const s = GCC.state;
+          const by = new Map(s.pool.map((pl) => [pl.id, pl]));
+          s.xi.forEach((id) => { by.get(id).overall = v; });
+          GCC8.dispatch('editXI');
+        }""", value)
+        page.wait_for_function(
+            """([v, t]) => document.getElementById('gcc-playing-xi')?.shadowRoot
+              ?.querySelector('.gxi-xi-rating')?.dataset.ratingTier === t""",
+            arg=[value, tier_of(value)])
+        xi = page.evaluate(READ)['xi']
+        assert tier_of(int(xi['text'])) == tier_of(value), xi
+        assert xi['tier'] == tier_of(value), xi
+        assert xi['color'] == PAPER[tier_of(value)], xi
+    # Restore boundary values/form for the In-form checks below.
+    page.evaluate("""(xiValues) => {
+      const s = GCC.state;
+      const by = new Map(s.pool.map((pl) => [pl.id, pl]));
+      s.xi.forEach((id, i) => { by.get(id).overall = xiValues[i]; by.get(id).form = 3; });
+      GCC8.dispatch('editXI');
+    }""", XI_VALUES)
+    page.wait_for_function(
+        "() => document.getElementById('gcc-playing-xi')?.shadowRoot?.querySelector('.gxi-ovr')")
+
     # Desktop "In form" (Form column at 1280px): required, visible,
     # neutral text with a cyan dot, and no pill border.
     column = [f for f in out['column'] if f['text'] == 'In form']
-    assert column, out['column']
+    assert len(column) == len(XI_VALUES), out['column']
     for f in column:
         assert f['display'] != 'none' and f['width'] > 0 and f['height'] > 0, f
         assert f['color'] == NEUTRAL_TEXT, f
         assert '●' in f['dot'] and f['dotColor'] == CYAN, f
+        assert f['dotDisplay'] != 'none' and f['dotVisibility'] != 'hidden', f
+        assert float(f['dotOpacity']) > 0, f
+        assert f['dotWidth'] > 0 and f['dotHeight'] > 0, f
         assert f['borderWidth'] == '0px', f
 
     # Narrow "In form" pill at 390px: required, visible, neutral text,
@@ -163,11 +196,14 @@ with sync_playwright() as p:
     }""")
     narrow_out = page.evaluate(READ)
     narrow = [f for f in narrow_out['narrow'] if f['text'] == 'In form']
-    assert narrow, narrow_out['narrow']
+    assert len(narrow) == len(XI_VALUES), narrow_out['narrow']
     for f in narrow:
         assert f['display'] != 'none' and f['width'] > 0 and f['height'] > 0, f
         assert f['color'] == NEUTRAL_TEXT, f
         assert '●' in f['dot'] and f['dotColor'] == CYAN, f
+        assert f['dotDisplay'] != 'none' and f['dotVisibility'] != 'hidden', f
+        assert float(f['dotOpacity']) > 0, f
+        assert f['dotWidth'] > 0 and f['dotHeight'] > 0, f
         assert f['borderWidth'] == '1px' and f['borderStyle'] == 'solid', f
         assert f['borderColor'] == CYAN, f
 
