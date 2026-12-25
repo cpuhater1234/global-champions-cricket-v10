@@ -117,7 +117,7 @@ with sync_playwright() as p:
             model = page.evaluate("""()=>{
               const clubs=['SIX','MI','STR','SCO','WAR','GT'].map(a=>({abbr:a,name:a+' Club',ground:a+' Oval'}));
               const schedule=Array.from({length:6},(_,i)=>({round:i+1,home:clubs[0],away:clubs[(i%5)+1],ground:'SCG'}));
-              const results=[1,2].map(r=>({round:r,winner:{abbr:'SIX'},marginText:'by 10 runs',scorecard:{}}));
+              const results=[{round:1,winner:{abbr:'SIX'},marginText:'by 10 runs',scorecard:{}},{round:2,status:'noResult',abandoned:true}];
               const table={}; clubs.forEach((c,i)=>{table[c.abbr]={club:c,p:2,w:2-i>0?1:0,l:1,pts:[2,8,6,6,4,4][i],nrr:0.1*i}});
               const state={year:2008,userClub:clubs[0],league:clubs,schedule,results,table,
                 teams:{SIX:[1]},pool:[{id:1,name:'P1',role:'BAT',ovr:80}],xi:[1,2,3,4,5,6,7,8,9,10,11],
@@ -126,14 +126,18 @@ with sync_playwright() as p:
               const live=GCCLiveMatchday.model({userClub:clubs[0],league:clubs,
                 liveMatch:{battingTeam:clubs[0],bowlingTeam:clubs[1],runs:40,wickets:1,balls:30,
                   runWorm:[{over:1,firstInningsRuns:8},{over:5,firstInningsRuns:40}]}});
-              return {hb:m.hubBrief,last:m.lastResult,spark:live.wormSparkline};
+              return {hb:m.hubBrief,last:m.lastResult,fx:m.fixtures,trades:m.tradesRemaining,spark:live.wormSparkline};
             }""")
             hb = model['hb']
             assert [f['round'] for f in hb['nextFixtures']] == [3, 4, 5], hb
             assert hb['ladderMini'][-1]['club']['abbr'] == 'SIX', hb['ladderMini']
             assert hb['ladderMini'][-1]['position'] == 6, hb['ladderMini']
             assert any('behind 4th' in line['text'] for line in hb['managerBrief']), hb
-            assert model['last']['headline'] == 'SIX Club won by 10 runs', model['last']
+            assert model['fx'][1]['abandoned'] and model['fx'][1]['noResult'], model['fx'][1]
+            assert 'Abandoned' in model['fx'][1]['resultText'], model['fx'][1]
+            assert model['hb']['lastResults'][0]['abandoned'], model['hb']['lastResults']
+            assert any(l['label'] == 'Trades' for l in hb['managerBrief']), hb
+            assert model['last']['headline'] != 'Completed', model['last']
             assert model['spark']['lastTotal'] == 40 and model['spark']['wormDefaultCollapsed'], model
 
         to_live(page)
