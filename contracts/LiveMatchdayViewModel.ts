@@ -1,11 +1,4 @@
-type FrozenPrimitive = string | number | boolean | bigint | symbol | null | undefined;
-type Frozen<T> = T extends FrozenPrimitive
-  ? T
-  : T extends ReadonlyArray<infer U>
-    ? ReadonlyArray<Frozen<U>>
-    : T extends object
-      ? { readonly [K in keyof T]: Frozen<T[K]> }
-      : T;
+import type { ClubRef, Frozen } from './shared';
 
 export type PowerplayStatus = 'opening' | 'standard' | 'surge-available' | 'surge-active' | 'used';
 
@@ -13,13 +6,7 @@ export type MatchPhaseStage = 'first-innings' | 'innings-break' | 'second-inning
 
 export type SimulationSpeed = 1 | 2 | 4 | 8;
 
-export interface MatchClubRef {
-  id: number;
-  abbr?: string;
-  name: string;
-  shortName: string;
-  isUser?: boolean;
-}
+export type MatchClubRef = ClubRef;
 
 export interface PowerplayState {
   status: PowerplayStatus;
@@ -107,6 +94,13 @@ export type LiveMatchdayAction =
   | { type: 'VIEW_MATCH_RESULT' }
   | { type: 'OPEN_PLAYER_DOSSIER'; playerId: number };
 
+export interface WormSparkline {
+  points: { over: number; total: number }[];
+  maxTotal: number | null;
+  lastTotal: number | null;
+  wormDefaultCollapsed: boolean;
+}
+
 export type LiveMatchdayViewModel = Frozen<{
   year: number;
   round: number;
@@ -140,6 +134,7 @@ export type LiveMatchdayViewModel = Frozen<{
   currentBowler: BowlerSpellSummary | null;
   thisOver: BallOutcomePill[];
   runWorm: RunWormPoint[];
+  wormSparkline: WormSparkline;
   commentary: CommentaryEventRow[];
   actions: LiveMatchdayAction[];
 }>;
