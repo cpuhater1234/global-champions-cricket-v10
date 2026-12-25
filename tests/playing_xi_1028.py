@@ -2,7 +2,7 @@ from playwright.sync_api import sync_playwright
 from pathlib import Path
 import http.server, json, os, threading
 ROOT = Path(__file__).resolve().parents[1]
-GAME = ROOT / 'releases/playable/GCC-Unified-10.28.html'
+GAME = ROOT / 'releases/playable/GCC-Unified-10.32.html'
 SAVE = (ROOT / 'tests/fixtures/sav.json').read_text()
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass

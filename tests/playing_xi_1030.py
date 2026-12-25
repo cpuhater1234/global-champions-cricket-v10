@@ -3,7 +3,7 @@ from pathlib import Path
 import http.server, json, os, threading
 
 ROOT = Path(__file__).resolve().parents[1]
-GAME = ROOT / 'releases/playable/GCC-Unified-10.30.html'
+GAME = ROOT / 'releases/playable/GCC-Unified-10.32.html'
 SAVE = (ROOT / 'tests/fixtures/sav.json').read_text(encoding='utf-8')
 
 
