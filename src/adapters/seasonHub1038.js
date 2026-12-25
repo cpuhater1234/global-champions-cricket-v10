@@ -86,7 +86,6 @@
     const clubs = Array.isArray(state.clubs) ? state.clubs : [];
     const userClubObj = resolveUserClub(state);
     const userAbbr = userClubObj?.abbr ?? state.userClub?.abbr ?? null;
-    const userClubId = 0;
     const roster = resolveRoster(state);
     const xiSet = new Set(xiIds(state));
 
@@ -166,15 +165,37 @@
     const currentRound = nextFx ? nextFx.round : totalRounds;
     const isSeasonComplete = totalRounds > 0 && completedCount >= totalRounds;
 
-    // Engine trade window: 2 trades in rounds 1-2 after the foundation
-    // season (mirrors the trade desk default); recorded count wins.
-    const tradesRemaining = Number(state.tradesRemaining ?? state.offseason?.tradesRemaining
-      ?? (year > 2008 && currentRound < 3 ? 2 : 0));
     const isLiveState = !overrideState || (typeof window !== 'undefined' && overrideState === window.GCC?.state);
-    const canEditXI = !isSeasonComplete || evaluateXIReadiness(state, roster, isLiveState).xiReady === false;
-    const canOpenTrades = !isSeasonComplete && tradesRemaining > 0;
-
+    // Engine ownership: the live allowance is the engine ledger read
+    // (GCC8.read.tradeAllowance counts completed deals this season).
+    // Synthetic override models use their recorded count, then the
+    // recorded deal ledger, never an assumed fresh allowance of two.
+    const tradesRemaining = (() => {
+      if (year <= 2008) return 0;
+      if (isLiveState && typeof window !== 'undefined') {
+        try {
+          const allowance = Number(window.GCC8?.read?.tradeAllowance?.());
+          if (Number.isFinite(allowance)) return Math.max(0, allowance);
+        } catch { /* fall through to recorded ledger */ }
+      }
+      const recorded = state.tradesRemaining ?? state.offseason?.tradesRemaining;
+      if (recorded != null && Number.isFinite(Number(recorded))) {
+        return Math.max(0, Number(recorded));
+      }
+      const deals = Number(state.dynasty?.tradeDealsByYear?.[year]?.[userAbbr] ?? 0);
+      const used = Math.max(Number.isFinite(deals) ? deals : 0,
+        state.dynasty?.midseasonDone?.[year] ? 2 : 0);
+      return Math.max(0, 2 - used);
+    })();
     const xiReadiness = evaluateXIReadiness(state, roster, isLiveState);
+    const canEditXI = !isSeasonComplete || xiReadiness.xiReady === false;
+    // Mirror the engine trade bind: mid-season window is year > 2008,
+    // state.round < 3, allowance remaining. currentRound is the next
+    // fixture round, so it stands in only when state.round is absent.
+    const engineRound = Number.isFinite(Number(state.round)) && state.round != null
+      ? Number(state.round) : currentRound - 1;
+    const canOpenTrades = !isSeasonComplete && year > 2008
+      && engineRound < 3 && tradesRemaining > 0;
     const nextMatch = !isSeasonComplete && nextFx
       ? {
           round: nextFx.round,
@@ -312,7 +333,7 @@
 
     if (!isSeasonComplete) {
       actions.push({ type: 'PREPARE_AND_PLAY' });
-    } else if (primaryRoute === '@05') {
+    } else if (primaryRoute === '@05' && !canEditXI) {
       actions.push({ type: 'OPEN_EDIT_XI' });
     } else if (primaryRoute === '@09') {
       actions.push({ type: 'ENTER_FINALS' });
@@ -449,6 +470,14 @@
     }
 
     state.seasonHub = state.seasonHub || {};
+    // Engine dispatch returns false when a bind rejects the action
+    // (wrong view, closed window, failed assert); never report ok:true
+    // for a rejected engine command.
+    const runEngine = (name, args) => {
+      if (typeof X?.dispatch !== 'function') return false;
+      return X.dispatch(name, args) !== false;
+    };
+    let engineOk = true;
     switch (action.type) {
       case 'SELECT_TAB':
         state.seasonHub.activeTab = action.tab;
@@ -457,40 +486,42 @@
         state.seasonHub.statsScope = action.scope;
         break;
       case 'OPEN_EDIT_XI':
-        if (X?.dispatch) X.dispatch('editXI'); // engine bind editXI from season/finals; 'team' only from draft/team
+        engineOk = runEngine('editXI'); // engine bind editXI from season/finals; 'team' only from draft/team
         break;
       case 'OPEN_TRADE_DESK':
-        if (X?.dispatch) X.dispatch('trade');
+        // Mid-season flag: without [true] the engine bind treats this as
+        // the off-season desk and rejects it outside market/lottery.
+        engineOk = runEngine('trade', [true]);
         break;
       case 'PREPARE_AND_PLAY':
-        if (vm.nextMatch && !vm.nextMatch.xiReady) {
-          if (X?.dispatch) X.dispatch('editXI');
-        } else if (X?.dispatch) {
-          X.dispatch('prepare'); // engine bind; no 'preMatch' dispatch exists
-        }
+        engineOk = vm.nextMatch && !vm.nextMatch.xiReady
+          ? runEngine('editXI')
+          : runEngine('prepare'); // engine bind; no 'preMatch' dispatch exists
         break;
       case 'ENTER_FINALS':
-        if (X?.dispatch) X.dispatch('postSeason');
-        break;
       case 'OPEN_SEASON_REVIEW':
         // 'review' bind is finals-only (asserts Grand Final done); from the
         // season view the engine entry is postSeason, which routes to review.
-        if (X?.dispatch) X.dispatch('postSeason');
+        engineOk = runEngine('postSeason');
         break;
       case 'OPEN_SCORECARD':
         if (typeof window !== 'undefined' && window.GCCScorecards?.dispatch) {
-          window.GCCScorecards.dispatch({ type: 'OPEN_SCORECARD', matchId: action.matchId });
-        } else if (X?.dispatch) {
-          X.dispatch('scorecard', [action.matchId]);
+          engineOk = window.GCCScorecards.dispatch(
+            { type: 'OPEN_SCORECARD', matchId: action.matchId })?.ok !== false;
+        } else {
+          engineOk = runEngine('scorecard', [action.matchId]);
         }
         break;
       case 'OPEN_PLAYER_DOSSIER':
-        if (X?.dispatch) X.dispatch('player', [action.playerId]);
+        engineOk = runEngine('player', [action.playerId]);
         break;
       default:
         return { ok: false, error: `Unhandled Season Hub action: ${action.type}` };
     }
 
+    if (!engineOk) {
+      return { ok: false, error: `Engine rejected Season Hub action: ${action.type}` };
+    }
     if (typeof X?.render === 'function') X.render(true);
     return { ok: true };
   }
