@@ -126,7 +126,23 @@ with sync_playwright() as p:
               const live=GCCLiveMatchday.model({userClub:clubs[0],league:clubs,
                 liveMatch:{battingTeam:clubs[0],bowlingTeam:clubs[1],runs:40,wickets:1,balls:30,
                   runWorm:[{over:1,firstInningsRuns:8},{over:5,firstInningsRuns:40}]}});
-              return {hb:m.hubBrief,last:m.lastResult,fx:m.fixtures,trades:m.tradesRemaining,spark:live.wormSparkline};
+              const tradeState={...state,year:2009,round:1,
+                dynasty:{injuries:{},tradeDealsByYear:{2009:{SIX:1}}}};
+              const tradeModel=GCCSeasonHub.model(tradeState);
+              const calls=[];
+              const tradeOk=GCCSeasonHub.dispatch({type:'OPEN_TRADE_DESK'},
+                {state:tradeState,GCC8:{dispatch:(n,a)=>{calls.push([n,a]);return true;},render(){}}});
+              const tradeRejected=GCCSeasonHub.dispatch({type:'OPEN_TRADE_DESK'},
+                {state:tradeState,GCC8:{dispatch:()=>false,render(){}}});
+              const spent=GCCSeasonHub.model({...tradeState,
+                dynasty:{injuries:{},tradeDealsByYear:{2009:{SIX:2}}}});
+              return {hb:m.hubBrief,last:m.lastResult,fx:m.fixtures,trades:m.tradesRemaining,
+                spark:live.wormSparkline,
+                trade:{remaining:tradeModel.tradesRemaining,canOpen:tradeModel.canOpenTrades,
+                  ok:tradeOk,calls,rejected:tradeRejected,
+                  spentRemaining:spent.tradesRemaining,spentCanOpen:spent.canOpenTrades,
+                  liveRemaining:GCCSeasonHub.model(GCC.state).tradesRemaining,
+                  liveAllowance:GCC8.read.tradeAllowance()}};
             }""")
             hb = model['hb']
             assert [f['round'] for f in hb['nextFixtures']] == [3, 4, 5], hb
@@ -139,6 +155,12 @@ with sync_playwright() as p:
             assert any(l['label'] == 'Trades' for l in hb['managerBrief']), hb
             assert model['last']['headline'] != 'Completed', model['last']
             assert model['spark']['lastTotal'] == 40 and model['spark']['wormDefaultCollapsed'], model
+            trade = model['trade']
+            assert trade['remaining'] == 1 and trade['canOpen'], trade
+            assert trade['ok'] == {'ok': True} and trade['calls'] == [['trade', [True]]], trade
+            assert trade['rejected']['ok'] is False, trade
+            assert trade['spentRemaining'] == 0 and not trade['spentCanOpen'], trade
+            assert trade['liveRemaining'] == trade['liveAllowance'], trade
 
         to_live(page)
         text = page.evaluate("()=>document.body.innerText")
