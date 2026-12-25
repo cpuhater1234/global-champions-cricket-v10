@@ -1,0 +1,8 @@
+/* v10.33 shadow overrides: tokenised type/tracking (drift cleanup).
+   Appended to window.playingXiCSS by build1033.py; later rules win.
+   Paper values come from tokens (--gcc-paper-subtle is #e8e2d5; the old
+   hard-coded #e8e2d4-equivalent rgb in sheet maths is gone). */
+.gxi-eyebrow,.gxi-pill,.gxi-btn,.gxi-th,.gxi-paper-eyebrow,.gxi-callout-title,.gxi-unavailable{font-family:var(--gcc-font-ui);letter-spacing:var(--gcc-tracking-label)}
+.gxi-title,.gxi-slot,.gxi-paper-title{font-family:var(--gcc-font-display)}
+.gxi-primary,.gxi-name,.gxi-meta,.gxi-tag,.gxi-rating,.gxi-stat,.gxi-form,.gxi-empty,.gxi-paper-body,.gxi-paper-hint,.gxi-callout,.gxi-bench-skills{font-family:var(--gcc-font-ui)}
+.gxi-paper-well,.gxi-bench-list,.gxi-callout-advisory,.gxi-callout-blocker{background:var(--gcc-paper-subtle)}

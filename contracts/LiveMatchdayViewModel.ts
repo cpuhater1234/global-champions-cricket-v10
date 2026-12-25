@@ -15,6 +15,7 @@ export type SimulationSpeed = 1 | 2 | 4 | 8;
 
 export interface MatchClubRef {
   id: number;
+  abbr?: string;
   name: string;
   shortName: string;
   isUser?: boolean;

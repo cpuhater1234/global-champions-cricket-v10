@@ -1,0 +1,422 @@
+(function () {
+  const TOTAL_ROUNDS = 14;
+  const VALID_TABS = ['overview', 'fixtures', 'standings', 'statistics', 'squad-info'];
+
+  function getState(overrideState) {
+    if (overrideState) return overrideState;
+    return (typeof window !== 'undefined' && window.GCC?.state) || {};
+  }
+
+  function normalizeRole(raw) {
+    const r = String(raw || 'BAT').toUpperCase();
+    if (r === 'WK' || r === 'KEEPER') return 'WK';
+    if (r === 'AR' || r === 'ALL' || r === 'ALLROUNDER') return 'AR';
+    if (r === 'BOWL' || r === 'BWL' || r === 'BOWLER') return 'BOWL';
+    return 'BAT';
+  }
+
+  function toClubRef(state, c) {
+    const r = window.GCCClubResolver.resolveClub(state, c);
+    return { id: r.id, abbr: r.abbr, name: r.name, shortName: r.shortName, isUser: r.isUser };
+  }
+
+  function formatNrr(val) {
+    if (val == null || Number.isNaN(Number(val))) return '0.000';
+    const n = Number(val);
+    return (n >= 0 ? '+' : '') + n.toFixed(3);
+  }
+
+  function formatRate(val) {
+    if (val == null || !Number.isFinite(Number(val))) return null;
+    return Number(val).toFixed(2);
+  }
+
+  function resolveUserClub(state) {
+    return window.GCCClubResolver?.userClub(state) || state.userClub || null;
+  }
+
+  function resolveRoster(state) {
+    const abbr = window.GCCClubResolver?.userClub(state)?.abbr || state.userClub?.abbr;
+    const ids = abbr && state.teams ? state.teams[abbr] : null;
+    if (!Array.isArray(ids)) return [];
+    const pool = Array.isArray(state.pool) ? state.pool : [];
+    const byId = new Map(pool.map((pl) => [Number(pl.id ?? pl.playerId), pl]));
+    return ids.map((id) => (typeof id === 'object' ? id : byId.get(Number(id)) || { id: Number(id) }));
+  }
+
+  function xiIds(state) {
+    const raw = Array.isArray(state.xi) && state.xi.length ? state.xi
+      : Array.isArray(state.battingOrder) ? state.battingOrder : [];
+    return raw.map(Number);
+  }
+
+  // Engine ownership: on the live state, GCC8.read.xiProblem() is the
+  // eligibility decision. The structural branch below only serves synthetic
+  // override models in tests, where the live engine read would describe a
+  // different save; it checks recorded XI size/injury status, no thresholds.
+  function evaluateXIReadiness(state, roster, isLiveState) {
+    if (isLiveState && typeof window !== 'undefined') {
+      try {
+        const problem = String(window.GCC8?.read?.xiProblem?.() || '');
+        return { xiReady: !problem, reason: problem || null };
+      } catch { /* fall through to structural read */ }
+    }
+    const byId = new Map(roster.map((pl) => [Number(pl.id ?? pl.playerId), pl]));
+    const rawIds = xiIds(state).filter((id) => byId.has(id));
+    if (rawIds.length !== 11) {
+      return {
+        xiReady: false,
+        reason: rawIds.length < 11 ? `Select ${11 - rawIds.length} more player(s) in Playing XI` : 'Playing XI exceeds 11 players',
+      };
+    }
+    const injuries = state.dynasty?.injuries || {};
+    const injuredCount = rawIds.filter((id) => String(injuries[id]?.status || '').toUpperCase() === 'OUT').length;
+    if (injuredCount > 0) {
+      return { xiReady: false, reason: `${injuredCount} injured OUT player(s) in Playing XI` };
+    }
+    return { xiReady: true, reason: null };
+  }
+
+  function buildSeasonHubViewModel(overrideState) {
+    const state = getState(overrideState);
+    const hub = state.seasonHub || {};
+    const activeTab = VALID_TABS.includes(hub.activeTab) ? hub.activeTab : 'overview';
+    const statsScope = hub.statsScope === 'league-leaders' ? 'league-leaders' : 'my-players';
+    const year = Number(state.year ?? 2008);
+    const clubs = Array.isArray(state.clubs) ? state.clubs : [];
+    const userClubObj = resolveUserClub(state);
+    const userAbbr = userClubObj?.abbr ?? state.userClub?.abbr ?? null;
+    const userClubId = 0;
+    const roster = resolveRoster(state);
+    const xiSet = new Set(xiIds(state));
+
+    const tableRows = state.table && typeof state.table === 'object' && !Array.isArray(state.table)
+      ? Object.values(state.table) : [];
+    const standings = tableRows
+      .slice()
+      .sort((a, b) => (Number(b.pts ?? b.points ?? 0) - Number(a.pts ?? a.points ?? 0)) || (Number(b.nrr ?? 0) - Number(a.nrr ?? 0)))
+      .map((row, idx) => {
+        const club = toClubRef(state, row.club || row);
+        return {
+          position: idx + 1,
+          club,
+          played: Number(row.played ?? row.p ?? 0),
+          won: Number(row.won ?? row.w ?? 0),
+          lost: Number(row.lost ?? row.l ?? 0),
+          tied: Number(row.tied ?? row.t ?? 0),
+          noResult: Number(row.noResult ?? row.nr ?? 0),
+          nrr: typeof row.nrr === 'string' ? row.nrr : formatNrr(row.nrr ?? 0),
+          points: Number(row.points ?? row.pts ?? 0),
+          qualified: row.qualified != null ? Boolean(row.qualified) : null,
+        };
+      });
+
+    const rawSchedule = Array.isArray(state.schedule) ? state.schedule : [];
+    const results = Array.isArray(state.results) ? state.results : [];
+    let foundNext = false;
+    const fixtures = rawSchedule.map((fx, idx) => {
+      const round = Number(fx.round ?? idx + 1);
+      const homeClub = toClubRef(state, fx.home || fx.homeClub || { abbr: fx.homeAbbr, name: fx.homeName });
+      const awayClub = toClubRef(state, fx.away || fx.awayClub || { abbr: fx.awayAbbr, name: fx.awayName });
+      const res = fx.result || (Array.isArray(results) ? results.find((r) => Number(r.round) === round) : null);
+      const completed = Boolean(fx.played || res || (state.round != null && round <= Number(state.round) && state.fullSchedule?.length));
+      let status = 'upcoming';
+      if (completed) {
+        status = 'completed';
+      } else if (!foundNext) {
+        status = 'next';
+        foundNext = true;
+      }
+      const matchId = res?.matchId ?? fx.matchId ?? null;
+      const scoreAvailable = Boolean(completed && (res?.scorecard || res?.scoreAvailable || fx.scoreAvailable));
+      return {
+        round,
+        homeClub,
+        awayClub,
+        ground: String(fx.ground ?? fx.venue ?? fx.home?.ground ?? ''),
+        status,
+        resultText: completed ? String(res?.marginText ?? res?.headline ?? fx.resultText ?? 'Completed') : null,
+        won: completed && res?.won != null ? Boolean(res.won) : null,
+        noResult: Boolean(completed && (res?.noResult || fx.noResult)),
+        scoreAvailable,
+        matchId: scoreAvailable ? matchId : null,
+      };
+    });
+
+    const completedCount = fixtures.filter((f) => f.status === 'completed').length;
+    const totalRounds = fixtures.length > 0 ? fixtures.length : TOTAL_ROUNDS;
+    const nextFx = fixtures.find((f) => f.status === 'next') || null;
+    const currentRound = nextFx ? nextFx.round : totalRounds;
+    const isSeasonComplete = totalRounds > 0 && completedCount >= totalRounds;
+
+    const tradesRemaining = state.tradesRemaining ?? state.offseason?.tradesRemaining ?? null;
+    const isLiveState = !overrideState || (typeof window !== 'undefined' && overrideState === window.GCC?.state);
+    const canEditXI = !isSeasonComplete || evaluateXIReadiness(state, roster, isLiveState).xiReady === false;
+    const canOpenTrades = !isSeasonComplete && tradesRemaining != null && Number(tradesRemaining) > 0;
+
+    const xiReadiness = evaluateXIReadiness(state, roster, isLiveState);
+    const nextMatch = !isSeasonComplete && nextFx
+      ? {
+          round: nextFx.round,
+          opponent: nextFx.homeClub.abbr === userAbbr ? nextFx.awayClub : nextFx.homeClub,
+          homeAway: nextFx.homeClub.abbr === userAbbr ? 'HOME' : 'AWAY',
+          ground: nextFx.ground,
+          pitchTrait: String(state.nextFixture?.pitchTrait ?? 'Balanced'),
+          weather: String(state.nextFixture?.weather ?? 'Clear'),
+          xiReady: xiReadiness.xiReady,
+          xiBlockingReason: xiReadiness.reason,
+        }
+      : null;
+
+    const completedFixtures = fixtures.filter((f) => f.status === 'completed');
+    const latestFx = completedFixtures[completedFixtures.length - 1] || null;
+    const lastResult = latestFx
+      ? {
+          round: latestFx.round,
+          matchTitle: `${latestFx.homeClub.name} vs ${latestFx.awayClub.name}`,
+          headline: latestFx.resultText || 'Match completed',
+          scoreAvailable: latestFx.scoreAvailable,
+          matchId: latestFx.matchId,
+        }
+      : null;
+
+    const userStanding = standings.find((s) => s.club.isUser) || null;
+    // Engine truth: regularSeasonPosition is recorded by the engine at
+    // season end (never qualifiedTopFour); the engine's own season screen
+    // derives ENTER FINALS from it (regularSeasonPosition <= 4). Reading
+    // that recorded finish is not a UI qualification calculation.
+    const regPos = Number(state.regularSeasonPosition);
+    const finalsQualifiers = (() => { try { return window.GCC_RATINGS?.xiRules?.()?.finalsQualifiers ?? null; } catch { return null; } })();
+    const qualifiedTopFour = state.finals?.qualifiedTopFour ?? state.qualifiedTopFour
+      ?? (isSeasonComplete && Number.isFinite(regPos) && regPos > 0 && finalsQualifiers != null ? regPos <= finalsQualifiers : null);
+
+    let primaryRoute = null;
+    let primaryLabel = null;
+    if (isSeasonComplete) {
+      if (!xiReadiness.xiReady) {
+        primaryRoute = '@05';
+        primaryLabel = 'Fix Playing XI';
+      } else if (qualifiedTopFour) {
+        primaryRoute = '@09';
+        primaryLabel = 'Enter Finals';
+      } else {
+        primaryRoute = '@10';
+        primaryLabel = 'Season Review';
+      }
+    }
+
+    const postSeason = {
+      isSeasonComplete,
+      qualifiedTopFour,
+      xiIssueBlocking: isSeasonComplete && !xiReadiness.xiReady,
+      xiBlockingReason: isSeasonComplete && !xiReadiness.xiReady ? xiReadiness.reason : null,
+      primaryRoute,
+      primaryLabel,
+    };
+
+    // Engine truth: state.playerSeasonStats is a dict by player id with raw
+    // counts; there is no state.seasonStats batting/bowling array.
+    const pss = state.playerSeasonStats && typeof state.playerSeasonStats === 'object' ? state.playerSeasonStats : {};
+    const poolById = new Map((Array.isArray(state.pool) ? state.pool : []).map((pl) => [Number(pl.id ?? pl.playerId), pl]));
+    const clubOf = {};
+    if (state.teams && typeof state.teams === 'object') {
+      Object.entries(state.teams).forEach(([abbr, ids]) => {
+        (Array.isArray(ids) ? ids : []).forEach((id) => { clubOf[Number(id?.id ?? id)] = abbr; });
+      });
+    }
+    const statRows = Object.entries(pss).map(([id, st]) => {
+      const pid = Number(id);
+      const pl = poolById.get(pid) || {};
+      return { pid, st: st || {}, name: String(pl.name ?? ''), abbr: clubOf[pid] ?? pl.draftedBy ?? '' };
+    }).filter((r) => statsScope === 'league-leaders' || r.abbr === userAbbr);
+    const battingStats = statRows.filter((r) => Number(r.st.innings ?? 0) > 0).map((r) => ({
+      playerId: r.pid,
+      name: r.name,
+      clubShortName: window.GCCClubResolver?.resolveClub(state, r.abbr)?.abbr || String(r.abbr ?? ''),
+      matches: Number(r.st.matches ?? 0),
+      innings: Number(r.st.innings ?? 0),
+      runs: Number(r.st.runs ?? 0),
+      average: Number(r.st.outs ?? 0) > 0 ? formatRate(Number(r.st.runs ?? 0) / Number(r.st.outs)) : null,
+      strikeRate: Number(r.st.balls ?? 0) > 0 ? formatRate((Number(r.st.runs ?? 0) / Number(r.st.balls)) * 100) : null,
+      highScore: r.st.bestRuns != null ? String(r.st.bestRuns) : '—',
+      // Engine truth: playerSeasonStats and archived season stats record
+      // aggregate counts only (matches, innings, runs, balls, outs, fours,
+      // sixes, wickets, bowlBalls, runsConceded, bestRuns, bestWickets,
+      // bestBowlingRuns). There is no persisted 50s/100s milestone count,
+      // so expose unknown (null) instead of fabricated zeros.
+      fifties: null,
+      hundreds: null,
+    })).sort((a, b) => b.runs - a.runs);
+    const bowlingStats = statRows.filter((r) => Number(r.st.bowlBalls ?? 0) > 0).map((r) => {
+      const balls = Number(r.st.bowlBalls ?? 0);
+      return {
+        playerId: r.pid,
+        name: r.name,
+        clubShortName: window.GCCClubResolver?.resolveClub(state, r.abbr)?.abbr || String(r.abbr ?? ''),
+        matches: Number(r.st.matches ?? 0),
+        overs: `${Math.floor(balls / 6)}.${balls % 6}`,
+        wickets: Number(r.st.wickets ?? 0),
+        economy: balls > 0 ? formatRate(Number(r.st.runsConceded ?? 0) / (balls / 6)) : null,
+        average: Number(r.st.wickets ?? 0) > 0 ? formatRate(Number(r.st.runsConceded ?? 0) / Number(r.st.wickets)) : null,
+        bestFigures: r.st.bestWickets != null ? `${r.st.bestWickets}/${r.st.bestBowlingRuns ?? '—'}` : '—',
+      };
+    }).sort((a, b) => b.wickets - a.wickets);
+
+    const squadInfo = {
+      roster: roster.map((p) => {
+        const pid = Number(p.id ?? p.playerId);
+        const injured = String(state.dynasty?.injuries?.[pid]?.status || '').toUpperCase() === 'OUT';
+        return {
+          playerId: pid,
+          name: String(p.name ?? ''),
+          role: normalizeRole(p.role),
+          ovr: Number(p.ovr ?? p.overall ?? 0),
+          inXI: xiSet.has(pid),
+          injured,
+          ...(p.injuryLabel ? { injuryLabel: String(p.injuryLabel) } : {}),
+          ...(p.form ? { form: String(p.form) } : {}),
+        };
+      }),
+      groundName: String(userClubObj?.ground ?? state.homeGround ?? 'Home Ground'),
+      pitchProfile: String(userClubObj?.pitchProfile ?? state.homePitchProfile ?? 'Balanced T20 Surface'),
+      stories: Array.isArray(state.seasonStories) ? state.seasonStories.map(String) : [],
+    };
+
+    const actions = VALID_TABS.map((tab) => ({ type: 'SELECT_TAB', tab })).concat([
+      { type: 'SET_STATS_SCOPE', scope: 'my-players' },
+      { type: 'SET_STATS_SCOPE', scope: 'league-leaders' },
+    ]);
+
+    if (canEditXI) actions.push({ type: 'OPEN_EDIT_XI' });
+    if (canOpenTrades) actions.push({ type: 'OPEN_TRADE_DESK' });
+
+    if (!isSeasonComplete) {
+      actions.push({ type: 'PREPARE_AND_PLAY' });
+    } else if (primaryRoute === '@05') {
+      actions.push({ type: 'OPEN_EDIT_XI' });
+    } else if (primaryRoute === '@09') {
+      actions.push({ type: 'ENTER_FINALS' });
+    } else if (primaryRoute === '@10') {
+      actions.push({ type: 'OPEN_SEASON_REVIEW' });
+    }
+
+    fixtures.forEach((f) => {
+      if (f.scoreAvailable && f.matchId) {
+        actions.push({ type: 'OPEN_SCORECARD', matchId: f.matchId });
+      }
+    });
+
+    const dossierIds = new Set([
+      ...roster.map((p) => Number(p.id ?? p.playerId)),
+      ...battingStats.map((b) => b.playerId),
+      ...bowlingStats.map((bw) => bw.playerId),
+    ]);
+    dossierIds.forEach((playerId) => {
+      actions.push({ type: 'OPEN_PLAYER_DOSSIER', playerId });
+    });
+
+    return {
+      year,
+      currentRound,
+      totalRounds,
+      activeTab,
+      statsScope,
+      canEditXI,
+      canOpenTrades,
+      tradesRemaining,
+      nextMatch,
+      lastResult,
+      postSeason,
+      standings,
+      fixtures,
+      battingStats,
+      bowlingStats,
+      squadInfo,
+      actions,
+    };
+  }
+
+  function dispatchSeasonHubAction(action, engineOverride) {
+    if (!action || typeof action.type !== 'string') {
+      return { ok: false, error: 'Invalid Season Hub action.' };
+    }
+
+    const G = engineOverride?.GCC || (typeof window !== 'undefined' ? window.GCC : null);
+    const X = engineOverride?.GCC8 || (typeof window !== 'undefined' ? window.GCC8 : null);
+    const state = engineOverride?.state || G?.state || {};
+    const vm = buildSeasonHubViewModel(state);
+
+    const allowed = vm.actions.some((a) => {
+      if (a.type !== action.type) return false;
+      if (action.type === 'SELECT_TAB') return a.tab === action.tab;
+      if (action.type === 'SET_STATS_SCOPE') return a.scope === action.scope;
+      if (action.type === 'OPEN_SCORECARD') return a.matchId === action.matchId;
+      if (action.type === 'OPEN_PLAYER_DOSSIER') return a.playerId === action.playerId;
+      return true;
+    });
+
+    if (!allowed) {
+      throw new Error(`Illegal Season Hub action ${action.type}`);
+    }
+
+    if (typeof engineOverride?.applySeasonHubAction === 'function') {
+      engineOverride.applySeasonHubAction(action);
+      return { ok: true };
+    }
+
+    state.seasonHub = state.seasonHub || {};
+    switch (action.type) {
+      case 'SELECT_TAB':
+        state.seasonHub.activeTab = action.tab;
+        break;
+      case 'SET_STATS_SCOPE':
+        state.seasonHub.statsScope = action.scope;
+        break;
+      case 'OPEN_EDIT_XI':
+        if (X?.dispatch) X.dispatch('editXI'); // engine bind editXI from season/finals; 'team' only from draft/team
+        break;
+      case 'OPEN_TRADE_DESK':
+        if (X?.dispatch) X.dispatch('trade');
+        break;
+      case 'PREPARE_AND_PLAY':
+        if (vm.nextMatch && !vm.nextMatch.xiReady) {
+          if (X?.dispatch) X.dispatch('editXI');
+        } else if (X?.dispatch) {
+          X.dispatch('prepare'); // engine bind; no 'preMatch' dispatch exists
+        }
+        break;
+      case 'ENTER_FINALS':
+        if (X?.dispatch) X.dispatch('postSeason');
+        break;
+      case 'OPEN_SEASON_REVIEW':
+        // 'review' bind is finals-only (asserts Grand Final done); from the
+        // season view the engine entry is postSeason, which routes to review.
+        if (X?.dispatch) X.dispatch('postSeason');
+        break;
+      case 'OPEN_SCORECARD':
+        if (typeof window !== 'undefined' && window.GCCScorecards?.dispatch) {
+          window.GCCScorecards.dispatch({ type: 'OPEN_SCORECARD', matchId: action.matchId });
+        } else if (X?.dispatch) {
+          X.dispatch('scorecard', [action.matchId]);
+        }
+        break;
+      case 'OPEN_PLAYER_DOSSIER':
+        if (X?.dispatch) X.dispatch('player', [action.playerId]);
+        break;
+      default:
+        return { ok: false, error: `Unhandled Season Hub action: ${action.type}` };
+    }
+
+    if (typeof X?.render === 'function') X.render(true);
+    return { ok: true };
+  }
+
+  if (typeof window !== 'undefined') {
+    window.GCCSeasonHub = {
+      buildSeasonHubViewModel,
+      dispatchSeasonHubAction,
+      model: buildSeasonHubViewModel,
+      dispatch: dispatchSeasonHubAction,
+    };
+  }
+})();

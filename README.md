@@ -2,14 +2,14 @@
 
 Cricket management game built around drafting, trades, team selection and seasons from 2008 to 2026. A fan project with real player and club names.
 
-**Play now:** [Unified 10.31](releases/playable/GCC-Unified-10.31.html) on `develop` is the current build. Download the raw HTML to play. For local HTTP testing run `python -m http.server 3000 --bind 127.0.0.1 --directory releases/playable` and open http://127.0.0.1:3000/GCC-Unified-10.31.html. Use a separate browser profile for experiments. Builds on the same origin share career storage (`gcc-save-v10`).
+**Play now:** [Unified 10.33](releases/playable/GCC-Unified-10.33.html) on `develop` is the current build. Download the raw HTML to play. For local HTTP testing run `python -m http.server 3000 --bind 127.0.0.1 --directory releases/playable` and open http://127.0.0.1:3000/GCC-Unified-10.33.html. Use a separate browser profile for experiments. Builds on the same origin share career storage (`gcc-save-v10`).
 
-**Release state:** `main` holds v10.25, tagged and released. Versions 10.26-10.31 are merged on `develop` only and are not tagged or released; they will be promoted to `main` at a milestone worth sharing. Playable builds are pinned in `SHA256SUMS`.
+**Release state:** `main` holds v10.25, tagged and released. Versions 10.26-10.33 are merged on `develop` only and are not tagged or released; they will be promoted to `main` at a milestone worth sharing. Playable builds are pinned in `SHA256SUMS`.
 
 ## Branches
 
 - `main` - released baseline (v10.25).
-- `develop` - tested features collect here before release; current version 10.31.
+- `develop` - tested features collect here before release; current version 10.33.
 - Short-lived feature/fix branches are reviewed by pull request against `develop` and squash-merged.
 
 ## Build and verify
@@ -30,6 +30,25 @@ Each version is built by a versioned builder (`scripts/build10XX.py`) that trans
 Read [the integration contract](contracts/integration.md), [the design system](docs/design-system.md) and [build reconciliation](docs/reconciliation.md) (historical). The engine owns cricket calculations, eligibility, standings and progression; screens consume read-only view-models and named actions. Full GameHost conversion, a complete 19-season stress run and cross-browser testing remain open.
 
 ## Versions
+
+### Unified 10.33
+
+[Download the playable v10.33 HTML](releases/playable/GCC-Unified-10.33.html).
+
+Engine ownership: one club resolver across Season Hub, Matchday/fixtures and
+Playing XI, engine-owned XI eligibility thresholds (`xiRules`/`xiProblem`),
+Match Sheet presentation colour with `color-mix` stripe fallback, token-based
+colour maths, and the PR #20 carry-overs. Evidence in `docs/engine-10.33/`.
+No save format or game rules changed.
+
+### Unified 10.32
+
+[Download the playable v10.32 HTML](releases/playable/GCC-Unified-10.32.html).
+
+Interaction polish: Team Analysis rating palette (elite/good/fair/low),
+grouped bars with 65/80/90 scale ticks, button hover/active tokens, icon
+audit (dossier helmet and Skills batter glyph removed). Evidence in
+`docs/interaction-10.32/`. No save format or game rules changed.
 
 ### Unified 10.31
 
