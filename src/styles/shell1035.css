@@ -1,0 +1,33 @@
+/* v10.35 detail defects: D2 (Live match 320px), D3 (Season hub header 320px),
+   D4 (Signing window day rail 320px). Scoped overrides appended after shell1034.css. */
+
+/* D2: Prevent live match team panel from spilling past its card and prevent
+   three-digit scores from crowding or overlapping "Batting" at 320px. */
+._liveSidesGrid_16eew_426{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+._liveSideRow_16eew_433{flex-wrap:wrap;gap:6px 10px;min-width:0}
+._liveSideInfo_16eew_454{flex:1 1 160px;min-width:0}
+._liveSideInfo_16eew_454 > div{min-width:0}
+._liveSideName_16eew_461{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;overflow-wrap:anywhere}
+._scoreNumHero_16eew_411{flex:0 0 auto}
+@media (max-width:420px){
+  ._liveSideRow_16eew_433{align-items:flex-end}
+  ._scoreNumHero_16eew_411{font-size:clamp(28px,9vw,36px);margin-left:auto}
+}
+
+/* D3: Allow panel headers (e.g. Round 1 + long ground name) to wrap cleanly
+   with a clear gap instead of colliding on 320px screens. */
+._header_188f9_47{flex-wrap:wrap;row-gap:4px;column-gap:12px;min-width:0}
+._titleGroup_188f9_62{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere}
+._header_188f9_47 > span:last-child{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+@media (max-width:420px){
+  ._header_188f9_47{column-gap:8px}
+  ._titleGroup_188f9_62{flex-basis:100%}
+}
+
+/* D4: Ensure all five signing window day boxes display "Queued" and "Cleared"
+   in full without truncation on 320px viewports. */
+@media (max-width:520px){
+  ._dayRail_16eew_1637{grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px}
+  ._dayStep_16eew_1643{padding:8px 6px;font-size:10px;letter-spacing:.02em;text-align:center}
+  ._dayStep_16eew_1643 strong{white-space:nowrap}
+}
