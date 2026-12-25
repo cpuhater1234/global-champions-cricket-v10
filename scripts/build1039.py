@@ -42,11 +42,15 @@ rep(
 # order, so a # column would invent a ranking). Suppress scoreless rows:
 # leaders by their primary metric (values[1] = runs/wickets; values[0] is
 # matches, which kept scoreless players ranked), club rows by any recorded
-# performance beyond matches.
+# performance. Only skip values[0] when it really is matches (columns[1]
+# === "M"); the season-detail table starts with "High score", and skipping
+# it hid a batter whose only recorded mark was a high score of singles.
 rep(
     'children:a.jsx(bt,{columns:O,rows:A.rows||[],getRowKey:(E,V)=>E.id||V})',
-    'children:a.jsx(bt,{ranked:r==="leaguePlayers",columns:O,rows:(A.rows||[]).filter(E=>{const V=E.values||[];'
-    'return r==="leaguePlayers"?Number(V[1])!==0:V.slice(1).some(W=>W!=null&&W!=="–"&&W!=="-"&&Number(W)!==0)}),'
+    'children:a.jsx(bt,{ranked:r==="leaguePlayers",columns:O,rows:(A.rows||[]).filter(E=>{const V=E.values||[],'
+    'W=Array.isArray((A.columns||[])[1])?A.columns[1][0]:(A.columns||[])[1];'
+    'return r==="leaguePlayers"?Number(V[1])!==0:(W==="M"?V.slice(1):V)'
+    '.some(X=>X!=null&&X!=="–"&&X!=="-"&&Number(X)!==0)}),'
     'emptyMessage:"No recorded performances yet.",getRowKey:(E,V)=>E.id||V})',
     'stats ranked zero-suppressed',
 )
