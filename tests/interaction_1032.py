@@ -12,6 +12,7 @@ assert 'r>=90?"elite"' in HTML and 'r>=90?"gold"' not in HTML
 assert "--gcc-rating-elite: #3ec6e0" in HTML
 assert "gcc-scale-label" in HTML and "Bar colour: gold" not in HTML
 assert 'badgeIcon:"stumps"' in HTML
+assert "Ny={elite:He.tierGold,good:He.tierGreen,fair:He.tierPaper,low:He.tierMuted}" in HTML
 
 
 class H(http.server.SimpleHTTPRequestHandler):
@@ -42,34 +43,29 @@ with sync_playwright() as p:
     page.wait_for_function("()=>GCC8.ui.view==='season'")
     page.evaluate("()=>GCC8.dispatch('editXI')")
     page.wait_for_selector("#gcc-playing-xi")
-    page.wait_for_timeout(400)
+    page.wait_for_function("()=>document.getElementById('gcc-playing-xi')?.shadowRoot?.querySelector('[data-focus-key=\"team-analysis\"]')")
 
     sizes = page.evaluate(
         """()=>{
       const sh=document.getElementById('gcc-playing-xi')?.shadowRoot;
-      return [...sh.querySelectorAll('button')].slice(0,12).map(b=>{
+      return [...sh.querySelectorAll('button')].map(b=>{
         const r=b.getBoundingClientRect();
-        return {key:b.dataset.focusKey,h:r.height,minH:getComputedStyle(b).minHeight};
-      });
+        return {key:b.dataset.focusKey,w:r.width,h:r.height};
+      }).filter(b=>b.w>0&&b.h>0);
     }"""
     )
-    assert sizes and all(s["h"] >= 44 or s["minH"] == "44px" for s in sizes), sizes
+    assert sizes and all(s["w"] >= 44 and s["h"] >= 44 for s in sizes), sizes
 
-    # Open via real click so focus moves into the dialog
-    page.evaluate(
-        """()=>{
-      const sh=document.getElementById('gcc-playing-xi')?.shadowRoot;
-      sh.querySelector('[data-focus-key="team-analysis"]').click();
-    }"""
-    )
-    page.wait_for_timeout(500)
-    opened = page.evaluate("() => !!document.querySelector('[data-dialog=\"teamAnalysis\"]')")
-    assert opened, "teamAnalysis dialog not open"
+    # Open via real pointer click so focus moves into the dialog
+    page.locator('#gcc-playing-xi [data-focus-key="team-analysis"]').click()
+    page.wait_for_selector('[data-dialog="teamAnalysis"]')
+    entered = page.evaluate("() => !!document.querySelector('[data-dialog=\"teamAnalysis\"]')?.contains(document.activeElement)")
+    assert entered, "focus did not enter teamAnalysis dialog"
 
     # Ticks share the bar scale (value / 99) and labels do not collide
     for width in (1280, 320):
         page.set_viewport_size({"width": width, "height": 800})
-        page.wait_for_timeout(300)
+        page.wait_for_function("w=>innerWidth===w && document.querySelectorAll('[data-dialog=\"teamAnalysis\"] .gcc-scale-head').length===4", arg=width)
         boxes = page.eval_on_selector_all(
             '[data-dialog="teamAnalysis"] .gcc-scale-head',
             "hs=>hs.map(h=>[...h.children].map(c=>{const r=c.getBoundingClientRect();return [r.left,r.right]}))",
@@ -88,7 +84,7 @@ with sync_playwright() as p:
 
     # Escape only — test must NOT call focus() afterward
     page.keyboard.press("Escape")
-    page.wait_for_timeout(500)
+    page.wait_for_function("()=>!document.querySelector('[data-dialog=\"teamAnalysis\"]') && document.getElementById('gcc-playing-xi')?.shadowRoot?.activeElement?.dataset?.focusKey==='team-analysis'")
 
     active = page.evaluate(
         """()=>{
