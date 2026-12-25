@@ -1,0 +1,13 @@
+/* v10.33: neutral club fallback + stage-accent clamp token.
+   One neutral base (--gcc-line-600) feeds header stripe, Match Sheet stripe
+   and crest; stripes apply the surface clamp (color-mix/OKLCH) on top.
+   --club-accent is set by the engine on club cards/marks and the root, but
+   no rule consumed it; --gcc-club-accent-safe is the clamped token future
+   consumers must use (50% paper mix clears 3:1 on raised surfaces even for
+   a black accent, matching the header stripe fallback). */
+:root{--gcc-club-neutral:var(--gcc-line-600)}
+header[class*="_hudBar_"]{--club:var(--gcc-club-neutral)}
+.club-card,.club-mark{--gcc-club-accent-safe:color-mix(in srgb, var(--club-accent, var(--gcc-club-neutral)) 50%, var(--gcc-paper))}
+@supports (color: oklch(from red l c h)){
+.club-card,.club-mark{--gcc-club-accent-safe:oklch(from var(--club-accent, var(--gcc-club-neutral)) max(l, 0.58) c h)}
+}
