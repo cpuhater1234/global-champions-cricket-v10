@@ -30,6 +30,7 @@ if test -f scripts/build1028.py; then python scripts/build1028.py; fi
 if test -f scripts/build1029.py; then python scripts/build1029.py; fi
 if test -f scripts/build1030.py; then python scripts/build1030.py; fi
 if test -f scripts/build1031.py; then python scripts/build1031.py; fi
+if test -f scripts/build1032.py; then python scripts/build1032.py; fi
 sha256sum -c SHA256SUMS
 node_modules/.bin/tsc --strict --noEmit tests/verify.ts
 for c in \
@@ -71,6 +72,7 @@ for t in \
   tests/playing_xi_1030.py \
   tests/season_hub_1030.py \
   tests/shell_1031.py \
+  tests/interaction_1032.py \
   tests/season_hub.py \
   tests/live_matchday.py \
   tests/match_result.py \
