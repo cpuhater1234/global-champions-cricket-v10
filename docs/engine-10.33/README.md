@@ -22,8 +22,10 @@ No save format or game rules changed; frozen 10.26–10.32 byte-identical.
   `color-mix` fallback (50% club / on-paper token, ≥3:1 on paper for all
   36 clubs) overridden by the OKLCH clamp. Sheet club vars read
   paper/paper-subtle/on-paper tokens at render time.
-- PR #20 carry-overs: crest diagonal overlay 0.08→0.04 alpha (Rajasthan
-  Royals black ink over the band clears 4.5:1); one neutral club base
+- PR #20 carry-overs: crest diagonal overlay 0.08→0.02 alpha (Rajasthan
+  Royals black ink over the band ~4.84:1, plain-pink fallback ~4.98:1;
+  Match Sheet stripe fallback is a precomputed dark mix, raw pink alone
+  is only ~3.67:1 on paper); one neutral club base
   token `--gcc-club-neutral`; `--gcc-club-accent-safe` clamp token for
   stage accents (`--club-accent` had no consumer); sheet type/tracking
   tokenised in `playingXi1033.css`.
