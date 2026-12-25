@@ -132,7 +132,8 @@
       // v10.38: compose the recorded winner with the recorded margin
       // fragment ("by 85 runs") instead of showing the fragment alone;
       // won is read from the recorded winner, never inferred from scores.
-      const winnerAbbr = res?.winner?.abbr ?? res?.winnerAbbr ?? null;
+      const abandoned = Boolean(completed && (res?.abandoned || res?.isNoResult || res?.noResult || res?.status === 'noResult' || fx.abandoned || fx.noResult));
+      const winnerAbbr = abandoned ? null : res?.winner?.abbr ?? res?.winnerAbbr ?? null;
       const margin = res?.marginText ?? res?.headline ?? fx.resultText ?? null;
       const winnerName = winnerAbbr
         ? (winnerAbbr === homeClub.abbr ? homeClub.name : winnerAbbr === awayClub.abbr ? awayClub.name : winnerAbbr)
@@ -143,14 +144,17 @@
         awayClub,
         ground: String(fx.ground ?? fx.venue ?? fx.home?.ground ?? ''),
         status,
-        resultText: completed
-          ? String(winnerName && margin && !String(margin).includes(winnerName)
-            ? `${winnerName} won ${margin}` : margin ?? 'Completed')
-          : null,
+        resultText: abandoned
+          ? String(res?.noResultReason ?? margin ?? 'Abandoned — no result')
+          : completed
+            ? String(winnerName && margin && !String(margin).includes(winnerName)
+              ? `${winnerName} won ${margin}` : margin ?? 'Completed')
+            : null,
         won: completed
           ? (res?.won != null ? Boolean(res.won) : winnerAbbr && userAbbr ? winnerAbbr === userAbbr : null)
           : null,
-        noResult: Boolean(completed && (res?.noResult || fx.noResult)),
+        noResult: abandoned,
+        abandoned,
         scoreAvailable,
         matchId: scoreAvailable ? matchId : null,
       };
@@ -162,10 +166,13 @@
     const currentRound = nextFx ? nextFx.round : totalRounds;
     const isSeasonComplete = totalRounds > 0 && completedCount >= totalRounds;
 
-    const tradesRemaining = state.tradesRemaining ?? state.offseason?.tradesRemaining ?? null;
+    // Engine trade window: 2 trades in rounds 1-2 after the foundation
+    // season (mirrors the trade desk default); recorded count wins.
+    const tradesRemaining = Number(state.tradesRemaining ?? state.offseason?.tradesRemaining
+      ?? (year > 2008 && currentRound < 3 ? 2 : 0));
     const isLiveState = !overrideState || (typeof window !== 'undefined' && overrideState === window.GCC?.state);
     const canEditXI = !isSeasonComplete || evaluateXIReadiness(state, roster, isLiveState).xiReady === false;
-    const canOpenTrades = !isSeasonComplete && tradesRemaining != null && Number(tradesRemaining) > 0;
+    const canOpenTrades = !isSeasonComplete && tradesRemaining > 0;
 
     const xiReadiness = evaluateXIReadiness(state, roster, isLiveState);
     const nextMatch = !isSeasonComplete && nextFx
@@ -349,6 +356,7 @@
       headline: f.resultText || 'Match completed',
       won: f.won,
       noResult: f.noResult,
+      abandoned: f.abandoned,
     }));
     const ladderMini = standings.slice(0, 4);
     if (userStanding && userStanding.position > 4) ladderMini.push(userStanding);
@@ -387,9 +395,7 @@
     if (injuredOut > 0) {
       briefLines.push({ label: 'Injuries', text: `${injuredOut} squad player${injuredOut === 1 ? '' : 's'} OUT` });
     }
-    if (tradesRemaining != null) {
-      briefLines.push({ label: 'Trades', text: `${Number(tradesRemaining)} remaining` });
-    }
+    briefLines.push({ label: 'Trades', text: `${tradesRemaining} remaining` });
     const hubBrief = { nextFixtures, lastResults, ladderMini, managerBrief: briefLines };
 
     return {
