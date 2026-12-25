@@ -72,9 +72,14 @@ BENCH_VALUES = [90, 80, 65, 64]
 
 READ = """() => {
   const sh = document.getElementById('gcc-playing-xi').shadowRoot;
+  const ctx = document.createElement('canvas').getContext('2d');
   const read = (e) => {
     const s = getComputedStyle(e), before = getComputedStyle(e, '::before');
     const r = e.getBoundingClientRect();
+    // The dot is inline ::before content, so computed width/height are
+    // 'auto' (parseFloat -> NaN). Measure the glyph at its computed font
+    // for width; font-size is its height.
+    ctx.font = `${before.fontStyle} ${before.fontWeight} ${before.fontSize} ${before.fontFamily}`;
     return {text: e.textContent.trim(), tier: e.dataset.ratingTier || null,
       color: s.color, display: s.display, width: r.width, height: r.height,
       borderWidth: s.borderTopWidth, borderStyle: s.borderTopStyle,
@@ -82,7 +87,8 @@ READ = """() => {
       dot: before.content, dotColor: before.color,
       dotDisplay: before.display, dotOpacity: before.opacity,
       dotVisibility: before.visibility,
-      dotWidth: parseFloat(before.width), dotHeight: parseFloat(before.height),
+      dotWidth: ctx.measureText('●').width,
+      dotHeight: parseFloat(before.fontSize)};
   };
   return {
     rows: [...sh.querySelectorAll('.gxi-row .gxi-ovr')].map(read),
@@ -147,23 +153,41 @@ with sync_playwright() as p:
     assert out['xi']['color'] == PAPER[tier_of(xi_value)], out['xi']
 
     # XI Rating in every tier: set the whole XI to one value per tier and
-    # re-render through the normal editXI flow.
-    for value in (95, 85, 70, 50):
+    # re-render through the normal editXI flow. editXI is only bound from
+    # season/finals, so return to the season view before each dispatch.
+    def return_to_season():
+        page.locator('button[data-focus-key="confirm-xi"]').click()
+        page.wait_for_function("() => GCC8.ui.view === 'season'")
+
+    # XI Rating is the engine profile's weighted overall, not a plain
+    # average of player overall, so drive every rating field on the XI
+    # players and expect the tier the profile lands in.
+    for value, expected in ((95, 'elite'), (85, 'good'), (55, 'fair'), (30, 'low')):
+        return_to_season()
         page.evaluate("""(v) => {
           const s = GCC.state;
           const by = new Map(s.pool.map((pl) => [pl.id, pl]));
-          s.xi.forEach((id) => { by.get(id).overall = v; });
+          s.xi.forEach((id) => {
+            const pl = by.get(id);
+            for (const k of Object.keys(pl)) {
+              if (typeof pl[k] === 'number'
+                  && /ovr|overall|bat|bowl|field|keep|rating|score|pace|spin/i.test(k)) {
+                pl[k] = v;
+              }
+            }
+          });
           GCC8.dispatch('editXI');
         }""", value)
         page.wait_for_function(
-            """([v, t]) => document.getElementById('gcc-playing-xi')?.shadowRoot
+            """(t) => document.getElementById('gcc-playing-xi')?.shadowRoot
               ?.querySelector('.gxi-xi-rating')?.dataset.ratingTier === t""",
-            arg=[value, tier_of(value)])
+            arg=expected)
         xi = page.evaluate(READ)['xi']
-        assert tier_of(int(xi['text'])) == tier_of(value), xi
-        assert xi['tier'] == tier_of(value), xi
-        assert xi['color'] == PAPER[tier_of(value)], xi
+        assert tier_of(int(xi['text'])) == expected, xi
+        assert xi['tier'] == expected, xi
+        assert xi['color'] == PAPER[expected], xi
     # Restore boundary values/form for the In-form checks below.
+    return_to_season()
     page.evaluate("""(xiValues) => {
       const s = GCC.state;
       const by = new Map(s.pool.map((pl) => [pl.id, pl]));
@@ -172,6 +196,7 @@ with sync_playwright() as p:
     }""", XI_VALUES)
     page.wait_for_function(
         "() => document.getElementById('gcc-playing-xi')?.shadowRoot?.querySelector('.gxi-ovr')")
+    out = page.evaluate(READ)
 
     # Desktop "In form" (Form column at 1280px): required, visible,
     # neutral text with a cyan dot, and no pill border.
