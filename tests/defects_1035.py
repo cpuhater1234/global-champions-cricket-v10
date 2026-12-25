@@ -158,16 +158,19 @@ def run_checks(html_path: Path):
           const hdr = document.createElement('div');
           hdr.className = '_header_188f9_47';
           hdr.style.width = '280px';
-          hdr.innerHTML = `<span class="_titleGroup_188f9_62"><span>Round 1</span></span><span>MA Chidambaram Stadium</span>`;
+          hdr.innerHTML = `<span class="_titleGroup_188f9_62"><span>Regular season complete — Grand Final qualification confirmed</span></span><span>MA Chidambaram Stadium, Chennai</span>`;
           document.body.appendChild(hdr);
+          const hr = hdr.getBoundingClientRect();
           const t = hdr.children[0].getBoundingClientRect();
           const m = hdr.children[1].getBoundingClientRect();
           const overlaps = !(m.left >= t.right - 0.5 || m.top >= t.bottom - 0.5 || m.right <= t.left + 0.5 || m.bottom <= t.top + 0.5);
+          const overflow = hdr.scrollWidth > hdr.clientWidth + 0.5 || t.right > hr.right + 0.5 || m.right > hr.right + 0.5;
           const wraps = getComputedStyle(hdr).flexWrap;
+          const titleWrap = getComputedStyle(hdr.children[0]).whiteSpace;
           hdr.remove();
-          return { wraps, overlaps };
+          return { wraps, overlaps, overflow, titleWrap };
         }""")
-        check('D3-dom', (not d3_css['overlaps']) and d3_css['wraps'] == 'wrap', f'320px header probe = {d3_css}')
+        check('D3-dom', (not d3_css['overlaps']) and (not d3_css['overflow']) and d3_css['wraps'] == 'wrap' and d3_css['titleWrap'] == 'normal', f'320px long-title header probe = {d3_css}')
 
         # D8: Geometric 6px dot inside Shadow DOM at both 1280px and 320px
         d8_results = {}
@@ -208,6 +211,54 @@ def run_checks(html_path: Path):
             for r in d8_results.values()
         )
         check('D8-dom', d8_ok, f'In form dot geometry = {d8_results}')
+
+        # D16: voluntary offseason release, end to end on synthetic fixture.
+        save = (ROOT / 'tests/fixtures/sav.json').read_text(encoding='utf-8')
+        ctx = browser.new_context(viewport={'width': 1280, 'height': 900})
+        rel = ctx.new_page()
+        errors = []
+        rel.on('pageerror', lambda e: errors.append(str(e)))
+        rel.goto(html_path.as_uri(), wait_until='domcontentloaded')
+        rel.wait_for_timeout(600)
+        rel.evaluate("x=>{localStorage.clear();for(const[k,v]of Object.entries(JSON.parse(x)))if(k!='gcc-active-tab')localStorage.setItem(k,v)}", save)
+        rel.reload(wait_until='domcontentloaded')
+        rel.wait_for_timeout(800)
+        rel.locator('button:visible', has_text='Continue career').first.click()
+        rel.wait_for_timeout(600)
+        for label in ('Enter Finals', 'Play Semi-Finals', 'Start Match', 'Skip to Result',
+                      'Advance to Grand Final', 'Watch Grand Final', 'Start Match',
+                      'Skip to Result', 'Season Review', 'Start Offseason', 'Manage squad'):
+            loc = rel.locator('button:visible', has_text=label)
+            if loc.count():
+                loc.first.click()
+                rel.wait_for_timeout(900)
+        release_btns = rel.locator('button:visible', has_text='Release')
+        before = release_btns.count()
+        check('D16-manage', before == 15, f'Manage squad Release buttons = {before}')
+        if before:
+            release_btns.first.click()
+            rel.wait_for_timeout(700)
+            confirm = rel.locator('button:visible', has_text='Release player')
+            if not confirm.count():
+                confirm = rel.locator('button:visible', has_text='Confirm release')
+            check('D16-confirm', confirm.count() > 0, f'release confirm buttons = {confirm.count()}')
+            if confirm.count():
+                confirm.first.click()
+                rel.wait_for_timeout(900)
+        after = rel.locator('button:visible', has_text='Release').count()
+        check('D16-release', after == 14, f'Release buttons after release = {after}')
+        rel.reload(wait_until='domcontentloaded')
+        rel.wait_for_timeout(800)
+        cont = rel.locator('button:visible', has_text='Continue career')
+        if cont.count():
+            cont.first.click()
+            rel.wait_for_timeout(900)
+        persisted = rel.locator('button:visible', has_text='Release').count()
+        body = rel.evaluate("() => document.body.innerText")
+        check('D16-persist', persisted == 14 or '14 returning' in body or '1 squad spots open' in body,
+              f'after reload Release buttons = {persisted}, returning text present = {"14 returning" in body}')
+        check('D16-errors', not errors, f'page errors = {errors}')
+        ctx.close()
 
         browser.close()
 
