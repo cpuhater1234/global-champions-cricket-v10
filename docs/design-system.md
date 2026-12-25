@@ -101,15 +101,50 @@ for club-coloured elements; hover states meet the same contrast as rest.
 ## Migration order (game-wide)
 
 1. Shell, header and club identity (v10.31).
-2. Interaction polish: button states, icons, Team analysis.
-3. Engine ownership of rules now decided in adapters.
-4. Screens: season hub and matchday, scorecard and finals, dossier and
+2. Interaction polish: button states, icons, Team Analysis rating palette (v10.32).
+3. Engine ownership of rules now decided in adapters (v10.33).
+4. Playing XI polish (v10.34), including Playing XI rating colours (XI Rating and row OVR).
+5. Screens: season hub and matchday, scorecard and finals, dossier and
    management, draft/signing/trade, title/club choice/legacy.
-5. Compact mobile selection (320-390px).
+6. Compact mobile selection (320-390px).
 
 Each migration: consume tokens, delete screen-local overrides, add the
 acceptance checks below for that screen, keep earlier playable releases
 byte-identical, version the new playable file.
+
+### Rating UI tiers (v10.32, Team Analysis)
+
+| Tier | Cutoff | Token | Value |
+|------|--------|-------|-------|
+| elite | ≥90 | `--gcc-rating-elite` | `#3ec6e0` |
+| good | ≥80 | `--gcc-rating-good` | `#8fbd73` |
+| fair | ≥65 | `--gcc-rating-fair` | `#c9b896` |
+| low | <65 | `--gcc-rating-low` | `#9aadc2` |
+
+Gold (`#e7a842`) remains CTA + focus-ring-light only. Clay is never a rating colour.
+Playing XI sheet has no tier-coloured elements in v10.32.
+
+### Scale ticks
+
+Team Analysis and draft analysis bars carry ticks at 65, 80 and 90, drawn above the fill.
+Bars are `value / 99` wide (engine meter default `max=99`), so ticks sit at 65/99, 80/99 and 90/99.
+
+### Cyan
+
+Elite uses the same cyan as `--gcc-cyan-500`, which is also the accent (selected nav underline).
+Positive form ("In form") on Playing XI uses `--gcc-cyan-300`. No tier colour sits beside it in
+v10.32. Revisit this before adding rating colours to Playing XI (v10.34).
+
+### WCAG contrast (rating tokens)
+
+| Token | Hex | On indigo `#0c151c` | On cream `#f3efe5` |
+|-------|-----|---------------------|-------------------|
+| elite (before gold `#e7a842`) | `#3ec6e0` (was `#e7a842`) | 9.09:1 (was 8.84:1) | 1.77:1 (was 1.81:1) |
+| good (before green `#8fbd73`) | `#8fbd73` | 8.51:1 | 1.89:1 |
+| fair (before paper `#f3efe5`) | `#c9b896` (was `#f3efe5`) | 9.46:1 (was 16.05:1) | 1.70:1 (was 1.00:1) |
+| low (before muted `#acb6b6`) | `#9aadc2` (was `#acb6b6`) | 8.01:1 (was 8.88:1) | 2.00:1 (was 1.81:1) |
+
+Text uses these colours only on indigo/dark surfaces (≥4.5:1). They are not used as text on cream.
 
 Deferred from v10.31 to engine ownership (v10.33), and not yet passed:
 
@@ -117,6 +152,14 @@ Deferred from v10.31 to engine ownership (v10.33), and not yet passed:
 - token-based colour maths
 - abbreviation mutation handling
 - the Match Sheet reading `vm.club?.color`
+
+PR #20 carry-overs:
+
+1. `color-mix` fallback on the Match Sheet inline club stripe (`playingXiSheet1031.js`; header stripe in `shell1031.css` already has it — confirmed at line 16).
+2. Rajasthan Royals diagonal-band ink refinement (4.350:1 over `rgba(12,21,28,0.08)`).
+3. Neutral stripe/crest fallback consistency (header clamp `#667d96` vs crest `#3a4f66` — intentional clamp; record as deferred, not a defect).
+4. `--club-accent` lightness clamp (stage accent not covered by the header clamp; noted in `docs/shell-10.31/README.md`).
+5. `playingXi1029.css` drift cleanup (hardcoded fonts/tracking; `#e8e2d4` vs `--gcc-paper-200` `#e8e2d5`).
 
 ## Known constraints
 

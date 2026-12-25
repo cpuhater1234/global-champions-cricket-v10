@@ -1,0 +1,73 @@
+/* 10.32: rating palette, button hierarchy, Team Analysis Overall.
+   Tokens on :root reach light DOM via page <style>. Custom properties inherit
+   into Playing XI shadow hosts; document selectors do not pierce shadow. */
+:root {
+  --gcc-rating-elite: #3ec6e0;
+  --gcc-rating-good: #8fbd73;
+  --gcc-rating-fair: #c9b896;
+  --gcc-rating-low: #9aadc2;
+  --gcc-rating-neutral: var(--gcc-text-muted);
+  --gcc-btn-rest-bg: var(--gcc-surface-raised);
+  --gcc-btn-rest-border: var(--gcc-border);
+  --gcc-btn-rest-text: var(--gcc-text-primary);
+  --gcc-btn-hover-bg: var(--gcc-surface-base);
+  --gcc-btn-hover-border: var(--gcc-text-muted);
+  --gcc-btn-hover-text: var(--gcc-text-primary);
+  --gcc-btn-active-bg: var(--gcc-surface-sunken);
+  --gcc-btn-active-border: var(--gcc-accent);
+  --gcc-btn-active-text: var(--gcc-accent-soft);
+}
+[class*="_fillGold_"] { background: var(--gcc-rating-elite); }
+[class*="_fillGreen_"] { background: var(--gcc-rating-good); }
+[class*="_fillPaper_"] { background: var(--gcc-rating-fair); }
+[class*="_fillMuted_"] { background: var(--gcc-rating-low); }
+[class*="_tierGold_"] { color: var(--gcc-rating-elite); }
+[class*="_tierGreen_"] { color: var(--gcc-rating-good); }
+[class*="_tierPaper_"] { color: var(--gcc-rating-fair); }
+[class*="_tierMuted_"] { color: var(--gcc-rating-low); }
+[class*="_ratingTierGold_"] { color: var(--gcc-rating-elite); }
+[class*="_ratingTierGreen_"] { color: var(--gcc-rating-good); }
+[class*="_ratingTierPaper_"] { color: var(--gcc-rating-fair); }
+[class*="_ratingTierMuted_"] { color: var(--gcc-rating-low); }
+[data-dialog="teamAnalysis"] strong[data-rating-tier],
+[data-dialog="draftAnalysis"] strong[data-rating-tier] {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -0.4px;
+  font-variant-numeric: tabular-nums;
+}
+strong[data-rating-tier="elite"] { color: var(--gcc-rating-elite); }
+strong[data-rating-tier="good"] { color: var(--gcc-rating-good); }
+strong[data-rating-tier="fair"] { color: var(--gcc-rating-fair); }
+strong[data-rating-tier="low"] { color: var(--gcc-rating-low); }
+header[class*="_hudBar_"] [class*="_navBtn_"]:hover {
+  background: var(--gcc-btn-hover-bg); color: var(--gcc-btn-hover-text); border-color: var(--gcc-btn-hover-border);
+}
+header[class*="_hudBar_"] [class*="_navBtn_"]:active {
+  background: var(--gcc-btn-active-bg); color: var(--gcc-btn-active-text); border-color: var(--gcc-btn-active-border);
+}
+button[class*="_btn_"]:hover:not(:disabled), button[class*="_button_"]:hover:not(:disabled) { filter: brightness(1.06); }
+button[class*="_btn_"]:active:not(:disabled), button[class*="_button_"]:active:not(:disabled) { filter: brightness(0.94); }
+/* Scale ticks. Bars are value / 99 wide (engine meter default), so ticks use
+   the same scale. A dark and a light pixel keep each tick visible on both the
+   empty track and a bright fill. Drawn above the fill. */
+.gcc-scale-head { position: relative; display: flex; align-items: center; min-height: 18px; }
+.gcc-scale-label {
+  position: absolute; top: 50%; transform: translate(-50%, -50%);
+  font-size: 11px; line-height: 1; color: var(--gcc-text-muted);
+  font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.gcc-scale-label[data-tick="65"] { left: calc(100% * 65 / 99); }
+.gcc-scale-label[data-tick="80"] { left: calc(100% * 80 / 99); }
+.gcc-scale-label[data-tick="90"] { left: calc(100% * 90 / 99); }
+[data-dialog="teamAnalysis"] [class*="_track_"],
+[data-dialog="draftAnalysis"] [class*="_track_"] { position: relative; }
+[data-dialog="teamAnalysis"] [class*="_track_"]::after,
+[data-dialog="draftAnalysis"] [class*="_track_"]::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  --tick-65: calc(100% * 65 / 99); --tick-80: calc(100% * 80 / 99); --tick-90: calc(100% * 90 / 99);
+  background: linear-gradient(90deg,
+    transparent calc(var(--tick-65) - 1px), var(--gcc-surface-sunken) 0 var(--tick-65), var(--gcc-text-primary) 0 calc(var(--tick-65) + 1px),
+    transparent 0 calc(var(--tick-80) - 1px), var(--gcc-surface-sunken) 0 var(--tick-80), var(--gcc-text-primary) 0 calc(var(--tick-80) + 1px),
+    transparent 0 calc(var(--tick-90) - 1px), var(--gcc-surface-sunken) 0 var(--tick-90), var(--gcc-text-primary) 0 calc(var(--tick-90) + 1px),
+    transparent 0);
+}
