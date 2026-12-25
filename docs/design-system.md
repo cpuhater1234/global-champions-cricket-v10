@@ -133,8 +133,10 @@ Bars are `value / 99` wide (engine meter default `max=99`), so ticks sit at 65/9
 
 Elite uses the same cyan as `--gcc-cyan-500`, which is also the accent (selected nav underline).
 Positive form ("In form") formerly used `--gcc-cyan-300`, colliding with elite cyan.
-From v10.34 it uses neutral text with a cyan border/dot pill, so a bare elite OVR
-number and an In-form pill cannot be confused.
+From v10.34 the desktop Form column shows it as neutral text with a cyan dot and
+no pill; the narrow layout keeps the bordered pill with its dot. "XI Ready" is a
+cyan-bordered pill with neutral text and no dot. A bare elite OVR number therefore
+cannot be confused with either.
 
 ### WCAG contrast (rating tokens)
 
