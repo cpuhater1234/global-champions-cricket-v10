@@ -205,3 +205,8 @@ the fold, Show/Hide Worm toggle with `aria-expanded`. Season Hub rail:
 Manager Brief / Next Fixtures / Recent Results / Ladder Mini from recorded
 state only (`hubBrief`), no duplicated headings or latest-result repeats.
 Mobile live compact at 320/390 with no overlap; hub metric strip one row.
+
+## v10.39 secondary screens
+One Selector's Sheet table language (rank, tabular-nums, sticky header,
+top-four cut), canonical rating tiers elite/good/fair/low — gold stays
+CTA/silverware only. Empty states are designed, never bare grids.
