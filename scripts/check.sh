@@ -33,6 +33,8 @@ python scripts/build1031.py
 python scripts/build1032.py
 python scripts/build1033.py
 python scripts/build1034.py
+python scripts/build1035.py
+python scripts/build1036.py
 sha256sum -c SHA256SUMS
 node_modules/.bin/tsc --strict --noEmit tests/verify.ts
 for c in \
@@ -91,3 +93,5 @@ done
 
 python tests/toast_visible.py
 python tests/rain_shortened.py
+python tests/defects_1035.py releases/playable/GCC-Unified-10.35.html
+python tests/defects_1035.py releases/playable/GCC-Unified-10.36.html
