@@ -108,7 +108,7 @@
     if (R && typeof R.isKeeper === 'function') {
       try { return !!R.isKeeper(p); } catch { /* fall through */ }
     }
-    return false; // no engine keeper read: do not invent a keeping cutoff
+    return null; // engine keeper read unavailable: unknown, not a negative
   }
 
   function ratings(X, value) {
@@ -214,7 +214,8 @@
     let ground = f.ground ?? f.venue;
     let pitchTrait = f.pitchTrait ?? f.pitch;
     if (home && away) {
-      const ownIsHome = ownAbbr ? home.abbr === ownAbbr : true;
+      const homeAbbr = window.GCCClubResolver?.resolveClub(state, home)?.abbr ?? home.abbr;
+      const ownIsHome = ownAbbr ? homeAbbr === ownAbbr : true;
       homeAway = ownIsHome ? 'HOME' : 'AWAY';
       const opponent = ownIsHome ? away : home;
       opponentName = opponentName ?? window.GCCClubResolver?.resolveClub(state, opponent)?.name ?? opponent?.name;
@@ -317,13 +318,17 @@
     const keeperOf = (p) => isKeeper(state, p, R);
     // Engine picks the eligible keeper with the highest keeping rating;
     // stable sort keeps batting order as the tiebreak.
-    const xiKeeper = xiRaw.filter(keeperOf).sort((a, b) => num(b.keeping) - num(a.keeping))[0] || null;
-    const recognisedKeeper = Boolean(xiKeeper);
+    const keeperReads = xiRaw.map(keeperOf);
+    const xiKeeper = xiRaw.filter((p, i) => keeperReads[i] === true).sort((a, b) => num(b.keeping) - num(a.keeping))[0] || null;
+    // null = keeper read unavailable (unknown); only a definite engine
+    // negative (all reads false, or an emergency keeper) is "no keeper".
+    const keeperUnknown = !xiKeeper && keeperReads.some((v) => v == null);
     const profile = (() => { try { return X?.profile?.() || null; } catch { return null; } })();
     const rules = xiRules(R);
     const bowlingOptions = profile?.bowlingOptions != null ? num(profile.bowlingOptions) : null;
     const oversCapacity = profile?.oversCapacity != null ? num(profile.oversCapacity) : null;
     const emergency = (() => { try { return X?.read?.emergencyKeeper?.() || null; } catch { return null; } })();
+    const recognisedKeeper = xiKeeper ? true : (keeperUnknown && !emergency ? null : false);
     const problem = (() => { try { return String(X?.read?.xiProblem?.() || ''); } catch { return ''; } })();
     const resolvedKeeperId = xiKeeper
       ? playerId(xiKeeper)
@@ -335,7 +340,7 @@
     }
 
     const advisoryWarnings = [];
-    if (selectedCount > 0 && !recognisedKeeper) {
+    if (selectedCount > 0 && recognisedKeeper === false) {
       advisoryWarnings.push(emergency
         ? `No specialist wicketkeeper. ${emergency.name} keeps (keeping ${emergency.keeping}).`
         : 'No recognised wicketkeeper in XI.');
@@ -450,14 +455,14 @@
 
     const balanceTone = problem
       ? 'blocker'
-      : (!recognisedKeeper || (bowlingOptions != null && rules?.minBowlingOptions != null && bowlingOptions < rules.minBowlingOptions))
+      : (recognisedKeeper === false || (bowlingOptions != null && rules?.minBowlingOptions != null && bowlingOptions < rules.minBowlingOptions))
         ? 'advisory'
         : 'ok';
     const balanceText = problem
       ? problem
       : [
           bowlingOptions != null && oversCapacity != null ? `${bowlingOptions} bowling options cover ${oversCapacity} overs.` : '',
-          recognisedKeeper ? `${xiKeeper.name} keeps.` : emergency ? '' : 'No wicketkeeper in the XI.',
+          recognisedKeeper ? `${xiKeeper.name} keeps.` : recognisedKeeper == null ? 'Keeper check unavailable.' : emergency ? '' : 'No wicketkeeper in the XI.',
           profile ? `Pace ${profile.paceAttack == null ? '–' : Math.round(profile.paceAttack)} · spin ${profile.spinAttack == null ? '–' : Math.round(profile.spinAttack)} · fielding ${profile.fielding == null ? '–' : Math.round(profile.fielding)}.` : '',
         ].filter(Boolean).join(' ');
     const advisoryTitle = emergency && !problem ? 'Keeper advisory' : 'Next match';
@@ -509,7 +514,7 @@
         bowlingOptions,
         advisoryWarnings,
         keeperName: xiKeeper?.name ?? emergency?.name ?? null,
-        keeperLabel: xiKeeper ? 'WK in XI' : emergency ? `Emergency keeper · keeping ${emergency.keeping}` : 'No keeper',
+        keeperLabel: xiKeeper ? 'WK in XI' : emergency ? `Emergency keeper · keeping ${emergency.keeping}` : recognisedKeeper == null ? 'Keeper check unavailable' : 'No keeper',
         ground,
         conditions: conditionsText(conditions),
         balanceTitle: `${ground.name} Balance Check`,

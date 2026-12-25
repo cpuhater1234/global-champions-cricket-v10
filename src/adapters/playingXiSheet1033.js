@@ -231,11 +231,19 @@
       ? 'XI is legal. Lodge when you are ready.'
       : (vm.eligibility.blockingReasons[0] || 'Complete the XI to continue.');
     const clubColor = presentationColor(vm);
-    // color-mix fallback first (no relative OKLCH), OKLCH clamp overrides.
-    // Neutral fallback is the same token mix as the header stripe/crest.
-    const clubStripe = clubColor
-      ? ` style="border-top:4px solid ${esc(clubColor)};border-top-color:color-mix(in srgb, ${esc(clubColor)} 50%, var(--gcc-on-paper));border-top-color:oklch(from ${esc(clubColor)} min(l, 0.60) c h)"`
-      : ' style="border-top:4px solid var(--gcc-line-600);border-top-color:color-mix(in srgb, var(--gcc-line-600) 50%, var(--gcc-paper))"';
+    // Fallback ladder: precomputed 50% club/on-paper mix (no color-mix),
+    // then color-mix, then the OKLCH clamp. Raw club colour alone can sit
+    // under 4.5:1 on paper (Rajasthan Royals pink ~3.67:1); the mix cannot.
+    const mixDark = (hex) => {
+      const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+      if (!m) return null;
+      const n = parseInt(m[1], 16), dark = [12, 21, 28];
+      return '#' + [16, 8, 0].map((sh, i) => Math.round((((n >> sh) & 255) + dark[i]) / 2).toString(16).padStart(2, '0')).join('');
+    };
+    const stripeFallback = mixDark(clubColor);
+    const clubStripe = clubColor && stripeFallback
+      ? ` style="border-top:4px solid ${stripeFallback};border-top-color:color-mix(in srgb, ${esc(clubColor)} 50%, var(--gcc-on-paper));border-top-color:oklch(from ${esc(clubColor)} min(l, 0.60) c h)"`
+      : ' style="border-top:4px solid var(--gcc-line-600);border-top-color:color-mix(in srgb, var(--gcc-line-600) 50%, var(--gcc-on-paper))"';
     return `<article class="gxi-paper p-gutter-lg flex flex-col gap-gutter-md"${clubStripe}>
       <header class="gxi-paper-head">
         <p class="gxi-paper-eyebrow">MATCH SHEET</p>
