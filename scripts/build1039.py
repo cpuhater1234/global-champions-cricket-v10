@@ -38,10 +38,15 @@ rep(
     'shared table rank/empty/rowClass',
 )
 
-# Stats/leaders: ranked, club chip when recorded, suppress all-zero rows.
+# Stats/leaders: rank only the sorted league tables (club table is squad
+# order, so a # column would invent a ranking). Suppress scoreless rows:
+# leaders by their primary metric (values[1] = runs/wickets; values[0] is
+# matches, which kept scoreless players ranked), club rows by any recorded
+# performance beyond matches.
 rep(
     'children:a.jsx(bt,{columns:O,rows:A.rows||[],getRowKey:(E,V)=>E.id||V})',
-    'children:a.jsx(bt,{ranked:!0,columns:O,rows:(A.rows||[]).filter(E=>(E.values||[]).some(V=>V!=null&&V!=="–"&&V!=="-"&&Number(V)!==0)),'
+    'children:a.jsx(bt,{ranked:r==="leaguePlayers",columns:O,rows:(A.rows||[]).filter(E=>{const V=E.values||[];'
+    'return r==="leaguePlayers"?Number(V[1])!==0:V.slice(1).some(W=>W!=null&&W!=="–"&&W!=="-"&&Number(W)!==0)}),'
     'emptyMessage:"No recorded performances yet.",getRowKey:(E,V)=>E.id||V})',
     'stats ranked zero-suppressed',
 )
@@ -51,24 +56,27 @@ rep(
     'stats club chip',
 )
 
-# Season averages: ranked, numeric right-align (align was ignored by bt).
+# Season averages: club squad order (not ranked), numeric right-align
+# (align was ignored by bt), zero rows suppressed beyond the matches column.
 rep(
     'children:a.jsx(bt,{columns:(c.columns||[]).map((h,p)=>({key:`c${p}`,label:Array.isArray(h)?h[0]:h,align:p===0?"left":"right"})),rows:(c.rows||[]).map(h=>({id:h.id,c0:h.name,...Object.fromEntries((h.values||[]).map((p,g)=>[`c${g+1}`,p]))}))})',
-    'children:a.jsx(bt,{ranked:!0,emptyMessage:"No season averages recorded yet.",columns:(c.columns||[]).map((h,p)=>({key:`c${p}`,label:Array.isArray(h)?h[0]:h,numeric:p>0})),rows:(c.rows||[]).filter(h=>(h.values||[]).some(p=>p!=null&&p!=="–"&&Number(p)!==0)).map(h=>({id:h.id,c0:h.name,...Object.fromEntries((h.values||[]).map((p,g)=>[`c${g+1}`,p]))}))})',
-    'averages ranked numeric',
+    'children:a.jsx(bt,{emptyMessage:"No season averages recorded yet.",columns:(c.columns||[]).map((h,p)=>({key:`c${p}`,label:Array.isArray(h)?h[0]:h,numeric:p>0})),'
+    'rows:(c.rows||[]).filter(h=>{const p=h.values||[],g=(c.columns||[])[1];return((Array.isArray(g)?g[0]:g)==="M"?p.slice(1):p)'
+    '.some(V=>V!=null&&V!=="–"&&V!=="-"&&Number(V)!==0)}).map(h=>({id:h.id,c0:h.name,...Object.fromEntries((h.values||[]).map((p,g)=>[`c${g+1}`,p]))}))})',
+    'averages numeric zero-suppressed',
 )
 
-# Archive season stats table: ranked + empty message honoured.
+# Archive season stats table: empty message honoured (squad order, unranked).
 rep(
     'rows:i.stats||[],emptyMessage:"No recorded performances."',
-    'rows:i.stats||[],ranked:!0,emptyMessage:"No recorded performances for this season yet."',
-    'archive ranked empty',
+    'rows:i.stats||[],emptyMessage:"No recorded performances for this season yet."',
+    'archive empty',
 )
 
-# Ladder: top-four cut rule + own-club row class.
+# Ladder: top-four cut rule on the fourth-place row itself.
 rep(
     'rows:i,getRowKey:A=>A.code||A.club})}),r==="fixtures"',
-    'rows:i,rowClassName:A=>A.position<=4?"gcc1039-top4":void 0,getRowKey:A=>A.code||A.club})}),r==="fixtures"',
+    'rows:i,rowClassName:A=>A.position===4?"gcc1039-top4 gcc1039-cut":A.position<4?"gcc1039-top4":void 0,getRowKey:A=>A.code||A.club})}),r==="fixtures"',
     'ladder top-four cut',
 )
 
