@@ -1,6 +1,6 @@
 # v10.39 Secondary Screens (Roadmap Phase 3B)
 
-Stats/leaders/averages ranked with zero rows suppressed and club chips
+League leaders ranked (scoreless/wicketless rows suppressed); club stats/averages unranked squad order with zero rows suppressed and club chips
 when recorded; draft board plain round numbers + sticky round column;
 draft pool/dossier canonical tier palette (gold reserved for CTA/
 silverware); fixtures pills + ladder top-four cut; archive designed
