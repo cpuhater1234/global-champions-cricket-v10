@@ -76,10 +76,10 @@ export type PitchRailSummary = Frozen<{
   xiRating: number;
   battingScore: number;
   bowlingScore: number;
-  oversCapacity: number;
+  oversCapacity: number | null;
   groundReport: string | null;
   recognisedKeeper: boolean;
-  bowlingOptions: number;
+  bowlingOptions: number | null;
   advisoryWarnings: string[];
   keeperName?: string | null;
   keeperLabel?: string;
@@ -122,6 +122,7 @@ export type PlayingXIClub = Frozen<{
   color: string | null;
   accent: string | null;
   ink: string | null;
+  presentation?: Frozen<{ color: string | null; accent: string | null; ink: string | null }>;
 }>;
 
 export type PlayingXIAction = Frozen<
