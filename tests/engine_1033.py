@@ -13,7 +13,7 @@ assert 'vm.club?.color' not in HTML
 assert 'KEEPER_MIN_RATING' not in HTML and 'MIN_BOWLING_OPTIONS' not in HTML
 assert 'border-top-color:color-mix(in srgb,' in HTML
 assert HTML.index('border-top-color:color-mix(in srgb,') < HTML.index('border-top-color:oklch(from')
-assert 'rgba(12, 21, 28, 0.04)' in HTML and 'rgba(12, 21, 28, 0.08)' not in HTML
+assert 'rgba(12, 21, 28, 0.02)' in HTML and 'rgba(12, 21, 28, 0.08)' not in HTML
 assert '--gcc-club-accent-safe' in HTML and '--gcc-club-neutral' in HTML
 assert '232, 226, 212' not in HTML
 
@@ -31,9 +31,11 @@ def contrast(a, b):
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
 
-# Rajasthan diagonal: black ink over #ea1a85 + 4% dark overlay must clear 4.5.
-rr = [round(0.96 * v + 0.04 * d) for v, d in zip((0xEA, 0x1A, 0x85), (12, 21, 28))]
+# Rajasthan diagonal: black ink over #ea1a85 + 2% dark overlay, and the
+# plain-pink fallback with no overlay, must both clear 4.5.
+rr = [round(0.98 * v + 0.02 * d) for v, d in zip((0xEA, 0x1A, 0x85), (12, 21, 28))]
 assert contrast((0, 0, 0), rr) >= 4.5, (rr, contrast((0, 0, 0), rr))
+assert contrast((0, 0, 0), (0xEA, 0x1A, 0x85)) >= 4.5
 
 
 class H(http.server.SimpleHTTPRequestHandler):
@@ -79,6 +81,11 @@ with sync_playwright() as p:
         xiClub: xi.club, xiReady: xi.eligibility.canConfirm, problem: GCC8.read.xiProblem(),
         bowlingOptions: xi.pitchRail.bowlingOptions, profileBowling: GCC8.profile().bowlingOptions,
         liveBatting: live.battingClub || live.battingTeam || null,
+        homeMutated: GCCPlayingXI.model({...s, nextFixture:{round:1, home:{abbr:'XXX', name:s.userClub.name, ground:'SCG'}, away:hub.fixtures[0].awayClub}}).nextFixture,
+        keeperUnknown: (()=>{ const keep=GCC_RATINGS.isKeeper; GCC_RATINGS.isKeeper=undefined;
+          try { const m=GCCPlayingXI.model(s); return {recognised:m.pitchRail.recognisedKeeper, label:m.pitchRail.keeperLabel,
+            warnings:m.pitchRail.advisoryWarnings, tone:m.pitchRail.balanceTone, rowKeeper:m.xi[0].keeper}; }
+          finally { GCC_RATINGS.isKeeper=keep; } })(),
         clubs: GCC_DATA.clubs.map(c=>({abbr:c.abbr,c:c.c,a:c.a})),
       };
     }""")
@@ -89,8 +96,12 @@ with sync_playwright() as p:
     assert out['hubUser']['abbr'] == out['xiClub']['abbr'] and out['hubUser']['isUser'], out
     assert out['xiClub']['presentation']['color'] == out['xiClub']['color'], out
     assert out['bowlingOptions'] == out['profileBowling'], out
-    if out['liveBatting']:
-        assert out['liveBatting']['abbr'] == out['xiClub']['abbr'], out
+    assert out['liveBatting'] and out['liveBatting']['abbr'] == out['xiClub']['abbr'], out
+    assert out['homeMutated']['homeAway'] == 'HOME', out['homeMutated']
+    ku = out['keeperUnknown']
+    assert ku['recognised'] is None and ku['rowKeeper'] is None, ku
+    assert ku['label'] == 'Keeper check unavailable', ku
+    assert not any('wicketkeeper' in w.lower() or 'keeper' in w.lower() for w in ku['warnings']), ku
 
     # Match Sheet stripe: fallback + OKLCH, rendered >=3:1 on paper.
     page.evaluate("()=>GCC8.dispatch('editXI')")
@@ -112,6 +123,8 @@ with sync_playwright() as p:
     assert contrast(stripe['rgb'], (0xF3, 0xEF, 0xE5)) >= 3, stripe
     worst = min(contrast(f['rgb'], (0xF3, 0xEF, 0xE5)) for f in stripe['fallbacks'])
     assert worst >= 3, ('sheet fallback worst', worst)
+    rr_fb = next(f for f in stripe['fallbacks'] if f['abbr'] == 'RR')
+    assert contrast(rr_fb['rgb'], (0xF3, 0xEF, 0xE5)) >= 4.5, ('Rajasthan fallback', rr_fb)
     worst_accent = min(contrast(f['rgb'], (0x16, 0x23, 0x38)) for f in stripe['accents'])
     assert worst_accent >= 3, ('accent fallback worst', worst_accent)
     assert not errors, errors
