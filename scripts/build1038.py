@@ -99,7 +99,7 @@ hub_rail = (
     'recent.length>0&&a.jsx(at,{title:"Recent Results",icon:"ball",flush:!0,children:'
     'a.jsx("ul",{className:l.list,children:recent.map(A=>a.jsxs("li",{className:l.listItem,children:'
     '[a.jsxs("span",{children:[a.jsxs("strong",{children:["Rd ",A.round]})," ",A.headline]}),'
-    'A.won!=null&&a.jsx("span",{className:l.wireBadge,children:A.noResult?"NR":A.won?"Won":"Lost"})]},A.round))})}),'
+    '(A.won!=null||A.noResult)&&a.jsx("span",{className:l.wireBadge,children:A.noResult?"NR":A.won?"Won":"Lost"})]},A.round))})}),'
     'hb.ladderMini.length>0&&a.jsx(at,{title:"Ladder Mini",icon:"trophy",meta:`Rd ${s?.round||"14"} of 14`,flush:!0,defaultCollapsedOnPhone:!1,children:'
     'a.jsx("ul",{className:l.list,children:hb.ladderMini.map(A=>a.jsxs("li",{className:l.listItem,children:'
     '[a.jsxs("span",{style:A.club.isUser?{color:"var(--gcc-semantic-interactive,#3ec6e0)",fontWeight:700}:void 0,children:'
