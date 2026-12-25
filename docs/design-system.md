@@ -210,3 +210,12 @@ Mobile live compact at 320/390 with no overlap; hub metric strip one row.
 One Selector's Sheet table language (rank, tabular-nums, sticky header,
 top-four cut), canonical rating tiers elite/good/fair/low — gold stays
 CTA/silverware only. Empty states are designed, never bare grids.
+
+## v10.40 QA + accessibility
+Bowling cover (20 legal overs, ≥5 options) and recognised keeper
+(keeping ≥65, emergency route preserved) enforced in engine
+`xiProblem`. One tier scale 90/80/65 and one form vocabulary
+(In form / Finding rhythm / Steady / Quiet spell / Searching for form).
+Skip link, heading guarantee, two-colour focus ring, 44px table
+targets, global error banner, save-size warning, forced-colours.
+Firefox/WebKit smoke attempted in tests; binaries not in current env.
