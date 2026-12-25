@@ -122,7 +122,7 @@ byte-identical, version the new playable file.
 | low | <65 | `--gcc-rating-low` | `#9aadc2` |
 
 Gold (`#e7a842`) remains CTA + focus-ring-light only. Clay is never a rating colour.
-Playing XI sheet has no tier-coloured elements in v10.32.
+Playing XI sheet had no tier-coloured elements in v10.32; v10.34 adds row OVR (dark tokens), bench OVR and XI Rating (on-paper variants `--gcc-rating-*-on-paper`, all ≥4.5:1 on cream).
 
 ### Scale ticks
 
@@ -132,8 +132,9 @@ Bars are `value / 99` wide (engine meter default `max=99`), so ticks sit at 65/9
 ### Cyan
 
 Elite uses the same cyan as `--gcc-cyan-500`, which is also the accent (selected nav underline).
-Positive form ("In form") on Playing XI uses `--gcc-cyan-300`. No tier colour sits beside it in
-v10.32. Revisit this before adding rating colours to Playing XI (v10.34).
+Positive form ("In form") formerly used `--gcc-cyan-300`, colliding with elite cyan.
+From v10.34 it uses neutral text with a cyan border/dot pill, so a bare elite OVR
+number and an In-form pill cannot be confused.
 
 ### WCAG contrast (rating tokens)
 
