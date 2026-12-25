@@ -1,0 +1,25 @@
+# v10.40 QA + Accessibility (Roadmap Phase 4/5)
+
+Game logic: engine `xiProblem` enforces bowling cover — at least
+`xiRules.minBowlingOptions` (5) options covering 20 legal overs, so an
+XI that cannot bowl its overs can no longer be lodged. Keeper decision:
+recognised means keeping ≥ `xiRules.keeperMinKeeping` (65) whatever the
+role label; a WK-BAT with keeping 0 does not count. If nobody in the
+squad reaches 65 the emergency-keeper route still applies, so a
+deliberately drafted list stays playable.
+
+One tier scale: canonical 90/80/65 everywhere (UI elite/good/fair/low;
+engine grade elite/strong/sound/weak maps 1:1), replacing 90/82/73/64.
+One form vocabulary: ≥2 In form, ≥1 Finding rhythm, ≤−1 Quiet spell,
+≤−2 Searching for form, else Steady.
+
+Accessibility/QA shell (`qa1040.js` + `shell1040.css`): skip link to
+main content, heading guarantee, two-colour `:focus-visible` ring,
+44px table/selector targets, forced-colours and reduced-motion rules,
+theme-color, global error banner (reload, save untouched claim), and a
+save-size warning past ~3M chars or 80% storage quota.
+
+Cross-browser: `tests/qa_1040.py` launches Firefox/WebKit smoke where
+binaries exist and skips honestly where they do not (not installed in
+the current environment — Chromium only verified; CI matrix still
+outstanding). Screenshots: hub 1280/320, error banner 1280 (real JPGs).
