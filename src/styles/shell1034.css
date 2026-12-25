@@ -1,0 +1,8 @@
+/* 10.34: on-paper rating tier variants. Dark-surface tier tokens fail on
+   cream (elite 1.77:1); these darkened hues clear 4.5:1 on #f3efe5. */
+:root {
+  --gcc-rating-elite-on-paper: #0e6b7d;
+  --gcc-rating-good-on-paper: #3f6b2f;
+  --gcc-rating-fair-on-paper: #7a5c2e;
+  --gcc-rating-low-on-paper: #4a5d73;
+}

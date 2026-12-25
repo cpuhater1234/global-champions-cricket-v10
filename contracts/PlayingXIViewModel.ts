@@ -9,7 +9,7 @@ export type Frozen<T> = T extends FrozenPrimitive
 
 export type PlayingXIContext = 'pre-season' | 'mid-season' | 'injury-replacement';
 
-export type PlayingXIReturnRoute = '@06' | '@09';
+export type PlayingXIReturnRoute = '@06' | '@09' | '@season' | '@finals';
 
 export type PlayerRole = 'BAT' | 'WK' | 'AR' | 'BOWL';
 
@@ -53,10 +53,11 @@ export type PlayingXIPlayerRow = Frozen<{
   formTone?: 'positive' | 'neutral' | 'negative';
   status?: PlayingXIStatusTag[];
   slot?: number | null;
-  keeper?: boolean;
+  keeper?: boolean | null; // null: engine keeper read unavailable
   outOfRole?: boolean;
   rating?: PlayingXIRating | null;
   coverAvailable?: boolean;
+  isResolvedKeeper?: boolean;
   meta?: string;
 }>;
 
@@ -75,10 +76,10 @@ export type PitchRailSummary = Frozen<{
   xiRating: number;
   battingScore: number;
   bowlingScore: number;
-  oversCapacity: number;
+  oversCapacity: number | null;
   groundReport: string | null;
-  recognisedKeeper: boolean;
-  bowlingOptions: number;
+  recognisedKeeper: boolean | null; // null: unknown, not a negative
+  bowlingOptions: number | null;
   advisoryWarnings: string[];
   keeperName?: string | null;
   keeperLabel?: string;
@@ -108,6 +109,7 @@ export type PlayingXIDesk = Frozen<{
   returnLabel: string;
   problem: string;
   openQuestion: string;
+  advisoryTitle?: string;
   swapping: boolean;
   incomingName: string;
 }>;
@@ -120,6 +122,7 @@ export type PlayingXIClub = Frozen<{
   color: string | null;
   accent: string | null;
   ink: string | null;
+  presentation?: Frozen<{ color: string | null; accent: string | null; ink: string | null }>;
 }>;
 
 export type PlayingXIAction = Frozen<
@@ -143,6 +146,8 @@ export type PlayingXIViewModel = Frozen<{
   context: PlayingXIContext;
   returnRoute: PlayingXIReturnRoute;
   returnLabel?: string;
+  seasonLabel?: string;
+  progress?: 'preseason' | 'league' | 'finals-pending' | 'finals' | 'complete' | 'offseason';
   nextFixture: NextFixtureContext | null;
   club?: PlayingXIClub;
   desk?: PlayingXIDesk;

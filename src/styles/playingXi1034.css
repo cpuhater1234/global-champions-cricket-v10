@@ -1,0 +1,16 @@
+/* v10.34 Playing XI rating colours. Row OVR sits on dark table: dark-surface
+   tier tokens. XI Rating + bench OVR sit on paper: on-paper variants.
+   "In form" no longer uses cyan text (elite collision): neutral text,
+   cyan border + dot, pill shape distinguishes it from a bare OVR number. */
+.gxi-ovr{font-weight:800;font-variant-numeric:tabular-nums}
+.gxi-ovr[data-rating-tier="elite"]{color:var(--gcc-rating-elite)}
+.gxi-ovr[data-rating-tier="good"]{color:var(--gcc-rating-good)}
+.gxi-ovr[data-rating-tier="fair"]{color:var(--gcc-rating-fair)}
+.gxi-ovr[data-rating-tier="low"]{color:var(--gcc-rating-low)}
+.gxi-ovr-paper[data-rating-tier="elite"],.gxi-xi-rating[data-rating-tier="elite"]{color:var(--gcc-rating-elite-on-paper)}
+.gxi-ovr-paper[data-rating-tier="good"],.gxi-xi-rating[data-rating-tier="good"]{color:var(--gcc-rating-good-on-paper)}
+.gxi-ovr-paper[data-rating-tier="fair"],.gxi-xi-rating[data-rating-tier="fair"]{color:var(--gcc-rating-fair-on-paper)}
+.gxi-ovr-paper[data-rating-tier="low"],.gxi-xi-rating[data-rating-tier="low"]{color:var(--gcc-rating-low-on-paper)}
+.gxi-xi-rating{font-variant-numeric:tabular-nums}
+.gxi-form-positive,.gxi-tone-positive{color:var(--gcc-text-primary);border-color:var(--gcc-accent)}
+.gxi-form-positive::before,.gxi-tag.gxi-tone-positive::before{content:"● ";color:var(--gcc-accent);font-size:8px;vertical-align:2px}

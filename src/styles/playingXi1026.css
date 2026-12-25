@@ -1,0 +1,403 @@
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  color: #f3efe5;
+  font-family: Inter, sans-serif;
+}
+:host *,
+:host *::before,
+:host *::after {
+  box-sizing: border-box;
+}
+.gccPlayingXiHost {
+  min-width: 0;
+  outline: none;
+}
+button {
+  min-height: 44px;
+  min-width: 44px;
+  font-family: inherit;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 3px solid #e7a842;
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.gxi-shell {
+  min-width: 0;
+}
+.gxi-eyebrow {
+  font: 600 11px/14px Inter, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.gxi-title {
+  margin: 0;
+  color: #f3efe5;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.2px;
+  overflow-wrap: anywhere;
+}
+.gxi-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  border: 1px solid;
+  border-radius: 9999px;
+  font: 600 10px/14px Inter, sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.gxi-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid #5b6369;
+  border-radius: 4px;
+  background: #1b2b35;
+  color: #f3efe5;
+  font: 600 11px/14px Inter, sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.gxi-btn-ghost {
+  background: transparent;
+}
+.gxi-btn-secondary {
+  background: #263943;
+  border-color: #f3efe5;
+}
+.gxi-primary {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: #e7a842;
+  border: 1px solid #0c151c;
+  color: #0c151c;
+  font: 700 13px/18px Inter, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.gxi-primary:hover:not(:disabled) {
+  background: #f3efe5;
+}
+.gxi-primary svg,
+.gxi-primary::before,
+.gxi-primary::after {
+  position: static;
+  flex: none;
+}
+.gxi-iconbtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #9aa4a4;
+}
+.gxi-iconbtn:hover:not(:disabled) {
+  border-color: #5b6369;
+  background: #1b2b35;
+  color: #f3efe5;
+}
+.gxi-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.gxi-table {
+  table-layout: fixed;
+}
+.gxi-cell {
+  padding: 2px;
+  vertical-align: middle;
+}
+.gxi-th {
+  font: 600 10px/13px Inter, sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #9aa4a4;
+}
+.gxi-slot {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  color: #f3efe5;
+  font-variant-numeric: tabular-nums;
+}
+.gxi-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.gxi-subline {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.gxi-subline .gxi-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.gxi-subline .gxi-tag {
+  flex: 0 0 auto;
+}
+.gxi-name {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  color: #f3efe5;
+  font: 600 14px/19px Inter, sans-serif;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+.gxi-name-cell {
+  min-width: 0;
+}
+.gxi-meta {
+  display: block;
+  max-width: 100%;
+  color: #9aa4a4;
+  font: 500 10px/14px Inter, sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.gxi-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  border: 1px solid;
+  border-radius: 9999px;
+  font: 600 9px/14px Inter, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.gxi-rating {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  border: 1px solid;
+  border-radius: 3px;
+  font: 600 9px/15px Inter, sans-serif;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.gxi-stat {
+  font: 500 13px/18px Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #f3efe5;
+}
+/* Narrow form tag: xl:hidden is not generated (nothing in the scanned sheet
+   used it), so hide this explicitly once the xl FORM column appears. */
+.gxi-form-narrow {
+  white-space: normal;
+  text-align: center;
+}
+@media (min-width: 1280px) {
+  .gxi-form-narrow {
+    display: none;
+  }
+}
+.gxi-form {
+  display: block;
+  max-width: 100%;
+  font: 600 9px/13px Inter, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.gxi-row {
+  transition: background 120ms ease-out;
+}
+.gxi-row:hover {
+  background: #121f29;
+}
+.gxi-swap-target {
+  box-shadow: inset 3px 0 0 #8fbd73;
+}
+.gxi-out .gxi-name {
+  color: #c75649;
+}
+.gxi-out .gxi-slot {
+  color: #c75649;
+}
+.gxi-empty {
+  margin: 0;
+  padding: 8px;
+  color: #9aa4a4;
+  font: 400 12px/17px Inter, sans-serif;
+}
+.gxi-paper {
+  min-width: 0;
+}
+.gxi-paper .gxi-name {
+  color: #0c151c;
+}
+.gxi-paper .gxi-meta {
+  color: #4d5a59;
+}
+.gxi-paper .gxi-identity:hover .gxi-name {
+  text-decoration: underline;
+}
+.gxi-paper-eyebrow {
+  margin: 0 0 2px;
+  color: #8c1e1b;
+  font: 600 10px/14px Inter, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.gxi-paper-title {
+  margin: 0 0 4px;
+  color: #0c151c;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.4px;
+  font-variant-numeric: tabular-nums;
+}
+.gxi-paper-body {
+  margin: 0;
+  color: #4d5a59;
+  font: 400 12px/17px Inter, sans-serif;
+}
+.gxi-paper-hint {
+  color: #4d5a59;
+  font: 500 10px/14px Inter, sans-serif;
+}
+.gxi-callout {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid;
+  border-radius: 2px;
+  font: 400 12px/17px Inter, sans-serif;
+}
+.gxi-callout-title {
+  font: 700 10px/14px Inter, sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.gxi-bench-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 8px;
+}
+.gxi-bench-row .gxi-name {
+  font-size: 13px;
+  line-height: 18px;
+}
+.gxi-bench-row .gxi-meta {
+  font-size: 9px;
+}
+.gxi-unavailable {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #c75649;
+  border-radius: 4px;
+  color: #c75649;
+  font: 600 10px/14px Inter, sans-serif;
+  letter-spacing: 0.1em;
+}
+.gxi-paper .gxi-empty {
+  color: #4d5a59;
+}
+
+@media (min-width: 640px) {
+  .gxi-cell {
+    padding: 3px 6px;
+  }
+}
+
+@media (max-width: 639px) {
+  .gxi-btn {
+    padding: 0 8px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  .gxi-paper {
+    padding: 12px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .gxi-shell .gxi-row .gxi-cell {
+    padding-top: 1px;
+    padding-bottom: 1px;
+  }
+  .gxi-shell .gxi-paper {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .gxi-cell { padding: 2px 1px; }
+  .gxi-table th:first-child { width: 26px; }
+  .gxi-table th:last-child { width: 138px; }
+  .gxi-desc { display: none; }
+  .gxi-name { font-size: 0.8125rem; line-height: 17px; overflow-wrap: normal; word-break: normal; hyphens: manual; }
+  .gxi-slot { font-size: 16px; }
+  .gxi-actions { gap: 1px; }
+  .gxi-identity { padding: 2px 2px; }
+  .gxi-bench-row { padding: 2px 4px; gap: 4px; }
+}
+
+@media (max-width: 359px) {
+  .gxi-shell,
+  .gxi-paper {
+    box-sizing: border-box;
+  }
+  .gxi-paper {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .gxi-table th:first-child { width: 24px; }
+  .gxi-name-cell { padding-left: 1px; padding-right: 1px; }
+}

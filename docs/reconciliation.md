@@ -1,5 +1,7 @@
 # GCC Build Reconciliation and Handoff
 
+> **Historical document (16 December, build-14 era).** Superseded by the current README and `contracts/integration.md`; kept for provenance only.
+
 Written after testing all the builds side by side on 16 December. Purpose: one clear answer to "which build is the real one", what is wrong with each, and exactly what each team or session should do next.
 
 ## 1. The short answer
