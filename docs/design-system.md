@@ -197,3 +197,11 @@ Deferred from v10.31, resolved in v10.33 (engine ownership):
 - [ ] Reduced-motion: transitions removed.
 - [ ] Dialogs scoped by `data-dialog`; neighbouring dialogs unaffected.
 - [ ] Screenshots (desktop/320/dialog/hover) reviewed before merge.
+
+### Live + hub density (v10.38)
+
+Full worm collapsed by default; sparkline of recorded over totals above
+the fold, Show/Hide Worm toggle with `aria-expanded`. Season Hub rail:
+Manager Brief / Next Fixtures / Recent Results / Ladder Mini from recorded
+state only (`hubBrief`), no duplicated headings or latest-result repeats.
+Mobile live compact at 320/390 with no overlap; hub metric strip one row.
