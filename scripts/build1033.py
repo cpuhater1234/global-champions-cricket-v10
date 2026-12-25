@@ -43,8 +43,9 @@ rep(src('src/adapters/playingXi1029.js'), src('src/adapters/playingXi1033.js'), 
 rep(src('src/adapters/playingXiSheet1032.js'), src('src/adapters/playingXiSheet1033.js'), 'sheet1033')
 
 # Rajasthan diagonal-band ink: soften the dark crest overlay so black ink
-# over the band clears 4.5:1 (was ~4.35:1 at 0.08 alpha over #ea1a85).
-rep('c=d?"rgba(12, 21, 28, 0.08)"', 'c=d?"rgba(12, 21, 28, 0.04)"', 'crest diagonal overlay')
+# over the band clears 4.5:1 with margin (was ~4.35:1 at 0.08 alpha over
+# #ea1a85; 0.02 gives ~4.84:1, and plain pink fallback ~4.98:1).
+rep('c=d?"rgba(12, 21, 28, 0.08)"', 'c=d?"rgba(12, 21, 28, 0.02)"', 'crest diagonal overlay')
 
 # Shadow CSS: append tokenised type/tracking overrides to playingXiCSS.
 m = re.search(r'window\.playingXiCSS=("(?:[^"\\]|\\.)*");', s)
