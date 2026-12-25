@@ -146,20 +146,21 @@ v10.32. Revisit this before adding rating colours to Playing XI (v10.34).
 
 Text uses these colours only on indigo/dark surfaces (≥4.5:1). They are not used as text on cream.
 
-Deferred from v10.31 to engine ownership (v10.33), and not yet passed:
+Deferred from v10.31, resolved in v10.33 (engine ownership):
 
-- one club resolver across Season Hub, Matchday and fixtures
-- token-based colour maths
-- abbreviation mutation handling
-- the Match Sheet reading `vm.club?.color`
-
-PR #20 carry-overs:
-
-1. `color-mix` fallback on the Match Sheet inline club stripe (`playingXiSheet1031.js`; header stripe in `shell1031.css` already has it — confirmed at line 16).
-2. Rajasthan Royals diagonal-band ink refinement (4.350:1 over `rgba(12,21,28,0.08)`).
-3. Neutral stripe/crest fallback consistency (header clamp `#667d96` vs crest `#3a4f66` — intentional clamp; record as deferred, not a defect).
-4. `--club-accent` lightness clamp (stage accent not covered by the header clamp; noted in `docs/shell-10.31/README.md`).
-5. `playingXi1029.css` drift cleanup (hardcoded fonts/tracking; `#e8e2d4` vs `--gcc-paper-200` `#e8e2d5`).
+- one club resolver (`src/adapters/clubResolver1033.js`) across Season Hub,
+  Matchday/fixtures and Playing XI; identity is the stable abbreviation key,
+  display-name renames and mutated abbreviations resolve without mutating state
+- token-based colour maths: sheet club vars read paper/on-paper tokens at
+  render time; no hard-coded paper rgb
+- the Match Sheet reads `vm.club.presentation.color` (resolved once by the
+  adapter), with a `color-mix` fallback before the OKLCH stripe clamp
+- XI eligibility thresholds are engine reads (`GCC_RATINGS.xiRules`,
+  `GCC8.read.xiProblem`, profile); adapters omit threshold advisories when
+  no engine read is available instead of inventing cutoffs
+- PR #20 carry-overs: crest diagonal overlay softened (Rajasthan ink clears
+  4.5:1), one neutral club base token, `--gcc-club-accent-safe` clamp token
+  for stage accents, sheet type/tracking tokenised
 
 ## Known constraints
 
