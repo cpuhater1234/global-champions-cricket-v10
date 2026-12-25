@@ -17,7 +17,7 @@
 .gcc1039-club{display:inline-block;margin-left:8px;padding:1px 6px;border:1px solid var(--gcc-border,var(--line));
   border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--gcc-text-muted,var(--muted))}
 .gcc1039-top4{box-shadow:inset 3px 0 0 var(--gcc1039-elite)}
-.gcc1039-top4:last-of-type{border-bottom:2px solid var(--gcc1039-elite)}
+tr.gcc1039-cut>td{border-bottom:2px solid var(--gcc1039-elite)}
 .gcc1039-empty{padding:22px 16px;text-align:center;color:var(--gcc-text-muted,var(--muted));font-size:13px}
 /* Designed empty states (archive, stats, fixtures, ladder) */
 [class*="_stateBox_"]{padding:26px 18px!important;text-align:center;border:1px dashed var(--gcc-border,var(--line));
