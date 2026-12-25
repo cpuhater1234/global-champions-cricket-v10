@@ -18,6 +18,10 @@ for needle in ['gcc1040-skip', 'gcc1040-banner', 'GCC_QA1040', 'theme-color',
                "'Searching for form'"]:
     assert needle in HTML, needle
 assert "n>=82?'strong'" not in HTML, 'old tier scale remains'
+# One tier scale, one naming scheme: engine elite/strong/sound/weak maps
+# 1:1 to UI elite/good/fair/low at 90/80/65. No letter tiers anywhere.
+assert "function grade(n){return n>=90?'elite':n>=80?'strong':n>=65?'sound':'weak';}" in HTML
+assert 'Tier A' not in HTML and "'Tier'" not in HTML, 'letter tier leaked'
 assert "f>=2?'Hot'" not in HTML, 'old form vocabulary remains'
 
 
@@ -120,17 +124,29 @@ with sync_playwright() as pw:
     page.wait_for_timeout(200)
     banner = page.evaluate("()=>document.querySelector('.gcc1040-banner[data-kind=error]')?.textContent||''")
     assert 'Something went wrong' in banner and 'Reload' in banner, banner
+    # Visibility, not mere presence: a CSS-hidden banner must fail.
+    assert page.locator('.gcc1040-banner[data-kind=error]').is_visible()
+    vis = page.evaluate("""()=>{const el=document.querySelector('.gcc1040-banner[data-kind=error]');
+      const cs=getComputedStyle(el),r=el.getBoundingClientRect();
+      return {display:cs.display,visibility:cs.visibility,opacity:cs.opacity,w:r.width,h:r.height}}""")
+    assert vis['display'] != 'none' and vis['visibility'] == 'visible' \
+        and float(vis['opacity']) > 0 and vis['w'] > 0 and vis['h'] > 0, vis
     page.screenshot(path=str(OUT / 'error-1280.jpg'), type='jpeg', quality=80)
     page.evaluate("()=>document.querySelector('.gcc1040-banner[data-kind=error]')?.remove()")
 
     warned = page.evaluate("""async()=>{const old=localStorage.getItem('gcc-save-v10');
       try{localStorage.setItem('gcc-save-v10','x'.repeat(3100000))}catch(e){return 'quota'}
       const shown=await GCC_QA1040.checkSaveSize();
-      const text=document.querySelector('.gcc1040-banner[data-kind=save]')?.textContent||'';
+      const el=document.querySelector('.gcc1040-banner[data-kind=save]');
+      const text=el?.textContent||'';
+      const cs=el?getComputedStyle(el):null,r=el?.getBoundingClientRect();
+      const visible=!!el&&cs.display!=='none'&&cs.visibility==='visible'
+        &&Number(cs.opacity)>0&&r.width>0&&r.height>0;
       if(old===null)localStorage.removeItem('gcc-save-v10');else localStorage.setItem('gcc-save-v10',old);
-      document.querySelector('.gcc1040-banner[data-kind=save]')?.remove();
-      return {shown,text}}""")
-    assert warned == 'quota' or (warned['shown'] and 'getting large' in warned['text']), warned
+      el?.remove();
+      return {shown,text,visible}}""")
+    assert warned == 'quota' or (warned['shown'] and warned['visible']
+                                  and 'getting large' in warned['text']), warned
 
     # 44px targets on table controls + no 320 overflow.
     page.set_viewport_size({'width': 320, 'height': 800})
