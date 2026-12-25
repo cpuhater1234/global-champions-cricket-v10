@@ -16,9 +16,13 @@
 
 /* D3: Allow panel headers (e.g. Round 1 + long ground name) to wrap cleanly
    with a clear gap instead of colliding on 320px screens. */
-._header_188f9_47{flex-wrap:wrap;row-gap:4px;column-gap:12px}
-._titleGroup_188f9_62{flex:0 0 auto;white-space:nowrap}
-._header_188f9_47 > span:last-child{min-width:0;overflow-wrap:anywhere}
+._header_188f9_47{flex-wrap:wrap;row-gap:4px;column-gap:12px;min-width:0}
+._titleGroup_188f9_62{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere}
+._header_188f9_47 > span:last-child{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+@media (max-width:420px){
+  ._header_188f9_47{column-gap:8px}
+  ._titleGroup_188f9_62{flex-basis:100%}
+}
 
 /* D4: Ensure all five signing window day boxes display "Queued" and "Cleared"
    in full without truncation on 320px viewports. */
