@@ -40,6 +40,11 @@ rep(
     'gm fill map',
 )
 rep(
+    'Ny={gold:He.tierGold,green:He.tierGreen,paper:He.tierPaper,muted:He.tierMuted}',
+    'Ny={elite:He.tierGold,good:He.tierGreen,fair:He.tierPaper,low:He.tierMuted}',
+    'Ny player-row tier map',
+)
+rep(
     '{gold:"ratingTierGold",green:"ratingTierGreen",paper:"ratingTierPaper",muted:"ratingTierMuted"}[Va(e.identity.rating.value)]',
     '{elite:"ratingTierGold",good:"ratingTierGreen",fair:"ratingTierPaper",low:"ratingTierMuted"}[Va(e.identity.rating.value)]',
     'ratingTier map identity',
@@ -68,7 +73,7 @@ rep(
 )
 rep(
     'a.jsx("p",{className:l.muted,children:"Bar colour: gold 90+ \\u00b7 green 80+ \\u00b7 pale 65+ \\u00b7 grey below 65"}),(c.primary||[]).map((u,h)=>a.jsx(Ra,{label:u.label,value:u.value},h)),(c.additional||[]).map((u,h)=>a.jsx(Ra,{label:u.label,value:u.value},`add-${h}`))',
-    '((all,groups)=>{const find=lab=>all.find(x=>x.label===lab)||{label:lab,value:"–"};return groups.map(([title,labels])=>a.jsxs("div",{className:l.metricRow,children:[a.jsxs("div",{className:"gcc-scale-head",children:[a.jsx("span",{className:l.muted,children:title}),["65","80","90"].map(t=>a.jsx("span",{className:"gcc-scale-label","data-tick":t,"aria-hidden":"true",children:t},t))]}),labels.map(lab=>{const u=find(lab);return a.jsx(Ra,{label:u.label,value:u.value},lab)})]},title))})([...(c.primary||[]),...(c.additional||[])],[["Batting",["Powerplay batting","Middle overs batting","Batting at the death","Batting depth"]],["Bowling",["New ball bowling","Middle overs bowling","Death bowling","Bowling depth"]],["Fielding & Keeping",["Fielding","Wicketkeeping"]],["Balance & Roles",["Roles","As a side"]]])',
+    '((all,groups)=>{const find=lab=>all.find(x=>x.label===lab);return groups.map(([title,labels])=>{const rows=labels.map(find).filter(Boolean);return rows.length?a.jsxs("div",{className:l.metricRow,children:[a.jsxs("div",{className:"gcc-scale-head",children:[a.jsx("span",{className:l.muted,children:title}),["65","80","90"].map(t=>a.jsx("span",{className:"gcc-scale-label","data-tick":t,"aria-hidden":"true",children:t},t))]}),rows.map(u=>a.jsx(Ra,{label:u.label,value:u.value},u.label))]},title):null})})([...(c.primary||[]),...(c.additional||[])],[["Batting",["Powerplay batting","Middle overs batting","Batting at the death","Batting depth"]],["Bowling",["New ball bowling","Middle overs bowling","Death bowling","Bowling depth"]],["Fielding & Keeping",["Fielding","Wicketkeeping"]],["Balance & Roles",["Roles","As a side"]]])',
     'grouped bars and scale ticks',
 )
 assert s.count('case"teamAnalysis":case"ratingDetail":return{eyebrow:"SQUAD REPORT",badgeIcon:"stumps"') == 1
