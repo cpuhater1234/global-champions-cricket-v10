@@ -7,9 +7,7 @@ save-size warning, 44px table/selector targets, forced-colours.
 Frozen prior releases untouched.
 """
 from pathlib import Path
-import hashlib
-import re
-import json
+import hashlib, json, re
 
 ROOT = Path('.')
 BASE = ROOT / 'releases/playable/GCC-Unified-10.39.html'
@@ -77,6 +75,25 @@ rep(
     "function grade(n){return n>=90?'elite':n>=80?'strong':n>=65?'sound':'weak';}",
     'grade canonical tiers',
 )
+# Display-label helper still carried the old five-tier cuts and "Thin".
+# Exact-match anchor: stop if it appears 0 or more than 1 time.
+display_tier_helper = (
+    "    if (n >= 90) return 'Elite';\n"
+    "    if (n >= 82) return 'Strong';\n"
+    "    if (n >= 73) return 'Sound';\n"
+    "    if (n >= 64) return 'Thin';\n"
+    "    return 'Weak';"
+)
+assert s.count(display_tier_helper) == 1, (
+    'display label tier helper anchor count', s.count(display_tier_helper))
+rep(
+    display_tier_helper,
+    "    if (n >= 90) return 'Elite';\n"
+    "    if (n >= 80) return 'Strong';\n"
+    "    if (n >= 65) return 'Sound';\n"
+    "    return 'Weak';",
+    'display label tiers 90/80/65 (Thin removed)',
+)
 
 # One form vocabulary: >=2 In form, >=1 Finding rhythm, <=-1 Quiet spell,
 # <=-2 Searching for form, else Steady. Matchday copy aligned to dossier.
@@ -84,20 +101,6 @@ rep(
     "return f>=2?'Hot':f<=-2?'Cold':f>=1?'In form':f<=-1?'Quiet':'Steady';",
     "return f>=2?'In form':f>=1?'Finding rhythm':f<=-2?'Searching for form':f<=-1?'Quiet spell':'Steady';",
     'form vocabulary unified',
-)
-
-# Display-label helper: drop Thin tier; unified 90/80/65 scale (5 -> 4 tiers).
-rep(
-'''    if (n >= 90) return 'Elite';
-    if (n >= 82) return 'Strong';
-    if (n >= 73) return 'Sound';
-    if (n >= 64) return 'Thin';
-    return 'Weak';''',
-'''    if (n >= 90) return 'Elite';
-    if (n >= 80) return 'Strong';
-    if (n >= 65) return 'Sound';
-    return 'Weak';''',
-    'display-label 90/80/65 (drop Thin)',
 )
 
 # Icon fallback: keep expression escaped so missing names do not emit >undefined</svg>.
@@ -111,29 +114,20 @@ rep('Unified 10.39 / Secondary Screens', 'Unified 10.40 / QA + Accessibility', '
 rep('<meta charset="UTF-8" />',
     '<meta charset="UTF-8" />\n<meta name="theme-color" content="#0c151c">', 'theme-color')
 
+# Mirror QA/a11y rules into the Playing XI shadow root: global styles
+# cannot cross the shadow boundary, so append to the injected CSS bundle.
+shadow_css_anchors = list(re.finditer(r'window\.playingXiCSS=("(?:[^"\\]|\\.)*");', s))
+assert len(shadow_css_anchors) == 1, (
+    'playingXiCSS anchor count', len(shadow_css_anchors))
+m = shadow_css_anchors[0]
+shadow_css = json.loads(m.group(1)) + '\n' + src('src/styles/playingXi1040.css')
+s = s[:m.start(1)] + json.dumps(shadow_css) + s[m.end(1):]
+
 marker = '</body>'
 assert s.count(marker) == 1, 'body close marker'
 s = s.replace(marker,
               '<style>' + src('src/styles/shell1040.css') + '</style>'
               '<script>' + src('src/adapters/qa1040.js') + '</script>' + marker, 1)
-
-# Shadow-DOM Playing XI parity: focus ring (outline-offset 0), 44px targets,
-# forced-colors, reduced-motion, and positive states in green.
-m = re.search(r'window\.playingXiCSS=("(?:[^"\\]|\\.)*+");', s)
-if m is None:
-    m = re.search(r'window\.playingXiCSS=("(?:[^"\\]|\\.)*");', s)
-assert m, 'playingXiCSS anchor'
-css = json.loads(m.group(1))
-extra = (
-    ':focus-visible{outline:3px solid var(--gcc-focus-ring-dark);outline-offset:0;box-shadow:0 0 0 5px var(--gcc-focus-ring-light)}'
-    'td button,th button,summary,select,.gxi-iconbtn,.gxi-rowbtn{min-height:44px;min-width:44px}'
-    '@media (forced-colors:active){:focus-visible{outline:3px solid Highlight;box-shadow:none}}'
-    '@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}'
-    '.gxi-form-positive,.gxi-tone-positive{border-color:var(--gcc-semantic-positive)}'
-    '.gxi-form-positive::before,.gxi-tag.gxi-tone-positive::before{background:var(--gcc-semantic-positive)}'
-)
-css = css + extra
-s = s[:m.start()] + 'window.playingXiCSS=' + json.dumps(css) + ';' + s[m.end():]
 
 OUT.write_text(s, encoding='utf-8', newline='\n')
 print('Wrote', OUT, OUT.stat().st_size, hashlib.sha256(OUT.read_bytes()).hexdigest())

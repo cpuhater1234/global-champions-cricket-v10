@@ -12,18 +12,34 @@ cover in the whole available squad, the best XI stays lodgable —
 emergency keeper and part-timers bowl, as the match model already
 falls back to eligible non-keepers.
 
+Decision pending (owner): `xiProblem` returns `''` silently when the
+available squad is infeasible (the emergency route). Whether to surface
+a visible advisory under the primary action is left for the owner; not
+changed here.
+
 One tier scale: canonical 90/80/65 everywhere (UI elite/good/fair/low;
-engine grade elite/strong/sound/weak maps 1:1), replacing 90/82/73/64.
-One form vocabulary: ≥2 In form, ≥1 Finding rhythm, ≤−1 Quiet spell,
-≤−2 Searching for form, else Steady.
+engine grade elite/strong/sound/weak maps 1:1; display labels
+Elite/Strong/Sound/Weak), replacing 90/82/73/64 and dropping the fifth
+display label (`Thin` removed). One form vocabulary: ≥2 In form, ≥1
+Finding rhythm, ≤−1 Quiet spell, ≤−2 Searching for form, else Steady.
 
 Accessibility/QA shell (`qa1040.js` + `shell1040.css`): skip link to
-main content, heading guarantee, two-colour `:focus-visible` ring,
-44px table/selector targets, forced-colours and reduced-motion rules,
-theme-color, global error banner (reload, save untouched claim), and a
-save-size warning past ~3M chars or 80% storage quota.
+the visible main content (hidden screens stay mounted, so the target
+is the largest visible main and keeps its own id), heading guarantee,
+two-colour `:focus-visible` ring (3px dark outline at 0 offset + 5px
+gold halo; mirrored in the Playing XI shadow root), 44px
+table/selector targets (mirrored in the Playing XI shadow root),
+forced-colours and reduced-motion rules (mirrored in the Playing XI
+shadow root), theme-color, global error banner (reload, save untouched
+claim), and a save-size warning past ~3M chars or 80% storage quota,
+re-checked every 60s and on tab return so in-session growth is caught,
+re-warning only after material growth. Review-finding dispositions and
+earlier merged remainders are tracked in `findings-ledger.md`.
 
-Cross-browser: `tests/qa_1040.py` launches Firefox/WebKit smoke where
-binaries exist and skips honestly where they do not (not installed in
-the current environment — Chromium only verified; CI matrix still
-outstanding). Screenshots: hub 1280/320, error banner 1280 (real JPGs).
+Cross-browser: `.github/workflows/verify.yml` installs Chromium, Firefox
+and WebKit. `tests/qa_1040.py` runs Firefox/WebKit smoke plus the
+Hampshire `#f3d400` relative-OKLCH clamp / `color-mix` fallback stripe
+check on those engines; when `CI` is set, a missing binary or failed
+launch fails the test instead of skipping. Local runs skip only when a
+browser binary is not installed. Screenshots: hub 1280/320, error
+banner 1280, focused selected nav 1280 (`focus-1280.jpg`).

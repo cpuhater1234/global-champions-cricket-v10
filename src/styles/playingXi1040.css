@@ -1,0 +1,17 @@
+/* v10.40 QA/a11y parity inside the Playing XI shadow root.
+   Global shell1040.css cannot cross the shadow boundary, so the same
+   two-colour focus ring, 44px table/selector targets, forced-colours,
+   reduced-motion and positive-state guarantees are injected through
+   window.playingXiCSS. */
+:focus-visible,
+button:focus-visible{outline:3px solid var(--gcc-focus-ring-dark);outline-offset:0;box-shadow:0 0 0 5px var(--gcc-focus-ring-light)}
+td button,th button,summary,select,.gxi-iconbtn,.gxi-rowbtn{min-height:44px;min-width:44px}
+@media (forced-colors:active){
+  :focus-visible,
+  button:focus-visible{outline:3px solid Highlight;box-shadow:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+.gxi-form-positive,.gxi-tone-positive{border-color:var(--gcc-semantic-positive)}
+.gxi-form-positive::before,.gxi-tag.gxi-tone-positive::before{background:var(--gcc-semantic-positive)}
