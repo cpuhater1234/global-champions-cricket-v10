@@ -1,0 +1,3 @@
+/* v10.41 focus parity (PR #33): dark outline clears paper, gold halo clears indigo. */
+:focus-visible{outline:3px solid var(--gcc-focus-ring-dark);outline-offset:0;box-shadow:0 0 0 5px var(--gcc-focus-ring-light)}
+@media (forced-colors:active){:focus-visible{outline:3px solid Highlight;box-shadow:none}}
