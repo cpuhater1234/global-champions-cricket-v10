@@ -7273,7 +7273,7 @@ function createCheckpointStore({name='gcc-career-recovery-v1',timeout=4000,onSlo
     return false;
   }
   function commitSave(){if(!state.dynasty)return false;try{saveConflict=false;saveConflict=false;state.dynasty.saveStamp=Date.now();state.dynasty.version=SAVE_VERSION;const pruneForLocalStorage=(saveObj)=>{if(!saveObj||!saveObj.state)return saveObj;const st=saveObj.state;const keepFrom=0;const stripInn=(inn)=>inn&&typeof inn==='object'&&('deliveries' in inn||'notices' in inn)?{...inn,deliveries:undefined,notices:undefined}:inn;const compact=(r,keep)=>!r||typeof r!=='object'||keep?r:{...r,homeInnings:stripInn(r.homeInnings),awayInnings:stripInn(r.awayInnings),superOver:r.superOver?{...r.superOver,rounds:undefined}:r.superOver};const nextResults=Array.isArray(st.results)?st.results.map((r,idx)=>compact(r,idx>=keepFrom)):st.results;const nextDynasty=st.dynasty&&Array.isArray(st.dynasty.history)?{...st.dynasty,history:st.dynasty.history.map((h)=>h&&typeof h==='object'&&Array.isArray(h.results)?{...h,results:h.results.map((r)=>compact(r,false))}:h)}:st.dynasty;return{...saveObj,state:{...st,results:nextResults,dynasty:nextDynasty}};};const nextSave=window.GCC8_SAVE_CODEC.stringify(pruneForLocalStorage(serialisable()));localStorage.setItem(SAVE_KEY,nextSave);lastStoredSave=nextSave;writeSaveMeta();safeStorageRemove(LEGACY_SAVE_KEY);safeStorageRemove(LEGACY_SAVE_KEY_7);safeStorageRemove('gcc_dynasty_meta_v8');saveFailureShown=false;return true}catch(e){console.error('GCC autosave failed',e);if(!saveFailureShown){saveFailureShown=true;base.toast("Progress isn't saving right now.")}return false}}
-  function restoreObject(target,src){for(const [k,v] of Object.entries(src||{}))target[k]=v}
+  function restoreObject(target,src){for(const k of Object.keys(target))delete target[k];for(const [k,v] of Object.entries(src||{}))target[k]=v}
 // Validate persisted career structure before touching live state. Optional dynasty
 // additions can still be initialised by the legacy migration after this check.
 function validSave(save){
@@ -7446,7 +7446,7 @@ function validSave(save){
   function showEnvironment(){return seasonEnvironment()}
   // Boot stays intentionally light. Dynasty hydration happens only after New or Continue.
   function init(){renderLauncher();detectLegacySaveAfterPaint()}
-  window.GCC8_ENGINE_READ={finalsRound:(play,round)=>{const matches=withFitnessContext(play),played=new Set(matches.flatMap(m=>m.scorecard.innings.flatMap(i=>i.batting.map(b=>b.player.id))));processInjuries(round,played);return matches;},coverStatus,fitPlayer:id=>withFitnessContext(()=>({...pById(id)})),squadProfile:ps=>withFitnessContext(()=>window.GCC8_FOUNDATION_READ.projectedDraftProfile(ps)),matchProfile:c=>withFitnessContext(()=>window.GCC8_FOUNDATION_READ.effectiveProfile(c)),tradeBlock:(abbr,target,offer)=>offseasonTradeBlock(state.userClub.abbr,abbr)||cpuTradeBlockReason(abbr,pById(target),pById(offer)),departureBudget:abbr=>clubDepartureBudget(abbr||state.userClub.abbr),tradeAllowance:abbr=>seasonTradeAllowance(abbr||state.userClub.abbr),packageProblem,clubOwnsPick,pickValue:(r,c)=>pickAssetValue(r,c),contractCandidates:()=>contractDecisionPlayers().map(p=>p.id),pickSlots:()=>slotsWithSupplement().map(x=>({...x})),cutBudget:()=>({...clubDepartureBudget(state.userClub.abbr),limit:voluntaryCutLimit()}),freeAgents:()=>freeAgentPool().map(p=>p.id),replacements:id=>replacementPoolFor(pById(id)).map(p=>p.id),backupRaw,backupInfo,restoreBackup,storedToken:()=>safeStorageGet(SAVE_KEY),save:()=>autoSave(),saveAsync:()=>{autoSave();return flushSave();},flushSave,savePending:()=>savePending,saveSucceeded:()=>saveSucceeded,saveSuspended:()=>saveSuspended,setSaveSuspended:v=>{saveSuspended=!!v;if(saveSuspended)invalidatePendingSaves();notifySaveStatus();},saveGeneration:()=>saveGeneration,saveCoordinated:()=>checkpointStore.available(),checkpointReady:()=>checkpointReadyPromise,storageReady:()=>checkpointBooted,checkpointMode:()=>checkpointStore.mode(),recoveryInfo,resolveRecovery,saveSlow:()=>saveSlow,saveError:()=>saveError,saveConflict:()=>saveConflict,xiProblem:()=>userXIProblem(),emergencyKeeper:()=>emergencyKeeper(),fresh:()=>{stopFoundationWatch();return startFreshWorld()},archive:()=>archiveSeason(),ownsPick:r=>userOwnsPick(r),scout:id=>{const p=pById(id);return p?{outlook:developmentRead(p),standing:scoutingLevel(p,state.userClub?.abbr),fit:scoutingFit(p,state.userClub?.abbr),recent:recentSeasonRead(p),contractDue:contractDue(p)}:null},records:()=>archiveRecords(),honours:()=>archiveClubHonours(),legends:()=>archiveUserLegends(),legacyRating:()=>managerScore()};
+  window.GCC8_ENGINE_READ={finalsRound:(play,round)=>{const matches=withFitnessContext(play),played=new Set(matches.flatMap(m=>m.scorecard.innings.flatMap(i=>i.batting.map(b=>b.player.id))));processInjuries(round,played);return matches;},coverStatus,fitPlayer:id=>withFitnessContext(()=>({...pById(id)})),squadProfile:ps=>withFitnessContext(()=>window.GCC8_FOUNDATION_READ.projectedDraftProfile(ps)),matchProfile:c=>withFitnessContext(()=>window.GCC8_FOUNDATION_READ.effectiveProfile(c)),tradeBlock:(abbr,target,offer)=>offseasonTradeBlock(state.userClub.abbr,abbr)||cpuTradeBlockReason(abbr,pById(target),pById(offer)),departureBudget:abbr=>clubDepartureBudget(abbr||state.userClub.abbr),tradeAllowance:abbr=>seasonTradeAllowance(abbr||state.userClub.abbr),tradeCap:abbr=>seasonTradeCap(abbr||state.userClub.abbr),standings:()=>Object.values(state.table||{}).sort((a,b)=>b.pts-a.pts||b.w-a.w||b.nrr-a.nrr),packageProblem,clubOwnsPick,pickValue:(r,c)=>pickAssetValue(r,c),contractCandidates:()=>contractDecisionPlayers().map(p=>p.id),pickSlots:()=>slotsWithSupplement().map(x=>({...x})),cutBudget:()=>({...clubDepartureBudget(state.userClub.abbr),limit:voluntaryCutLimit()}),freeAgents:()=>freeAgentPool().map(p=>p.id),replacements:id=>replacementPoolFor(pById(id)).map(p=>p.id),backupRaw,backupInfo,restoreBackup,storedToken:()=>safeStorageGet(SAVE_KEY),save:()=>autoSave(),saveAsync:()=>{autoSave();return flushSave();},flushSave,savePending:()=>savePending,saveSucceeded:()=>saveSucceeded,saveSuspended:()=>saveSuspended,setSaveSuspended:v=>{saveSuspended=!!v;if(saveSuspended)invalidatePendingSaves();notifySaveStatus();},saveGeneration:()=>saveGeneration,saveCoordinated:()=>checkpointStore.available(),checkpointReady:()=>checkpointReadyPromise,storageReady:()=>checkpointBooted,checkpointMode:()=>checkpointStore.mode(),recoveryInfo,resolveRecovery,saveSlow:()=>saveSlow,saveError:()=>saveError,saveConflict:()=>saveConflict,xiProblem:()=>userXIProblem(),emergencyKeeper:()=>emergencyKeeper(),fresh:()=>{stopFoundationWatch();return startFreshWorld()},archive:()=>archiveSeason(),ownsPick:r=>userOwnsPick(r),scout:id=>{const p=pById(id);return p?{outlook:developmentRead(p),standing:scoutingLevel(p,state.userClub?.abbr),fit:scoutingFit(p,state.userClub?.abbr),recent:recentSeasonRead(p),contractDue:contractDue(p)}:null},records:()=>archiveRecords(),honours:()=>archiveClubHonours(),legends:()=>archiveUserLegends(),legacyRating:()=>managerScore()};
   window.Dynasty={beginOffseason,renderOffseason,runCpuMarket,openTradeCentre,refreshTradeTarget,refreshTradeRead,proposeTrade,drawDraftOrder,startAnnualDraft,userAnnualDraft,runCpuDraftUntilUser,setAnnualDraftSearch,setAnnualDraftFilter,showMoreAnnualDraftPlayers,toggleAnnualDraftBoard,releaseContractPlayer,cutPlayer,finishOffseason,enterTeamRoom,openReplacementMarket,signReplacement,openMidseasonMarket,openArchive,openArchiveSeason,backFromArchive,finishCareer,resumeSave,continueFromLauncher,requestNewDynasty,showFoundationIntro,openLauncher,clearSaveAndRestart,confirmFreshCareer,showEnvironment,tradeValue,marketBand,proposePackage};
   init();
 })();
@@ -9108,7 +9108,7 @@ window.GCC8 = (()=>{
    'Up to two players and two owned Round 1 / Round 2 picks per club. Picks become available after the draw.';
   const windowLabel=ui.tradeMid?'Trade window · closes after Round 3':'Preseason window · closes at draft entry; reopens until Round 3';
   modal('Build a trade',{kind:'tradeBuilder',
-   context:\`\${windowLabel} · \${read.tradeAllowance()} of 2 trades left · \${read.departureBudget().remaining} voluntary departures left\`,
+   context:\`\${windowLabel} · \${read.tradeAllowance()} of \${read.tradeCap()} trades left · \${read.departureBudget().remaining} voluntary departures left\`,
    rules:rules+' Each outgoing player uses one departure; incoming players do not refund it.',
    partner:field('tradeClub','Other club',s.league.filter(c=>c.abbr!==own()).map(c=>choice(c.abbr,c.name))),
    status:tradeStatus(),sides:[side(true),side(false)],impact:tradeImpact(),blocked:!tradeValid()||!tradeFitsBudget(),
@@ -11848,11 +11848,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const roster = resolveRoster(state);
     const xiSet = new Set(xiIds(state));
 
-    const tableRows = state.table && typeof state.table === 'object' && !Array.isArray(state.table)
-      ? Object.values(state.table) : [];
+    const isLiveForStandings = !overrideState || (typeof window !== 'undefined' && overrideState === window.GCC?.state);
+    let tableRows = null;
+    if (isLiveForStandings && typeof window !== 'undefined') {
+      try {
+        const engineRows = window.GCC8?.read?.standings?.();
+        if (Array.isArray(engineRows)) tableRows = engineRows;
+      } catch { /* synthetic fallback below */ }
+    }
+    if (!tableRows) {
+      const rawRows = state.table && typeof state.table === 'object' && !Array.isArray(state.table)
+        ? Object.values(state.table) : [];
+      // Synthetic models only: mirror engine standings order pts, wins, NRR.
+      tableRows = rawRows.slice().sort((a, b) =>
+        (Number(b.pts ?? b.points ?? 0) - Number(a.pts ?? a.points ?? 0))
+        || (Number(b.w ?? b.won ?? 0) - Number(a.w ?? a.won ?? 0))
+        || (Number(b.nrr ?? 0) - Number(a.nrr ?? 0)));
+    }
     const standings = tableRows
-      .slice()
-      .sort((a, b) => (Number(b.pts ?? b.points ?? 0) - Number(a.pts ?? a.points ?? 0)) || (Number(b.nrr ?? 0) - Number(a.nrr ?? 0)))
       .map((row, idx) => {
         const club = toClubRef(state, row.club || row);
         return {
