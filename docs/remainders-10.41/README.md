@@ -7,11 +7,15 @@ Stacked on the PR #32 findings fixes (`1b7427c`).
   `img/font/media` data:/blob:, `connect-src 'none'`, worker blob:,
   `base-uri`/`form-action 'none'`. Test asserts zero CSP console
   violations and zero page errors through Continue career.
-- **PR #29 legacy trade count**: `seasonHub1041` honours a recorded
-  custom allowance cap (`tradeAllowance`, `customTradeAllowance`,
-  `dynasty.tradeAllowance`, `dynasty.tradeAllowanceByYear`) minus
-  recorded deals, instead of assuming two. Synthetic legacy test:
-  cap 4 with 1 deal → Manager Brief "Trades: 3 remaining".
+- **PR #29 legacy trade count**: engine owns the allowance —
+  `seasonTradeCap` in the engine honours a recorded custom cap
+  (`tradeAllowance`, `customTradeAllowance`, `dynasty.tradeAllowance`,
+  `dynasty.tradeAllowanceByYear`) instead of assuming two, and
+  `GCC8.read.tradeAllowance()` combines it with recorded deals or the
+  transaction-ledger fallback (`seasonTradeCounts`). The hub adapter
+  only reads the engine live; synthetic models mirror cap + ledger.
+  Tests: cap 4 with 1 recorded or 1 logged deal → 3 remaining in the
+  engine read, hub model, and Manager Brief.
 - **Frozen dossier drift**: `playerDossier1041` canonical 90/80/65
   Elite/Good/Fair/Low (was 88/72/64 Elite/Star/Core/Squad/Fringe in
   the frozen `playerDossier.js`, which is not edited). Legacy recorded
