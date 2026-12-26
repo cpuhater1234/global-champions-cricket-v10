@@ -41,3 +41,5 @@ On develop after PR #32 (`9ef621c`).
   qualifier count; the hub adapter consumes that decision only.
 
 Screenshots: hub-1280.jpg, hub-320.jpg (real JPGs, no overflow).
+
+- PR #33 superseded: focus parity incorporated into v10.41 (playingXi1041/shell1041, display tiers); owner decision visible advisory emergency XI via engine xiAdvisory, hub brief + XI warnings. Do not merge PR #33.
