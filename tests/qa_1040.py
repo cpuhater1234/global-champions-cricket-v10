@@ -232,7 +232,15 @@ with sync_playwright() as pw:
     # at a steady size after dismissal, warn again after material growth.
     warned = page.evaluate("""async()=>{const old=localStorage.getItem('gcc-save-v10');
       const banner=()=>document.querySelector('.gcc1040-banner[data-kind=save]');
-      try{localStorage.setItem('gcc-save-v10','x'.repeat(3100000))}catch(e){return 'quota'}
+      // A quota failure here is a test failure, never a pass: the
+      // synthetic sizes must fit or the growth path goes unexercised.
+      localStorage.setItem('gcc-save-v10','x'.repeat(3100000));
+      // Banner stacking: the save warning must defer while the error
+      // banner (and its Reload action) is on screen.
+      GCC_QA1040.showError();
+      const deferred=await GCC_QA1040.checkSaveSize();
+      const deferredBanner=!!banner();
+      document.querySelector('.gcc1040-banner[data-kind=error]')?.remove();
       const shown=await GCC_QA1040.checkSaveSize();
       const el=banner();
       const text=el?.textContent||'';
@@ -242,23 +250,26 @@ with sync_playwright() as pw:
       el?.querySelector('button')?.click();
       const steadyAgain=await GCC_QA1040.checkSaveSize();
       const steadyBanner=!!banner();
-      let grown='quota';
-      try{localStorage.setItem('gcc-save-v10','x'.repeat(3700000));
-        grown=await GCC_QA1040.checkSaveSize()}catch(e){}
+      localStorage.setItem('gcc-save-v10','x'.repeat(3700000));
+      const grown=await GCC_QA1040.checkSaveSize();
       const grownBanner=!!banner();
       banner()?.remove();
       if(old===null)localStorage.removeItem('gcc-save-v10');else localStorage.setItem('gcc-save-v10',old);
-      return {shown,text,visible,steadyAgain,steadyBanner,grown,grownBanner}}""")
-    assert warned == 'quota' or (warned['shown'] and warned['visible']
-                                  and 'getting large' in warned['text']
-                                  and warned['steadyAgain'] is False
-                                  and warned['steadyBanner'] is False
-                                  and (warned['grown'] == 'quota'
-                                       or (warned['grown'] is True
-                                           and warned['grownBanner']))), warned
+      return {deferred,deferredBanner,shown,text,visible,steadyAgain,steadyBanner,grown,grownBanner}}""")
+    assert (warned['deferred'] is False and warned['deferredBanner'] is False
+            and warned['shown'] and warned['visible']
+            and 'getting large' in warned['text']
+            and warned['steadyAgain'] is False
+            and warned['steadyBanner'] is False
+            and warned['grown'] is True
+            and warned['grownBanner']), warned
     # Periodic + on-return re-checks are wired, not startup-only.
     assert 'setInterval(checkSaveSize' in HTML
     assert 'visibilitychange' in HTML
+    # Unavailable estimate (ratio -1) is never a growth baseline, and
+    # the save banner defers behind the error banner.
+    assert 'saveWarnedAtRatio >= 0' in HTML
+    assert 'data-kind="error"]\')) return false' in HTML
 
     # 44px targets on table controls + no 320 overflow.
     page.set_viewport_size({'width': 320, 'height': 800})
