@@ -4,9 +4,13 @@ Game logic: engine `xiProblem` enforces bowling cover — at least
 `xiRules.minBowlingOptions` (5) options covering 20 legal overs, so an
 XI that cannot bowl its overs can no longer be lodged. Keeper decision:
 recognised means keeping ≥ `xiRules.keeperMinKeeping` (65) whatever the
-role label; a WK-BAT with keeping 0 does not count. If nobody in the
-squad reaches 65 the emergency-keeper route still applies, so a
-deliberately drafted list stays playable.
+role label; a WK-BAT with keeping 0 does not count. Emergency routes
+prevent injury softlocks: enforcement only bites when the available
+(non-OUT) squad can actually comply. If injuries leave no recognised
+keeper available, or fewer than 5 bowling options / under 20 overs of
+cover in the whole available squad, the best XI stays lodgable —
+emergency keeper and part-timers bowl, as the match model already
+falls back to eligible non-keepers.
 
 One tier scale: canonical 90/80/65 everywhere (UI elite/good/fair/low;
 engine grade elite/strong/sound/weak maps 1:1), replacing 90/82/73/64.
