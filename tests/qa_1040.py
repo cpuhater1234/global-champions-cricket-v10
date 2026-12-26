@@ -75,11 +75,38 @@ with sync_playwright() as pw:
     page.on('pageerror', lambda e: errors.append(str(e)))
     load(page)
 
-    # Skip link + heading guarantee.
+    # Skip link + heading guarantee. Several screens stay mounted while
+    # hidden, so the skip target must be the *visible* main, must keep
+    # that screen's own id, and activating the link must move focus to
+    # a visible element (PR #31 P2: hidden skip target).
     assert page.evaluate("()=>document.querySelector('.gcc1040-skip')?.textContent") == 'Skip to main content'
     assert page.evaluate("()=>document.querySelectorAll('h1').length") >= 1
-    page.keyboard.press('Tab')
+    skip = page.evaluate("""()=>{const link=document.querySelector('.gcc1040-skip');
+      const id=link.getAttribute('href').slice(1);
+      const target=document.getElementById(id);
+      const cs=target?getComputedStyle(target):null;
+      const r=target?.getBoundingClientRect();
+      const hiddenMains=[...document.querySelectorAll('main')]
+        .filter(m=>{const c=getComputedStyle(m);return c.display==='none'
+          ||m.getBoundingClientRect().height===0}).length;
+      return {href:link.getAttribute('href'),tag:target?.tagName,id,
+        display:cs?.display,visibility:cs?.visibility,
+        w:r?.width,h:r?.height,hiddenMains,
+        marked:document.querySelectorAll('[data-gcc1040-target]').length}}""")
+    assert skip['tag'] in ('MAIN', 'H1'), skip
+    assert skip['display'] != 'none' and skip['visibility'] == 'visible', skip
+    assert skip['w'] > 0 and skip['h'] > 0, skip
+    assert skip['marked'] == 1, skip
+    page.locator('.gcc1040-skip').focus()
+    page.keyboard.press('Enter')
     page.wait_for_timeout(200)
+    focused = page.evaluate("""()=>{const el=document.activeElement;
+      const cs=getComputedStyle(el),r=el.getBoundingClientRect();
+      return {id:el.id,tag:el.tagName,display:cs.display,
+        visibility:cs.visibility,w:r.width,h:r.height}}""")
+    assert focused['id'] == skip['id'], (skip, focused)
+    assert focused['display'] != 'none' and focused['visibility'] == 'visible', focused
+    assert focused['w'] > 0 and focused['h'] > 0, focused
 
     # Fixture XI is legal under the new enforcement.
     legal = page.evaluate("""()=>{const s=GCC.state;return {problem:GCC8.read.xiProblem(),
@@ -187,19 +214,37 @@ with sync_playwright() as pw:
     page.screenshot(path=str(OUT / 'error-1280.jpg'), type='jpeg', quality=80)
     page.evaluate("()=>document.querySelector('.gcc1040-banner[data-kind=error]')?.remove()")
 
+    # Save warning + in-session growth (PR #31 P2): warn once, stay quiet
+    # at a steady size after dismissal, warn again after material growth.
     warned = page.evaluate("""async()=>{const old=localStorage.getItem('gcc-save-v10');
+      const banner=()=>document.querySelector('.gcc1040-banner[data-kind=save]');
       try{localStorage.setItem('gcc-save-v10','x'.repeat(3100000))}catch(e){return 'quota'}
       const shown=await GCC_QA1040.checkSaveSize();
-      const el=document.querySelector('.gcc1040-banner[data-kind=save]');
+      const el=banner();
       const text=el?.textContent||'';
       const cs=el?getComputedStyle(el):null,r=el?.getBoundingClientRect();
       const visible=!!el&&cs.display!=='none'&&cs.visibility==='visible'
         &&Number(cs.opacity)>0&&r.width>0&&r.height>0;
+      el?.querySelector('button')?.click();
+      const steadyAgain=await GCC_QA1040.checkSaveSize();
+      const steadyBanner=!!banner();
+      let grown='quota';
+      try{localStorage.setItem('gcc-save-v10','x'.repeat(3700000));
+        grown=await GCC_QA1040.checkSaveSize()}catch(e){}
+      const grownBanner=!!banner();
+      banner()?.remove();
       if(old===null)localStorage.removeItem('gcc-save-v10');else localStorage.setItem('gcc-save-v10',old);
-      el?.remove();
-      return {shown,text,visible}}""")
+      return {shown,text,visible,steadyAgain,steadyBanner,grown,grownBanner}}""")
     assert warned == 'quota' or (warned['shown'] and warned['visible']
-                                  and 'getting large' in warned['text']), warned
+                                  and 'getting large' in warned['text']
+                                  and warned['steadyAgain'] is False
+                                  and warned['steadyBanner'] is False
+                                  and (warned['grown'] == 'quota'
+                                       or (warned['grown'] is True
+                                           and warned['grownBanner']))), warned
+    # Periodic + on-return re-checks are wired, not startup-only.
+    assert 'setInterval(checkSaveSize' in HTML
+    assert 'visibilitychange' in HTML
 
     # 44px targets on table controls + no 320 overflow.
     page.set_viewport_size({'width': 320, 'height': 800})
