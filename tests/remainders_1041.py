@@ -190,10 +190,21 @@ def check_shadow_parity(page, name):
           return r.width>0&&r.height>0&&(r.width<44||r.height<44)})
         .map(e=>e.textContent.trim().slice(0,24));
       const pos=sh.querySelector('.gxi-form-positive,.gxi-tone-positive');
+      const probe=document.createElement('span');
+      probe.className='gxi-form gxi-form-positive'; probe.textContent='+2';
+      const tag=document.createElement('span');
+      tag.className='gxi-tag gxi-tone-positive'; tag.textContent='+2';
+      sh.append(probe,tag);
+      const positive={
+        formBorder:getComputedStyle(probe).borderTopColor,
+        formBefore:getComputedStyle(probe,'::before').backgroundColor,
+        tagBorder:getComputedStyle(tag).borderTopColor,
+        tagBefore:getComputedStyle(tag,'::before').backgroundColor};
+      probe.remove(); tag.remove();
       return {focusVisible:btn.matches(':focus-visible'),
         outlineWidth:c.outlineWidth,outlineStyle:c.outlineStyle,
         outlineColor:c.outlineColor,outlineOffset:c.outlineOffset,
-        boxShadow:c.boxShadow,
+        boxShadow:c.boxShadow,positive,
         mirrored:css.includes('QA/a11y parity inside the Playing XI shadow root')
           &&css.includes('@media (forced-colors:active)')
           &&css.includes('@media (prefers-reduced-motion:reduce)')
@@ -204,6 +215,10 @@ def check_shadow_parity(page, name):
     assert shadow['outlineColor'] == 'rgb(12, 21, 28)', shadow
     assert shadow['outlineOffset'] in ('0px', '0'), shadow
     assert 'rgb(231, 168, 66)' in shadow['boxShadow'] and '5px' in shadow['boxShadow'], shadow
+    green = 'rgb(143, 189, 115)'
+    assert shadow['positive'] == {
+        'formBorder': green, 'formBefore': green,
+        'tagBorder': green, 'tagBefore': green}, (name, shadow)
     assert shadow['mirrored'] and not shadow['small'], (name, shadow)
     print(f'remainders_1041 {name} shadow parity OK')
 
