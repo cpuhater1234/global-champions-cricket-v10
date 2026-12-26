@@ -11931,6 +11931,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     // recorded deal ledger, never an assumed fresh allowance of two.
     const tradesRemaining = (() => {
       if (year <= 2008) return 0;
+      // A recorded custom cap wins even live: the engine read assumes
+      // the standard cap of two, so it would hide a legacy allowance.
+      const capRawLive = state.tradeAllowance ?? state.customTradeAllowance
+        ?? state.dynasty?.tradeAllowance
+        ?? state.dynasty?.tradeAllowanceByYear?.[year]?.[userAbbr]
+        ?? state.dynasty?.tradeAllowanceByYear?.[year];
+      if (capRawLive != null && Number.isFinite(Number(capRawLive))) {
+        const capLive = Math.max(0, Number(capRawLive));
+        const dealsLive = Number(state.dynasty?.tradeDealsByYear?.[year]?.[userAbbr] ?? 0);
+        const usedLive = Math.max(Number.isFinite(dealsLive) ? dealsLive : 0,
+          state.dynasty?.midseasonDone?.[year] ? capLive : 0);
+        return Math.max(0, capLive - usedLive);
+      }
       if (isLiveState && typeof window !== 'undefined') {
         try {
           const allowance = Number(window.GCC8?.read?.tradeAllowance?.());
