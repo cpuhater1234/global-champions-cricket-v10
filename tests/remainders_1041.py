@@ -116,7 +116,17 @@ with sync_playwright() as pw:
     page.wait_for_timeout(500)
     csp += page.evaluate('()=>window.__cspViolations||[]')
     assert not csp, f'CSP violations: {csp[:3]}'
+    # Detector proof in Chromium too (not just firefox/webkit): a
+    # deliberately blocked external image must raise
+    # securitypolicyviolation, so the zero-violation assert above
+    # cannot pass with a dead listener.
+    page.evaluate("()=>{const i=document.createElement('img');"
+                  "i.src='https://example.invalid/csp-probe.png';"
+                  "document.body.append(i)}")
+    page.wait_for_function(
+        "()=>(window.__cspViolations||[]).length>0", timeout=5000)
     assert not errors, errors[:3]
+    print('remainders_1041 chromium CSP OK')
 
     # Legacy custom allowance: cap 4, one deal used -> 3 remaining,
     # brief line shows it. Standard shape still 2-1=1.
@@ -250,13 +260,36 @@ with sync_playwright() as pw:
       const other = Object.keys(st.teams).find(a => a !== st.userClub.abbr);
       const keep = {y: st.year, dyn: st.dynasty};
       let pickProblem;
+      // The fixture save's full squad has no recognised keeper, which
+      // would block any package on squad shape; make the squad
+      // legitimately valid (keeper + bowling cover) for this probe
+      // and restore every touched rating afterwards.
+      const byId = new Map(st.pool.map(pl => [pl.id, pl]));
+      const ownPlayers = st.teams[st.userClub.abbr]
+        .map(id => byId.get(id)).filter(Boolean);
+      const keepRatings = ownPlayers.map(p => [p, p.keeping, p.bowl, p.maxOvers]);
       try {
+        if (ownPlayers[0]) ownPlayers[0].keeping = 90;
+        ownPlayers.slice(0, 6).forEach(p => {
+          p.bowl = Math.max(p.bowl || 0, 80); p.maxOvers = 4; });
         st.year = 2009;
+        // Valid same-round fixture: both clubs are in the lottery
+        // with an ordinary R1 slot each and no pickOwners override,
+        // so each club owns its own R1 (identity round+original
+        // club). Clean trade ledger so allowance cannot block.
         st.dynasty = Object.assign({}, st.dynasty,
-          {offseason: {phase: 'market', pickOwners: {}}});
+          {tradeDealsByYear: {}, transactions: [],
+           offseason: {phase: 'market', pickOwners: {},
+             lottery: [st.userClub.abbr, other],
+             ordinaryPickCounts: {[st.userClub.abbr]: 1, [other]: 1},
+             draftNeeds: {[st.userClub.abbr]: 1, [other]: 1}}});
         pickProblem = GCC8.read.packageProblem({club: other, give: [],
           take: [], givePicks: ['R1'], takePicks: ['R1'], mid: false});
-      } finally { st.year = keep.y; st.dynasty = keep.dyn; }
+      } finally {
+        st.year = keep.y; st.dynasty = keep.dyn;
+        keepRatings.forEach(([p, keeping, bowl, maxOvers]) => {
+          p.keeping = keeping; p.bowl = bowl; p.maxOvers = maxOvers; });
+      }
       const base = JSON.parse(JSON.stringify(st));
       const frac = GCCSeasonHub.model(Object.assign({}, base,
         {year: 2009, round: 1, customTradeAllowance: 1.5,
@@ -276,7 +309,10 @@ with sync_playwright() as pw:
       return {pickProblem, frac, suppliedQual,
               dupReason: dup?.xiBlockingReason, suppliedBrief};
     }""")
-    assert 'both sides' not in (fix['pickProblem'] or ''), fix
+    # Exact validity, not merely absence of the old both-sides error:
+    # an R1-for-R1 swap between two clubs that each own their R1 is
+    # a legal package, so packageProblem must return ''.
+    assert fix['pickProblem'] == '', fix
     assert fix['frac'] == 0, fix
     assert fix['suppliedQual'] is True, fix
     assert 'duplicate selection' in (fix['dupReason'] or ''), fix
