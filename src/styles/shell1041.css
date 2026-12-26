@@ -1,3 +1,31 @@
-/* v10.41 focus parity (PR #33): dark outline clears paper, gold halo clears indigo. */
-:focus-visible{outline:3px solid var(--gcc-focus-ring-dark);outline-offset:0;box-shadow:0 0 0 5px var(--gcc-focus-ring-light)}
-@media (forced-colors:active){:focus-visible{outline:3px solid Highlight;box-shadow:none}}
+/* v10.41 QA/a11y shell (carries PR #33 token and focus fixes).
+   Skip link, global error/save banners, two-colour focus ring on every
+   focusable (3px dark outline at 0 offset clears paper, 5px gold halo
+   clears indigo), 44px targets for table/selector controls,
+   forced-colours support. Colours come from tokens.css. */
+.gcc1040-skip{position:absolute;left:12px;top:-64px;z-index:10000;background:var(--gcc-paper);color:var(--gcc-surface-base);
+  padding:12px 16px;min-height:44px;font-weight:700;text-decoration:none;border:3px solid var(--gcc-surface-base)}
+.gcc1040-skip:focus-visible{top:12px}
+.gcc1040-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.gcc1040-banner{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;display:flex;gap:12px;
+  align-items:center;justify-content:space-between;background:var(--gcc-surface-base);color:var(--gcc-paper);
+  border:2px solid var(--gcc-alert);padding:12px 16px;font-size:15px;line-height:1.45}
+.gcc1040-banner[data-kind="save"]{border-color:var(--gcc-focus-ring-light)}
+.gcc1040-banner[data-kind="error"]{z-index:10001}
+.gcc1040-banner button{min-height:44px;min-width:44px;padding:8px 14px;background:var(--gcc-paper);color:var(--gcc-surface-base);
+  border:0;font-weight:700;cursor:pointer}
+/* `:root :focus-visible` ties the specificity of older component rules
+   (for example the v10.39 input focus rule) and wins by document order
+   because this sheet is emitted late. Header and selected-nav rules in
+   shell1031 stay more specific so their inset accent underline survives. */
+:root :focus-visible{outline:3px solid var(--gcc-focus-ring-dark);outline-offset:0;box-shadow:0 0 0 5px var(--gcc-focus-ring-light)}
+td button,th button,summary,select{min-height:44px}
+td button,th button{min-width:44px}
+@media (forced-colors:active){
+  .gcc1040-banner,.gcc1040-skip{forced-color-adjust:none}
+  /* System Highlight must beat the more specific header/nav focus rules. */
+  :root :focus-visible{outline:3px solid Highlight!important;box-shadow:none!important}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

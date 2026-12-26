@@ -53,12 +53,15 @@ rep('<meta charset="UTF-8" />',
 # (hub adapter, trade desk, offseason block) sees the same number.
 rep("function seasonTradeAllowance(abbr){if(state.year<=2008)return 0;"
     "return Math.max(0,2-(seasonTradeCounts()[abbr]||0))}",
+    "function finalsQualifierCount(){try{const v=Math.floor(Number(window.GCC_RATINGS?.xiRules?.()?.finalsQualifiers));"
+    "return Number.isFinite(v)&&v>0?v:4}catch{return 4}}"
     "function seasonTradeCap(abbr){const d=state.dynasty||{},"
     "raw=state.tradeAllowance??state.customTradeAllowance"
     "??d.tradeAllowance??d.tradeAllowanceByYear?.[state.year]?.[abbr]"
-    "??d.tradeAllowanceByYear?.[state.year];"
-    "return raw!=null&&Number.isFinite(Number(raw))"
-    "?Math.max(0,Math.floor(Number(raw))):2}"
+    "??d.tradeAllowanceByYear?.[state.year],"
+    "n=typeof raw==='number'?raw:"
+    "(typeof raw==='string'&&raw.trim()!=='')?Number(raw):NaN;"
+    "return Number.isFinite(n)?Math.max(0,Math.floor(n)):2}"
     "function seasonTradeAllowance(abbr){if(state.year<=2008)return 0;"
     "return Math.max(0,seasonTradeCap(abbr)-(seasonTradeCounts()[abbr]||0))}",
     'engine seasonTradeCap')
@@ -74,15 +77,14 @@ rep('tradeAllowance:abbr=>seasonTradeAllowance(abbr||state.userClub.abbr)',
     'tradeAllowance:abbr=>seasonTradeAllowance(abbr||state.userClub.abbr),'
     'tradeCap:abbr=>seasonTradeCap(abbr||state.userClub.abbr),'
     'standings:()=>Object.values(state.table||{}).sort((a,b)=>b.pts-a.pts||b.w-a.w||b.nrr-a.nrr),'
+    'finalsQualifiers:()=>finalsQualifierCount(),'
     'finalsQualification:(supplied)=>{const st=supplied||state;'
     'const recorded=st.finals?.qualifiedTopFour??st.qualifiedTopFour;'
     'if(recorded!=null)return Boolean(recorded);'
     'const pos=Number(st.regularSeasonPosition);'
     'if(!Number.isFinite(pos)||pos<=0)return null;'
-    'let qualifiers=4;'
-    'try{qualifiers=Number(window.GCC_RATINGS?.xiRules?.()?.finalsQualifiers??4)}catch{}'
-    'return pos<=qualifiers}',
-    'engine standings/tradeCap/finalsQualification reads')
+    'return pos<=finalsQualifierCount()}',
+    'engine standings/tradeCap/finalsQualifier reads')
 rep(r'\${read.tradeAllowance()} of 2 trades left',
     r'\${read.tradeAllowance()} of \${read.tradeCap()} trades left',
     'trade desk denominator')
@@ -109,25 +111,68 @@ rep("    if(mid){state.cpuXIs??={};refreshCpuXIs();}",
     "if(mid){state.cpuXIs??={};refreshCpuXIs();}",
     'duplicate XI guard')
 # Finals snapshot: record the qualification decision when the regular
-# season finishes, so later table movement cannot rewrite it.
+# season finishes, so later table movement cannot rewrite it. The cut
+# comes from the engine rule/snapshot count, never a literal in 10.41.
+rep('  function finishRegularSeason() {',
+    "  function finalsQualifierCount(){try{const v=Math.floor(Number(window.GCC8_ENGINE_READ?.finalsQualifiers?.()"
+    "??window.GCC_RATINGS?.xiRules?.()?.finalsQualifiers));return Number.isFinite(v)&&v>0?v:4}catch{return 4}}\n"
+    "  function qualifiedForFinals(){if(state.qualifiedTopFour!=null)return Boolean(state.qualifiedTopFour);"
+    "const p=Number(state.regularSeasonPosition);"
+    "return Number.isFinite(p)&&p>0?p<=finalsQualifierCount():false}\n\n"
+    '  function finishRegularSeason() {',
+    'UI qualifier helpers')
 rep('    state.regularSeasonPosition = standings().findIndex(x => x.club.abbr === state.userClub.abbr) + 1;',
     '    state.regularSeasonPosition = standings().findIndex(x => x.club.abbr === state.userClub.abbr) + 1;'
-    ' state.qualifiedTopFour = state.regularSeasonPosition <= 4;',
+    ' state.qualifiedTopFour = state.regularSeasonPosition <= finalsQualifierCount();',
     'finals qualification snapshot')
+rep('    if (state.regularSeasonPosition <= 4) showFinalsQualification();',
+    '    if (state.qualifiedTopFour) showFinalsQualification();',
+    'finals modal uses qualification snapshot')
+assert s.count('state.regularSeasonPosition <= 4') == 5
+s = s.replace('state.regularSeasonPosition <= 4', 'qualifiedForFinals()')
+rep('    if ((state.regularSeasonPosition || 99) <= 4) prepareFinals();',
+    '    if (qualifiedForFinals()) prepareFinals();',
+    'post-season CTA uses qualification snapshot')
+rep('    let indexes = [0,1,2,3,4].filter(i => i < st.length);\n'
+    '    if (userIndex > 4) indexes = [0,1,2,3,userIndex];\n'
+    '    const rows = indexes.map(i => ({ ...st[i], rank:i+1 }));\n'
+    '    $(\'ladderSnapshot\').innerHTML = rows.map((x, rowIndex) => {\n'
+    '      const cut = x.rank === 4;',
+    '    const qualifiers = finalsQualifierCount();\n'
+    '    let indexes = Array.from({ length: qualifiers + 1 }, (_, i) => i).filter(i => i < st.length);\n'
+    '    if (userIndex >= qualifiers) indexes = [...Array(qualifiers).keys(), userIndex];\n'
+    '    const rows = indexes.map(i => ({ ...st[i], rank:i+1 }));\n'
+    '    $(\'ladderSnapshot\').innerHTML = rows.map((x, rowIndex) => {\n'
+    '      const cut = x.rank === qualifiers;',
+    'ladder snapshot uses engine qualifier count')
+assert s.count('pos <= 4') == 1 and s.count('pos<=4') == 3
+s = s.replace('pos <= 4', 'pos <= finalsQualifierCount()')
+s = s.replace('pos<=4', 'pos <= finalsQualifierCount()')
+assert s.count('pos===5') == 2
+s = s.replace('pos===5', 'pos === finalsQualifierCount() + 1')
 rep(r"clubByAbbr(abbr).name} has already completed two trades",
     r"clubByAbbr(abbr).name} has already completed \${seasonTradeCap(abbr)} trades",
     'package block cap copy')
 
-# PR #33 focus parity, incorporated correctly into 10.41 (PR #33
-# superseded; do not merge it): shadow-root focus ring + 44px targets,
-# global two-colour ring from tokens, display-label tiers 90/80/65.
+# PR #33 icon fallback escape: the engine chunk is assembled inside a
+# new Function(...) template literal, so an unescaped ${...} here is
+# evaluated against the outer scope and emits undefined into the icon
+# function. Keep the lookup for the generated engine code.
+rep('${P[name]||P.cricket}', r'\${P[name]||P.cricket}',
+    'icon fallback escape')
+
+# PR #33 focus parity, carried into 10.41 (do not merge the closed PR #33):
+# shadow-root focus ring + 44px targets + positive-state parity, the
+# tokenised global two-colour ring replacing the old raw-hex/!important
+# shell, and display-label tiers 90/80/65.
 shadow = list(re.finditer(r'window\.playingXiCSS=("(?:[^"\\]|\\.)*");', s))
 assert len(shadow) == 1, ('playingXiCSS anchor', len(shadow))
 m = shadow[0]
 css = json.loads(m.group(1)) + '\n' + src('src/styles/playingXi1041.css')
 s = s[:m.start(1)] + json.dumps(css) + s[m.end(1):]
-rep('</style></head>', src('src/styles/shell1041.css') + '</style></head>',
-    'shell1041 focus parity')
+rep('<style>' + src('src/styles/shell1040.css') + '</style>',
+    '<style>' + src('src/styles/shell1041.css') + '</style>',
+    'shell1041 QA shell replaces shell1040')
 rep("    if (n >= 90) return 'Elite';\n    if (n >= 82) return 'Strong';\n"
     "    if (n >= 73) return 'Sound';\n    if (n >= 64) return 'Thin';\n"
     "    return 'Weak';",

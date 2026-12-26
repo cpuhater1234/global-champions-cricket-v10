@@ -20,6 +20,13 @@
     return { id: r.id, abbr: r.abbr, name: r.name, shortName: r.shortName, isUser: r.isUser };
   }
 
+  function ordinalLabel(n) {
+    const value = Number(n);
+    const rem100 = value % 100;
+    if (rem100 >= 11 && rem100 <= 13) return `${value}th`;
+    return `${value}${({ 1: 'st', 2: 'nd', 3: 'rd' }[value % 10] || 'th')}`;
+  }
+
   function formatNrr(val) {
     if (val == null || Number.isNaN(Number(val))) return '0.000';
     const n = Number(val);
@@ -207,8 +214,10 @@
         ?? state.dynasty?.tradeAllowance
         ?? state.dynasty?.tradeAllowanceByYear?.[year]?.[userAbbr]
         ?? state.dynasty?.tradeAllowanceByYear?.[year];
-      const cap = Number.isFinite(Number(capRaw)) && capRaw != null
-        ? Math.max(0, Math.floor(Number(capRaw))) : 2;
+      const capNum = typeof capRaw === 'number'
+        ? capRaw
+        : typeof capRaw === 'string' && capRaw.trim() !== '' ? Number(capRaw) : NaN;
+      const cap = Number.isFinite(capNum) ? Math.max(0, Math.floor(capNum)) : 2;
       const saved = state.dynasty?.tradeDealsByYear?.[year];
       let deals;
       if (saved) {
@@ -276,6 +285,22 @@
       }
       const recorded = state.finals?.qualifiedTopFour ?? state.qualifiedTopFour;
       return recorded == null ? null : Boolean(recorded);
+    })();
+
+    // Engine owns the qualifier cut. The adapter consumes it for the
+    // ladder mini/brief display only and never decides qualification.
+    const finalsCut = (() => {
+      if (typeof window !== 'undefined') {
+        try {
+          const n = Math.floor(Number(window.GCC8?.read?.finalsQualifiers?.()));
+          if (Number.isFinite(n) && n > 0) return n;
+        } catch { /* fall through to engine rules */ }
+        try {
+          const n = Math.floor(Number(window.GCC_RATINGS?.xiRules?.()?.finalsQualifiers));
+          if (Number.isFinite(n) && n > 0) return n;
+        } catch { /* fall back below */ }
+      }
+      return 4;
     })();
 
     let primaryRoute = null;
@@ -380,8 +405,6 @@
 
     if (!isSeasonComplete) {
       actions.push({ type: 'PREPARE_AND_PLAY' });
-    } else if (primaryRoute === '@05' && !canEditXI) {
-      actions.push({ type: 'OPEN_EDIT_XI' });
     } else if (primaryRoute === '@09') {
       actions.push({ type: 'ENTER_FINALS' });
     } else if (primaryRoute === '@10') {
@@ -426,23 +449,25 @@
       noResult: f.noResult,
       abandoned: f.abandoned,
     }));
-    const ladderMini = standings.slice(0, 4);
-    if (userStanding && userStanding.position > 4) ladderMini.push(userStanding);
+    const ladderMini = standings.slice(0, finalsCut);
+    if (userStanding && userStanding.position > finalsCut) ladderMini.push(userStanding);
     const briefLines = [];
     briefLines.push({
       label: 'XI',
       text: xiReadiness.xiReady ? ('Playing XI ready' + ((()=>{try{const a=isLiveState?String(window.GCC8?.read?.xiAdvisory?.()||''):String(state.xiAdvisory||'');return a?' — '+a:''}catch{return ''}})())) : xiReadiness.reason || 'Playing XI incomplete',
     });
     if (userStanding) {
-      const fourth = standings[3];
-      const fifth = standings[4];
+      const lastQualifier = standings[finalsCut - 1];
+      const firstChaser = standings[finalsCut];
       let gapText = '';
-      if (userStanding.position <= 4 && fifth) {
-        const gap = userStanding.points - fifth.points;
-        gapText = gap > 0 ? ` · ${gap} pt${gap === 1 ? '' : 's'} clear of 5th` : ' · level with 5th';
-      } else if (userStanding.position > 4 && fourth) {
-        const gap = fourth.points - userStanding.points;
-        gapText = gap > 0 ? ` · ${gap} pt${gap === 1 ? '' : 's'} behind 4th` : ' · level with 4th';
+      if (userStanding.position <= finalsCut && firstChaser) {
+        const gap = userStanding.points - firstChaser.points;
+        const boundary = ordinalLabel(finalsCut + 1);
+        gapText = gap > 0 ? ` · ${gap} pt${gap === 1 ? '' : 's'} clear of ${boundary}` : ` · level with ${boundary}`;
+      } else if (userStanding.position > finalsCut && lastQualifier) {
+        const gap = lastQualifier.points - userStanding.points;
+        const boundary = ordinalLabel(finalsCut);
+        gapText = gap > 0 ? ` · ${gap} pt${gap === 1 ? '' : 's'} behind ${boundary}` : ` · level with ${boundary}`;
       }
       briefLines.push({
         label: 'Ladder',
