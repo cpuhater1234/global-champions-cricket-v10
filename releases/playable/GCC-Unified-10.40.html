@@ -17149,6 +17149,7 @@ select._input_16eew_326{appearance:auto;cursor:pointer}
   align-items:center;justify-content:space-between;background:#0c151c;color:#f3efe5;
   border:2px solid #c75649;padding:12px 16px;font-size:15px;line-height:1.45}
 .gcc1040-banner[data-kind="save"]{border-color:#e7a842}
+.gcc1040-banner[data-kind="error"]{z-index:10001}
 .gcc1040-banner button{min-height:44px;min-width:44px;padding:8px 14px;background:#f3efe5;color:#0c151c;
   border:0;font-weight:700;cursor:pointer}
 :focus-visible{outline:3px solid #e7a842!important;outline-offset:2px;box-shadow:0 0 0 5px #0c151c}
@@ -17167,7 +17168,11 @@ td button,th button{min-width:44px}
 (() => {
   const SAVE_KEY = 'gcc-save-v10';
   const SAVE_WARN_CHARS = 3000000; // localStorage quotas sit near 5M chars
-  let saveWarned = false;
+  const SAVE_REWARN_GROWTH_CHARS = 500000;
+  const SAVE_REWARN_RATIO_GROWTH = 0.05;
+  const SAVE_CHECK_INTERVAL_MS = 60000;
+  let saveWarnedAtChars = -1;
+  let saveWarnedAtRatio = -1;
 
   function banner(kind, text, role) {
     document.querySelector(`.gcc1040-banner[data-kind="${kind}"]`)?.remove();
@@ -17196,39 +17201,112 @@ td button,th button{min-width:44px}
   }
 
   async function checkSaveSize() {
-    if (saveWarned) return false;
     let chars = 0;
     try { chars = (localStorage.getItem(SAVE_KEY) || '').length; } catch { /* storage unavailable */ }
-    let nearQuota = chars > SAVE_WARN_CHARS;
-    if (!nearQuota && navigator.storage?.estimate) {
+    let ratio = -1;
+    if (navigator.storage?.estimate) {
       try {
         const { usage, quota } = await navigator.storage.estimate();
-        nearQuota = quota > 0 && usage / quota > 0.8;
+        if (quota > 0) ratio = usage / quota;
       } catch { /* estimate unavailable */ }
     }
+    const nearQuota = chars > SAVE_WARN_CHARS || ratio > 0.8;
     if (!nearQuota) return false;
-    saveWarned = true;
+    // Never cover the error banner's Reload action: both banners are
+    // fixed to the same corner, so defer the save warning until the
+    // error is gone (the periodic re-check will raise it then).
+    if (document.querySelector('.gcc1040-banner[data-kind="error"]')) return false;
+    if (document.querySelector('.gcc1040-banner[data-kind="save"]')) return false;
+    // Warn once, then again only if the save keeps growing materially
+    // during the session: dismissing must not silence a save that is
+    // still swelling toward the quota, and a steady save must not nag
+    // on every periodic re-check.
+    const firstWarning = saveWarnedAtChars < 0;
+    // An unavailable estimate is ratio -1, not a baseline: comparing a
+    // later real ratio against -1 would re-warn with no material
+    // growth. Ratio growth only counts from a recorded real ratio.
+    const grewMaterially = chars >= saveWarnedAtChars + SAVE_REWARN_GROWTH_CHARS
+      || (saveWarnedAtRatio >= 0 && ratio > 0.8
+        && ratio >= saveWarnedAtRatio + SAVE_REWARN_RATIO_GROWTH);
+    if (!firstWarning && !grewMaterially) {
+      // Establish the ratio baseline silently once an estimate exists,
+      // so future growth is measured from reality, not from -1.
+      if (saveWarnedAtRatio < 0 && ratio >= 0) saveWarnedAtRatio = ratio;
+      return false;
+    }
+    saveWarnedAtChars = chars;
+    if (ratio >= 0) saveWarnedAtRatio = ratio;
     banner('save',
       'Your saved career is getting large for this browser\'s storage. It still saves, but finishing older seasons keeps it healthy.',
       'status');
     return true;
   }
 
+  function isVisible(el) {
+    if (!el?.isConnected) return false;
+    for (let node = el; node && node !== document.body; node = node.parentElement) {
+      if (node.hidden || node.inert || node.getAttribute?.('aria-hidden') === 'true') return false;
+    }
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0) return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }
+
+  function visibleMainTarget() {
+    // Several screens live in the DOM at once and hidden ones stay
+    // mounted, so the first <main> is often a hidden screen. The skip
+    // link must land on the main region the player can actually see:
+    // the largest visible main, else the visible heading itself.
+    const mains = [...document.querySelectorAll('main, [role="main"]')]
+      .filter(isVisible)
+      .sort((a, b) => {
+        const ra = a.getBoundingClientRect();
+        const rb = b.getBoundingClientRect();
+        return rb.width * rb.height - ra.width * ra.height;
+      });
+    if (mains.length) return mains[0];
+    return [...document.querySelectorAll('h1:not(.gcc1040-sr-only)')].find(isVisible) || null;
+  }
+
   function ensureLandmarks() {
-    if (!document.querySelector('.gcc1040-skip')) {
-      const skip = document.createElement('a');
+    let skip = document.querySelector('.gcc1040-skip');
+    if (!skip) {
+      skip = document.createElement('a');
       skip.className = 'gcc1040-skip';
-      skip.href = '#gcc-main';
       skip.textContent = 'Skip to main content';
+      skip.addEventListener('click', (event) => {
+        const target = visibleMainTarget();
+        if (!target) return;
+        event.preventDefault();
+        ensureLandmarks();
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+        target.scrollIntoView();
+      });
       document.body.prepend(skip);
     }
-    const main = document.querySelector('main') || document.querySelector('h1')?.parentElement;
-    if (main && !document.getElementById('gcc-main')) {
-      main.id = 'gcc-main';
-      main.tabIndex = -1;
+    const target = visibleMainTarget();
+    if (target) {
+      // Never overwrite a screen's own id (dynastyMain, g8stage, ...):
+      // point the skip link at whatever id the visible main already
+      // has, and only mint #gcc-main for a main with no id.
+      if (!target.id) target.id = 'gcc-main';
+      if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+      if (target.dataset.gcc1040Target !== '1') target.dataset.gcc1040Target = '1';
+      const href = `#${target.id}`;
+      if (skip.getAttribute('href') !== href) skip.href = href;
+      // Clear stale markers from screens that have since hidden, so a
+      // later screen change cannot resurrect a hidden skip target.
+      document.querySelectorAll('[data-gcc1040-target]').forEach((el) => {
+        if (el !== target) {
+          delete el.dataset.gcc1040Target;
+          if (el.id === 'gcc-main') el.removeAttribute('id');
+        }
+      });
     }
     const ours = document.querySelector('h1.gcc1040-sr-only');
-    if (!document.querySelector('h1:not(.gcc1040-sr-only)')) {
+    if (![...document.querySelectorAll('h1:not(.gcc1040-sr-only)')].some(isVisible)) {
       if (!ours) {
         const h1 = document.createElement('h1');
         h1.className = 'gcc1040-sr-only';
@@ -17247,6 +17325,12 @@ td button,th button{min-width:44px}
   const start = () => {
     ensureLandmarks();
     checkSaveSize();
+    // A career save grows during a session (seasons, archive, ledger),
+    // so a startup-only check misses the moment it nears the quota.
+    setInterval(checkSaveSize, SAVE_CHECK_INTERVAL_MS);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkSaveSize();
+    });
     let queued = false;
     new MutationObserver(() => {
       if (queued) return;

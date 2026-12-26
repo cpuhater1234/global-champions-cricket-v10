@@ -18,12 +18,21 @@ One form vocabulary: ≥2 In form, ≥1 Finding rhythm, ≤−1 Quiet spell,
 ≤−2 Searching for form, else Steady.
 
 Accessibility/QA shell (`qa1040.js` + `shell1040.css`): skip link to
-main content, heading guarantee, two-colour `:focus-visible` ring,
-44px table/selector targets, forced-colours and reduced-motion rules,
-theme-color, global error banner (reload, save untouched claim), and a
-save-size warning past ~3M chars or 80% storage quota.
+the visible main content (hidden screens stay mounted, so the target
+is the largest visible main and keeps its own id), heading guarantee,
+two-colour `:focus-visible` ring, 44px table/selector targets,
+forced-colours and reduced-motion rules, theme-color, global error
+banner (reload, save untouched claim), and a save-size warning past
+~3M chars or 80% storage quota, re-checked every 60s and on tab
+return so in-session growth is caught, re-warning only after material
+growth. Review-finding dispositions and earlier merged remainders are
+tracked in `findings-ledger.md`.
 
-Cross-browser: `tests/qa_1040.py` launches Firefox/WebKit smoke where
-binaries exist and skips honestly where they do not (not installed in
-the current environment — Chromium only verified; CI matrix still
-outstanding). Screenshots: hub 1280/320, error banner 1280 (real JPGs).
+Cross-browser: `tests/qa_1040.py` launches a Firefox/WebKit smoke
+(title loads, QA shell + skip link present). Locally it skips honestly
+where a binary is not installed; with `GCC_REQUIRE_BROWSERS=1` a
+missing/unlaunchable browser is a hard failure instead of a skip. CI
+(`.github/workflows/verify.yml`) installs chromium+firefox+webkit and
+sets `GCC_REQUIRE_BROWSERS=1`, so a green CI run proves the smoke ran
+in all three engines. Screenshots: hub 1280/320, error banner 1280
+(real JPGs).

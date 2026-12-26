@@ -223,4 +223,6 @@ letter tiers. One form vocabulary
 Skip link, heading guarantee, two-colour focus ring (3px gold outline,
 2px offset, dark outer band — Colour roles), 44px table
 targets, global error banner, save-size warning, forced-colours.
-Firefox/WebKit smoke attempted in tests; binaries not in current env.
+Firefox/WebKit smoke in `tests/qa_1040.py`; CI installs all three
+engines and sets `GCC_REQUIRE_BROWSERS=1` so a missing browser fails
+the run instead of skipping.
