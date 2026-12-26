@@ -3,8 +3,9 @@ allowance (PR #29), canonical dossier tiers (frozen drift), PR #25
 ratingTier fallback audit. Screenshots hub 1280/320."""
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-import http.server, json, threading
+import http.server, json, os, threading
 
+REQUIRE_BROWSERS = os.environ.get('GCC_REQUIRE_BROWSERS', '').strip().lower() in ('1', 'true', 'yes')
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / 'releases/playable/GCC-Unified-10.41.html'
 SAVE = json.loads((ROOT / 'tests/fixtures/sav.json').read_text(encoding='utf-8'))
@@ -39,6 +40,39 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f'http://127.0.0.1:{srv.server_port}/'
 
 with sync_playwright() as pw:
+    # CSP must hold in every engine, not just Chromium: load the
+    # playable in firefox/webkit and fail on any CSP console violation
+    # or page error (hard failure under GCC_REQUIRE_BROWSERS, as CI).
+    for name in ('firefox', 'webkit'):
+        try:
+            b = getattr(pw, name).launch()
+        except Exception as e:
+            if REQUIRE_BROWSERS:
+                raise AssertionError(
+                    f'GCC_REQUIRE_BROWSERS is set but {name} cannot launch; '
+                    f'install it (playwright install {name}): {e}') from e
+            print(f'remainders_1041 {name} CSP SKIPPED (not installed)')
+            continue
+        try:
+            p = b.new_page(viewport={'width': 1280, 'height': 900})
+            errs, viols = [], []
+            p.on('pageerror', lambda e: errs.append(str(e)))
+            p.on('console', lambda m: viols.append(m.text)
+                 if 'Content Security Policy' in m.text else None)
+            p.goto(URL, wait_until='domcontentloaded')
+            p.evaluate(
+                'v=>{localStorage.clear();for(const[k,x]of Object.entries(v))'
+                'if(k!=="gcc-active-tab")localStorage.setItem(k,x)}', SAVE)
+            p.reload(wait_until='domcontentloaded')
+            p.wait_for_timeout(500)
+            p.get_by_role('button', name='Continue career', exact=True).click()
+            p.wait_for_function("()=>GCC8.ui.view==='season'")
+            p.wait_for_timeout(500)
+            assert not viols, f'{name} CSP violations: {viols[:3]}'
+            assert not errs, f'{name} page errors: {errs[:3]}'
+            print(f'remainders_1041 {name} CSP OK')
+        finally:
+            b.close()
     browser = pw.chromium.launch()
     page = browser.new_page(viewport={'width': 1280, 'height': 900})
     errors, csp = [], []
@@ -82,6 +116,26 @@ with sync_playwright() as pw:
     assert res['standard'] == 1, res
     assert res['brief'] == '3 remaining', res
     assert res['tiers'] == ['Elite', 'Elite', 'Good', 'Good', 'Fair', 'Fair', 'Low'], res
+    # Live custom cap: recorded on the live state itself, the engine
+    # read (standard cap two) must not hide it. Cap 4, one deal -> 3.
+    live = page.evaluate("""() => {
+      const st = GCC.state, keep = {y: st.year, r: st.round,
+        cap: st.customTradeAllowance,
+        deals: st.dynasty?.tradeDealsByYear};
+      try {
+        st.year = 2009; st.round = 1; st.customTradeAllowance = 4;
+        st.dynasty = Object.assign({}, st.dynasty,
+          {tradeDealsByYear: {2009: {[st.userClub.abbr]: 1}}});
+        return GCCSeasonHub.model().tradesRemaining;
+      } finally {
+        st.year = keep.y; st.round = keep.r;
+        if (keep.cap === undefined) delete st.customTradeAllowance;
+        else st.customTradeAllowance = keep.cap;
+        st.dynasty = Object.assign({}, st.dynasty,
+          {tradeDealsByYear: keep.deals});
+      }
+    }""")
+    assert live == 3, f'live custom cap hidden by engine read: {live}'
 
     page.screenshot(path=str(OUT / 'hub-1280.jpg'), type='jpeg', quality=80)
     page.set_viewport_size({'width': 320, 'height': 700})
