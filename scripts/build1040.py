@@ -26,25 +26,41 @@ def src(p):
 
 
 # Keeper decision: recognised = keeping >= xiRules.keeperMinKeeping (65),
-# whatever the role label. A WK-BAT with keeping 0 no longer counts. If no
-# squad member reaches the bar the emergency-keeper route still applies,
-# so a deliberately drafted list stays playable.
-# Bowling cover: the XI must be able to bowl 20 legal overs. Workload is
-# capped at 4 per bowler, so cover >= 20 also guarantees >= 5 options
-# (xiRules.minBowlingOptions). Engine owns both thresholds.
+# whatever the role label. A WK-BAT with keeping 0 no longer counts.
+# Bowling cover: the XI must be able to bowl 20 legal overs with at
+# least xiRules.minBowlingOptions options. Engine owns both thresholds.
+# Emergency routes (no softlock): enforcement only bites when the
+# *available* (non-OUT) squad can actually comply. If injuries leave no
+# recognised keeper available, or fewer than 5 bowling options / under
+# 20 overs of cover in the whole available squad, the best XI the user
+# can name stays lodgable -- emergency keeper / part-timers bowl, as the
+# match model already falls back to eligible non-keepers. Feasibility is
+# checked exactly enough: for each available recognised keeper (or none),
+# keeper + highest-workload options + highest-workload fill maximises
+# cover among XIs meeting the keeper and option-count constraints.
 rep(
     "if(!xi.some(id=>isKeeper(pById(id)))&&roster(state.userClub.abbr).some(isKeeper))"
     "return 'Select a recognised wicketkeeper before the next match.';return ''}",
     "const rules=R.xiRules?R.xiRules():{keeperMinKeeping:65,minBowlingOptions:5};"
     "const recognised=p=>Number(p?.keeping||0)>=rules.keeperMinKeeping;"
-    "if(!xi.some(id=>recognised(pById(id)))&&roster(state.userClub.abbr).some(recognised))"
+    "const available=roster(state.userClub.abbr).filter(healthyForSelection);"
+    "if(!xi.some(id=>recognised(pById(id)))&&available.some(recognised))"
     "return 'Select a recognised wicketkeeper before the next match.';"
-    "const cover=xi.reduce((sum,id)=>sum+R.bowlingWorkload(pById(id)),0);"
-    "const options=xi.filter(id=>R.bowlingWorkload(pById(id))>0).length;"
-    "if(cover<20||options<rules.minBowlingOptions)"
-    "return 'Name at least '+rules.minBowlingOptions+' bowling options covering 20 overs before the next match.';"
+    "const coverOf=ps=>ps.reduce((sum,p)=>sum+R.bowlingWorkload(p),0);"
+    "const optionsOf=ps=>ps.filter(p=>R.bowlingWorkload(p)>0).length;"
+    "const named=xi.map(pById);"
+    "if(coverOf(named)<20||optionsOf(named)<rules.minBowlingOptions){"
+    "const byWorkload=available.slice().sort((a,b)=>R.bowlingWorkload(b)-R.bowlingWorkload(a));"
+    "const keepers=available.filter(recognised);"
+    "const feasible=(keepers.length?keepers:[null]).some(keeper=>{"
+    "const picked=keeper?[keeper]:[];"
+    "for(const p of byWorkload){if(picked.length>=1+rules.minBowlingOptions)break;"
+    "if(!picked.includes(p)&&R.bowlingWorkload(p)>0)picked.push(p)}"
+    "for(const p of byWorkload){if(picked.length>=11)break;if(!picked.includes(p))picked.push(p)}"
+    "return picked.length===11&&coverOf(picked)>=20&&optionsOf(picked)>=rules.minBowlingOptions});"
+    "if(feasible)return 'Name at least '+rules.minBowlingOptions+' bowling options covering 20 overs before the next match.'}"
     "return ''}",
-    'xiProblem keeper + bowling cover',
+    'xiProblem keeper + bowling cover + emergency routes',
 )
 
 # One tier scale: canonical 90/80/65 everywhere (UI elite/good/fair/low;
