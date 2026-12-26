@@ -17,6 +17,15 @@ rate-limited/skipped review never clears a finding by itself.
 | Greptile P2: save warning misses in-session growth | Fixed in this change: re-check every 60s and on tab return, warn again after material growth (500k chars or +5% quota) instead of a once-ever latch, no nagging at a steady size; test covers warn, dismiss, steady-quiet, grown-rewarn. |
 | CodeRabbit review pending / rate-limited on earlier heads | Not a finding, not clearance. Both boxes (Trigger review, Run Verify; never Autofix) must be re-ticked on the final head and the result read before merge. If rate-limited again with all known findings fixed, Tom's standing rule applies: do not wait, but say so plainly. |
 
+## PR #32 (v10.40 findings follow-up) — disposition
+
+| Finding | Disposition |
+| --- | --- |
+| CodeRabbit minor: periodic save warning can cover the error banner's Reload action | Fixed in this change: `checkSaveSize` defers while an error banner exists (periodic re-check raises it after), error banner z-index raised above save; test asserts deferral with the error banner up, then warning after removal. |
+| CodeRabbit minor: unavailable storage estimate recorded as ratio -1 can re-warn with no material growth | Fixed in this change: ratio growth only counts from a recorded real ratio (`saveWarnedAtRatio >= 0`), -1 is never stored as a baseline, and the baseline is established silently once an estimate exists. Static test assert on the guard. |
+| CodeRabbit minor / Greptile P2: growth-check test treated `checkSaveSize` quota errors as a pass | Fixed in this change: quota `setItem` failures now throw and fail the test; the `'quota'` pass-through is removed from both the synthetic setup and the growth step. |
+| CodeRabbit Verify showed the previous head's result | Not clearance. Both boxes re-ticked on the final head; Verify/review state on that head must be read before merge. |
+
 ## Earlier merged remainders — still open, not sorted
 
 These were merged past under speed/autonomy pressure and remain owed.
@@ -27,7 +36,7 @@ None may be described as sorted until fixed or accepted by Tom by name.
 | PR #25 (v10.34) | CodeRabbit minor/nitpick/trivial items and two Greptile P2s left at merge; PR #26 addressed follow-ups, but the exact unaddressed remainder has not been re-audited against the original comments. | Re-audit PR #25/#26 comment threads, fix or list for Tom's acceptance. |
 | PR #28 (v10.37) | Greptile P2: no Content-Security-Policy on the playable HTML (shared with earlier releases). | Architecture/release hardening; a CSP must not break the single-file game or saves — needs its own tested slice. |
 | PR #29 (v10.38) | Greptile P2: Manager Brief trade count hidden for older saves with a custom trade allowance. | Next hub/trade slice; read the allowance from the engine ledger for legacy save shapes, with a synthetic legacy-save test. |
-| Cross-browser | Firefox/WebKit smoke was skipped where binaries were absent, so only Chromium was verified and CI installed Chromium only. | Addressed in this change, closure pending CI proof: `.github/workflows/verify.yml` installs chromium+firefox+webkit (`playwright install --with-deps`) and runs `check.sh` with `GCC_REQUIRE_BROWSERS=1`; `tests/qa_1040.py` then fails hard if Firefox/WebKit cannot launch instead of skipping. Sorted only once a CI run on the final head is green with `qa_1040 firefox smoke OK` and `qa_1040 webkit smoke OK` in its log. Local strict-mode run (`GCC_REQUIRE_BROWSERS=1`) is recorded in the commit/PR report. |
+| Cross-browser | Firefox/WebKit smoke was skipped where binaries were absent, so only Chromium was verified and CI installed Chromium only. | **Proved in CI run #542** (PR #32 head `2e698ce`, Verify pull_request, 9m 0s): log lines `qa_1040 firefox smoke OK`, `qa_1040 webkit smoke OK`, `qa_1040 OK`. `.github/workflows/verify.yml` installs chromium+firefox+webkit and runs `check.sh` with `GCC_REQUIRE_BROWSERS=1`, so a missing browser fails hard instead of skipping. Final-head CI must stay green with both smoke lines. |
 | Route registry | Roadmap rebase of the route-registry refactor (other agent) still outstanding; not present on develop. | Phase 6 architecture, preserving D1–D8/D16, wk+, icons and `GCC8_SAVE_CODEC`. |
 | Frozen adapter drift | `src/adapters/playerDossier.js` still carries an old 88/72/64 tier resolver; frozen (build1013) and not in the shipped playable. | Remove/replace only via a new versioned source, never by editing the frozen file. |
 
