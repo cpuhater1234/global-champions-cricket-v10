@@ -17,6 +17,10 @@ assert 'Content-Security-Policy' in HTML
 assert "default-src 'none'" in HTML and "connect-src 'none'" in HTML
 assert 'customTradeAllowance' in HTML, 'legacy allowance cap missing'
 assert 'function seasonTradeCap(abbr)' in HTML, 'engine cap missing'
+assert 'standings:()=>Object.values(state.table' in HTML
+assert r'of \${read.tradeCap()} trades left' in HTML
+assert 'of 2 trades left' not in HTML
+assert 'for(const k of Object.keys(target))delete target[k]' in HTML
 assert 'capLive' not in HTML, 'adapter still recomputes live allowance'
 assert "if (v >= 90) return 'Elite';" in HTML
 for old in ("return 'Star'", "return 'Core'", "return 'Squad'", "return 'Fringe'"):
@@ -169,6 +173,23 @@ with sync_playwright() as pw:
     }""")
     assert eng == {'recorded': 3, 'ledger': 3, 'hubLedger': 3,
                    'synth': 3, 'standard': 1}, eng
+    extra = page.evaluate("""() => {
+      const st = GCC.state;
+      const rows = GCC8.read.standings().map(r => r.club.abbr);
+      const hubRows = GCCSeasonHub.model().standings.map(r => r.club.abbr);
+      const cap = GCC8.read.tradeCap();
+      // Backup restore must not inherit keys absent from the backup.
+      const keepRaw = GCC8.read.backupRaw();
+      delete st.customTradeAllowance;
+      const noCapRaw = GCC8.read.backupRaw();
+      st.customTradeAllowance = 4;
+      const restored = GCC8.read.restoreBackup(noCapRaw);
+      const inherited = st.customTradeAllowance;
+      GCC8.read.restoreBackup(keepRaw);
+      return {rows, hubRows, cap, restored, inherited: inherited ?? null};
+    }""")
+    assert extra['rows'] == extra['hubRows'], extra
+    assert extra['restored'] is True and extra['inherited'] is None, extra
 
     page.screenshot(path=str(OUT / 'hub-1280.jpg'), type='jpeg', quality=80)
     page.set_viewport_size({'width': 320, 'height': 700})
