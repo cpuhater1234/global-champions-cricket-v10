@@ -214,6 +214,15 @@ with sync_playwright() as pw:
     assert extra['inFinals'] is True and extra['hubIn'] is True, extra
     assert extra['outFinals'] is False and extra['hubOut'] is False, extra
     assert extra['unknownFinals'] is None, extra
+    html = (ROOT / 'releases/playable/GCC-Unified-10.41.html').read_text()
+    for needle in ['delete state.customTradeAllowance',
+                   'cannot be on both sides of a package',
+                   'state.xi=[...new Set(state.xi)]',
+                   'state.qualifiedTopFour = state.regularSeasonPosition <= 4',
+                   'JSON.parse(JSON.stringify(v))',
+                   'Emergency XI advisory', 'xiAdvisory:()=>userXIAdvisory()',
+                   '--gcc-focus-ring-dark', 'focus parity inside Playing XI']:
+        assert needle in html, needle
 
     page.screenshot(path=str(OUT / 'hub-1280.jpg'), type='jpeg', quality=80)
     page.set_viewport_size({'width': 320, 'height': 700})
