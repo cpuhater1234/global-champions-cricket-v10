@@ -36,4 +36,8 @@ On develop after PR #32 (`9ef621c`).
   no `routeRegistry` source). Nothing to rebase; remains Phase 6
   architecture if the other agent's work ever lands.
 
+- **Finals qualification**: engine read `GCC8.read.finalsQualification()`
+  decides from the recorded regular-season position and `xiRules`
+  qualifier count; the hub adapter consumes that decision only.
+
 Screenshots: hub-1280.jpg, hub-320.jpg (real JPGs, no overflow).
