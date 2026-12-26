@@ -28,7 +28,11 @@ return so in-session growth is caught, re-warning only after material
 growth. Review-finding dispositions and earlier merged remainders are
 tracked in `findings-ledger.md`.
 
-Cross-browser: `tests/qa_1040.py` launches Firefox/WebKit smoke where
-binaries exist and skips honestly where they do not (not installed in
-the current environment — Chromium only verified; CI matrix still
-outstanding). Screenshots: hub 1280/320, error banner 1280 (real JPGs).
+Cross-browser: `tests/qa_1040.py` launches a Firefox/WebKit smoke
+(title loads, QA shell + skip link present). Locally it skips honestly
+where a binary is not installed; with `GCC_REQUIRE_BROWSERS=1` a
+missing/unlaunchable browser is a hard failure instead of a skip. CI
+(`.github/workflows/verify.yml`) installs chromium+firefox+webkit and
+sets `GCC_REQUIRE_BROWSERS=1`, so a green CI run proves the smoke ran
+in all three engines. Screenshots: hub 1280/320, error banner 1280
+(real JPGs).
