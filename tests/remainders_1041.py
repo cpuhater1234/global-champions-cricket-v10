@@ -22,6 +22,8 @@ assert r'of \${read.tradeCap()} trades left' in HTML
 assert 'of 2 trades left' not in HTML
 assert 'for(const k of Object.keys(target))delete target[k]' in HTML
 assert 'capLive' not in HTML, 'adapter still recomputes live allowance'
+assert 'finalsQualification:()=>{' in HTML, 'engine finals read missing'
+assert 'regPos <=' not in HTML, 'adapter still decides finals qualification'
 assert "if (v >= 90) return 'Elite';" in HTML
 for old in ("return 'Star'", "return 'Core'", "return 'Squad'", "return 'Fringe'"):
     assert old not in HTML, f'legacy dossier tier remains: {old}'
@@ -186,10 +188,32 @@ with sync_playwright() as pw:
       const restored = GCC8.read.restoreBackup(noCapRaw);
       const inherited = st.customTradeAllowance;
       GCC8.read.restoreBackup(keepRaw);
-      return {rows, hubRows, cap, restored, inherited: inherited ?? null};
+      // Finals qualification: engine read decides, adapter consumes.
+      const keepPos = st.regularSeasonPosition;
+      const keepFinals = st.finals;
+      const keepQualified = st.qualifiedTopFour;
+      delete st.qualifiedTopFour;
+      st.finals = null;
+      st.regularSeasonPosition = 4;
+      const inFinals = GCC8.read.finalsQualification();
+      const hubIn = GCCSeasonHub.model().postSeason.qualifiedTopFour;
+      st.regularSeasonPosition = 5;
+      const outFinals = GCC8.read.finalsQualification();
+      const hubOut = GCCSeasonHub.model().postSeason.qualifiedTopFour;
+      st.regularSeasonPosition = null;
+      const unknownFinals = GCC8.read.finalsQualification();
+      st.regularSeasonPosition = keepPos;
+      st.finals = keepFinals;
+      if (keepQualified === undefined) delete st.qualifiedTopFour;
+      else st.qualifiedTopFour = keepQualified;
+      return {rows, hubRows, cap, restored, inherited: inherited ?? null,
+        inFinals, hubIn, outFinals, hubOut, unknownFinals};
     }""")
     assert extra['rows'] == extra['hubRows'], extra
     assert extra['restored'] is True and extra['inherited'] is None, extra
+    assert extra['inFinals'] is True and extra['hubIn'] is True, extra
+    assert extra['outFinals'] is False and extra['hubOut'] is False, extra
+    assert extra['unknownFinals'] is None, extra
 
     page.screenshot(path=str(OUT / 'hub-1280.jpg'), type='jpeg', quality=80)
     page.set_viewport_size({'width': 320, 'height': 700})
