@@ -166,25 +166,12 @@
     const isSeasonComplete = totalRounds > 0 && completedCount >= totalRounds;
 
     const isLiveState = !overrideState || (typeof window !== 'undefined' && overrideState === window.GCC?.state);
-    // Engine ownership: the live allowance is the engine ledger read
-    // (GCC8.read.tradeAllowance counts completed deals this season).
-    // Synthetic override models use their recorded count, then the
-    // recorded deal ledger, never an assumed fresh allowance of two.
+    // Engine ownership: live allowance is the engine read alone.
     const tradesRemaining = (() => {
       if (year <= 2008) return 0;
-      // A recorded custom cap wins even live: the engine read assumes
-      // the standard cap of two, so it would hide a legacy allowance.
-      const capRawLive = state.tradeAllowance ?? state.customTradeAllowance
-        ?? state.dynasty?.tradeAllowance
-        ?? state.dynasty?.tradeAllowanceByYear?.[year]?.[userAbbr]
-        ?? state.dynasty?.tradeAllowanceByYear?.[year];
-      if (capRawLive != null && Number.isFinite(Number(capRawLive))) {
-        const capLive = Math.max(0, Number(capRawLive));
-        const dealsLive = Number(state.dynasty?.tradeDealsByYear?.[year]?.[userAbbr] ?? 0);
-        const usedLive = Math.max(Number.isFinite(dealsLive) ? dealsLive : 0,
-          state.dynasty?.midseasonDone?.[year] ? capLive : 0);
-        return Math.max(0, capLive - usedLive);
-      }
+      // Engine owns the allowance: GCC8.read.tradeAllowance() applies
+      // any recorded custom cap and the transaction-ledger fallback
+      // (seasonTradeCounts) itself. The adapter never recomputes it live.
       if (isLiveState && typeof window !== 'undefined') {
         try {
           const allowance = Number(window.GCC8?.read?.tradeAllowance?.());
@@ -195,19 +182,34 @@
       if (recorded != null && Number.isFinite(Number(recorded))) {
         return Math.max(0, Number(recorded));
       }
-      // v10.41 legacy saves: honour a recorded custom allowance cap
-      // (older shapes stored it instead of a remaining count) instead of
-      // assuming the standard cap of two and hiding the difference.
+      // Synthetic override models only (live engine read above describes
+      // a different save): recorded custom cap minus recorded deals,
+      // with the same transaction-ledger fallback the engine uses when
+      // tradeDealsByYear was never stored.
       const capRaw = state.tradeAllowance ?? state.customTradeAllowance
         ?? state.dynasty?.tradeAllowance
         ?? state.dynasty?.tradeAllowanceByYear?.[year]?.[userAbbr]
         ?? state.dynasty?.tradeAllowanceByYear?.[year];
       const cap = Number.isFinite(Number(capRaw)) && capRaw != null
         ? Math.max(0, Number(capRaw)) : 2;
-      const deals = Number(state.dynasty?.tradeDealsByYear?.[year]?.[userAbbr] ?? 0);
-      const used = Math.max(Number.isFinite(deals) ? deals : 0,
-        state.dynasty?.midseasonDone?.[year] ? cap : 0);
-      return Math.max(0, cap - used);
+      const saved = state.dynasty?.tradeDealsByYear?.[year];
+      let deals;
+      if (saved) {
+        deals = Number(saved[userAbbr] ?? 0);
+      } else {
+        deals = 0;
+        for (const t of state.dynasty?.transactions || []) {
+          if (t.year !== year || t.type !== 'TRADE') continue;
+          const pair = /^(\S+) and (\S+) make a deal$/.exec(t.title || '');
+          const one = /^(\S+) acquire /.exec(t.title || '');
+          const other = / → ([^ ·]+)(?: ·|$)/.exec(t.detail || '');
+          const clubs = pair ? [pair[1], pair[2]]
+            : one && other ? [one[1], other[1]] : [];
+          if (clubs.includes(userAbbr) && state.teams?.[userAbbr]) deals += 1;
+        }
+        if (state.dynasty?.midseasonDone?.[year]) deals = Math.max(1, deals);
+      }
+      return Math.max(0, cap - (Number.isFinite(deals) ? deals : 0));
     })();
     const xiReadiness = evaluateXIReadiness(state, roster, isLiveState);
     const canEditXI = !isSeasonComplete || xiReadiness.xiReady === false;
