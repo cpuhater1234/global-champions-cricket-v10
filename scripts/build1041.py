@@ -74,10 +74,10 @@ rep('tradeAllowance:abbr=>seasonTradeAllowance(abbr||state.userClub.abbr)',
     'tradeAllowance:abbr=>seasonTradeAllowance(abbr||state.userClub.abbr),'
     'tradeCap:abbr=>seasonTradeCap(abbr||state.userClub.abbr),'
     'standings:()=>Object.values(state.table||{}).sort((a,b)=>b.pts-a.pts||b.w-a.w||b.nrr-a.nrr),'
-    'finalsQualification:()=>{'
-    'const recorded=state.finals?.qualifiedTopFour??state.qualifiedTopFour;'
+    'finalsQualification:(supplied)=>{const st=supplied||state;'
+    'const recorded=st.finals?.qualifiedTopFour??st.qualifiedTopFour;'
     'if(recorded!=null)return Boolean(recorded);'
-    'const pos=Number(state.regularSeasonPosition);'
+    'const pos=Number(st.regularSeasonPosition);'
     'if(!Number.isFinite(pos)||pos<=0)return null;'
     'let qualifiers=4;'
     'try{qualifiers=Number(window.GCC_RATINGS?.xiRules?.()?.finalsQualifiers??4)}catch{}'
@@ -102,7 +102,7 @@ rep('    state.regularSeasonPosition = null;\n    state.finals = null;\n  }\n\n 
 # XI can never duplicate after a package trade.
 rep("    if(!give.length&&!givePicks.length||!take.length&&!takePicks.length)return 'Each club must contribute a player or a pick.';",
     "    if(!give.length&&!givePicks.length||!take.length&&!takePicks.length)return 'Each club must contribute a player or a pick.';"
-    "if(give.some(id=>take.includes(id))||givePicks.some(r=>takePicks.includes(r)))return 'A player or pick cannot be on both sides of a package.';",
+    "if(give.some(id=>take.includes(id)))return 'A player cannot be on both sides of a package.';",
     'package overlap guard')
 rep("    if(mid){state.cpuXIs??={};refreshCpuXIs();}",
     "    state.xi=[...new Set(state.xi)];state.battingOrder=[...new Set(state.battingOrder)].filter(id=>state.xi.includes(id));"
@@ -160,6 +160,20 @@ rep("    if (selectedCount > 0 && bowlingOptions != null && rules?.minBowlingOpt
     "    if (engineAdvisory) advisoryWarnings.push(engineAdvisory);\n"
     "    if (selectedCount > 0 && bowlingOptions != null && rules?.minBowlingOptions != null && bowlingOptions < rules.minBowlingOptions) {",
     'XI sheet visible emergency advisory')
+
+rep('state.regularSeasonPosition=null;state.finals=null;state.xi=[];',
+    'state.regularSeasonPosition=null;state.finals=null;delete state.qualifiedTopFour;state.xi=[];',
+    'clear qualification snapshot on season change')
+rep("    const advisory = !vm.desk.problem && vm.desk.openQuestion\n"
+    "      ? `<div class=\"gxi-callout gxi-callout-advisory\" role=\"status\"><strong class=\"gxi-callout-title\">${esc(vm.desk.advisoryTitle || 'Next match')}</strong><p class=\"m-0\">${esc(vm.desk.openQuestion)}</p></div>`\n"
+    "      : '';",
+    "    const warnings = !vm.desk.problem && rail.advisoryWarnings?.length\n"
+    "      ? `<div class=\"gxi-callout gxi-callout-advisory\" role=\"status\"><strong class=\"gxi-callout-title\">Selection advisory</strong>${rail.advisoryWarnings.map((w) => `<p class=\"m-0\">${esc(w)}</p>`).join('')}</div>`\n"
+    "      : '';\n"
+    "    const advisory = warnings + (!vm.desk.problem && vm.desk.openQuestion\n"
+    "      ? `<div class=\"gxi-callout gxi-callout-advisory\" role=\"status\"><strong class=\"gxi-callout-title\">${esc(vm.desk.advisoryTitle || 'Next match')}</strong><p class=\"m-0\">${esc(vm.desk.openQuestion)}</p></div>`\n"
+    "      : '');",
+    'rail renders advisoryWarnings')
 
 rep('Unified 10.40 / QA + Accessibility', 'Unified 10.41 / Remainders',
     'build label')
