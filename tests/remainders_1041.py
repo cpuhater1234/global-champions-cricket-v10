@@ -16,6 +16,8 @@ OUT.mkdir(parents=True, exist_ok=True)
 assert 'Content-Security-Policy' in HTML
 assert "default-src 'none'" in HTML and "connect-src 'none'" in HTML
 assert 'customTradeAllowance' in HTML, 'legacy allowance cap missing'
+assert 'function seasonTradeCap(abbr)' in HTML, 'engine cap missing'
+assert 'capLive' not in HTML, 'adapter still recomputes live allowance'
 assert "if (v >= 90) return 'Elite';" in HTML
 for old in ("return 'Star'", "return 'Core'", "return 'Squad'", "return 'Fringe'"):
     assert old not in HTML, f'legacy dossier tier remains: {old}'
@@ -136,6 +138,37 @@ with sync_playwright() as pw:
       }
     }""")
     assert live == 3, f'live custom cap hidden by engine read: {live}'
+    # Engine owns it: GCC8.read.tradeAllowance() itself honours the
+    # recorded cap, and falls back to the transaction ledger when
+    # tradeDealsByYear was never stored (cap 4, one logged deal -> 3).
+    eng = page.evaluate("""() => {
+      const st = GCC.state, dyn = st.dynasty;
+      const keep = {y: st.year, r: st.round, cap: st.customTradeAllowance};
+      try {
+        st.year = 2009; st.round = 1; st.customTradeAllowance = 4;
+        const other = Object.keys(st.teams).find(a => a !== st.userClub.abbr);
+        st.dynasty = Object.assign({}, dyn,
+          {tradeDealsByYear: {2009: {[st.userClub.abbr]: 1}}});
+        const recorded = GCC8.read.tradeAllowance();
+        st.dynasty = Object.assign({}, dyn, {tradeDealsByYear: {},
+          transactions: [{year: 2009, type: 'TRADE',
+            title: `${st.userClub.abbr} and ${other} make a deal`,
+            detail: ''}]});
+        const ledger = GCC8.read.tradeAllowance();
+        const hubLedger = GCCSeasonHub.model().tradesRemaining;
+        const synth = GCCSeasonHub.model(Object.assign({}, st,
+          {dynasty: st.dynasty})).tradesRemaining;
+        delete st.customTradeAllowance;
+        const standard = GCC8.read.tradeAllowance();
+        return {recorded, ledger, hubLedger, synth, standard};
+      } finally {
+        st.year = keep.y; st.round = keep.r; st.dynasty = dyn;
+        if (keep.cap === undefined) delete st.customTradeAllowance;
+        else st.customTradeAllowance = keep.cap;
+      }
+    }""")
+    assert eng == {'recorded': 3, 'ledger': 3, 'hubLedger': 3,
+                   'synth': 3, 'standard': 1}, eng
 
     page.screenshot(path=str(OUT / 'hub-1280.jpg'), type='jpeg', quality=80)
     page.set_viewport_size({'width': 320, 'height': 700})
