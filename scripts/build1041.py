@@ -73,8 +73,16 @@ rep(r"clubByAbbr(club)?.name||club} has already completed two trades",
 rep('tradeAllowance:abbr=>seasonTradeAllowance(abbr||state.userClub.abbr)',
     'tradeAllowance:abbr=>seasonTradeAllowance(abbr||state.userClub.abbr),'
     'tradeCap:abbr=>seasonTradeCap(abbr||state.userClub.abbr),'
-    'standings:()=>Object.values(state.table||{}).sort((a,b)=>b.pts-a.pts||b.w-a.w||b.nrr-a.nrr)',
-    'engine standings/tradeCap reads')
+    'standings:()=>Object.values(state.table||{}).sort((a,b)=>b.pts-a.pts||b.w-a.w||b.nrr-a.nrr),'
+    'finalsQualification:()=>{'
+    'const recorded=state.finals?.qualifiedTopFour??state.qualifiedTopFour;'
+    'if(recorded!=null)return Boolean(recorded);'
+    'const pos=Number(state.regularSeasonPosition);'
+    'if(!Number.isFinite(pos)||pos<=0)return null;'
+    'let qualifiers=4;'
+    'try{qualifiers=Number(window.GCC_RATINGS?.xiRules?.()?.finalsQualifiers??4)}catch{}'
+    'return pos<=qualifiers}',
+    'engine standings/tradeCap/finalsQualification reads')
 rep(r'\${read.tradeAllowance()} of 2 trades left',
     r'\${read.tradeAllowance()} of \${read.tradeCap()} trades left',
     'trade desk denominator')
