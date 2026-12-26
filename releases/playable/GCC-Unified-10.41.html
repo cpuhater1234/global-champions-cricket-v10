@@ -6733,11 +6733,11 @@ function installModalInteraction() {
     for(const club of [a,b])d.tradeDealsByYear[state.year][club]=(counts[club]||0)+1;
     if(o){o.tradeDepartures={...offseasonTradeCounts()};o.netTradeDepartures??={};for(const [club,n,received]of [[a,outA,outB],[b,outB,outA]]){o.tradeDepartures[club]=(o.tradeDepartures[club]||0)+n;o.netTradeDepartures[club]=(o.netTradeDepartures[club]||0)+n-received;}}
     else {d.departureBudgetsByYear??={};d.departureBudgetsByYear[state.year]??={};for(const [club,n]of [[a,outA],[b,outB]]){const prior=clubDepartureBudget(club);d.departureBudgetsByYear[state.year][club]={retired:prior.retired,cuts:prior.cuts,traded:prior.traded+n};}}
-    d.midseasonDone[state.year]=(d.tradeDealsByYear[state.year][state.userClub.abbr]||0)>=2;
+    d.midseasonDone[state.year]=(d.tradeDealsByYear[state.year][state.userClub.abbr]||0)>=seasonTradeCap(state.userClub.abbr);
   }
   function offseasonTradeBlock(a,b){
     if(state.year<=2008)return 'Trading opens after the first season, from 2009.';
-    for(const club of [a,b])if(seasonTradeAllowance(club)===0)return \`\${club===state.userClub.abbr?'Your club':clubByAbbr(club)?.name||club} has already completed two trades this season.\`;
+    for(const club of [a,b])if(seasonTradeAllowance(club)===0)return \`\${club===state.userClub.abbr?'Your club':clubByAbbr(club)?.name||club} has already completed \${seasonTradeCap(club)} trades this season.\`;
     for(const club of [a,b])if(clubDepartureBudget(club).remaining===0)return \`\${club===state.userClub.abbr?'Your club':clubByAbbr(club)?.name||club} has no voluntary departures left. Retirements, releases and outgoing trades use the four-departure allowance.\`;
     return '';
   }
@@ -6748,7 +6748,7 @@ function installModalInteraction() {
     const counts={};for(const t of d.transactions||[]){if(t.year!==state.year||t.type!=='TRADE')continue;const pair=/^(\\S+) and (\\S+) make a deal$/.exec(t.title||''),one=/^(\\S+) acquire /.exec(t.title||''),other=/ → ([^ ·]+)(?: ·|$)/.exec(t.detail||'');for(const a of pair?[pair[1],pair[2]]:one&&other?[one[1],other[1]]:[])if(state.teams[a])counts[a]=(counts[a]||0)+1;}
     if(d.midseasonDone?.[state.year])counts[state.userClub.abbr]=Math.max(1,counts[state.userClub.abbr]||0);return counts;
   }
-  function seasonTradeAllowance(abbr){if(state.year<=2008)return 0;return Math.max(0,2-(seasonTradeCounts()[abbr]||0))}
+  function seasonTradeCap(abbr){const d=state.dynasty||{},raw=state.tradeAllowance??state.customTradeAllowance??d.tradeAllowance??d.tradeAllowanceByYear?.[state.year]?.[abbr]??d.tradeAllowanceByYear?.[state.year];return raw!=null&&Number.isFinite(Number(raw))?Math.max(0,Math.floor(Number(raw))):2}function seasonTradeAllowance(abbr){if(state.year<=2008)return 0;return Math.max(0,seasonTradeCap(abbr)-(seasonTradeCounts()[abbr]||0))}
   function snapshotDepartureBudgets(){const d=ensureDynasty();d.departureBudgetsByYear??={};d.departureBudgetsByYear[state.year]=Object.fromEntries(state.league.map(c=>{const b=clubDepartureBudget(c.abbr);return [c.abbr,{retired:b.retired,cuts:b.cuts,traded:b.traded}]}));}
 
   function lockDraftEntitlements(){const o=state.dynasty.offseason;if(!o||o.ordinaryPickCounts)return;const slots=draftSlots();o.ordinaryPickCounts=Object.fromEntries(o.lottery.map(a=>[a,slots.filter(p=>p.original===a).length]));}
@@ -6810,7 +6810,7 @@ function pickAssetValue(round,toClub){
     if(mid&&(givePicks.length||takePicks.length))return 'Draft picks can only be traded after the offseason draw.';
     if(givePicks.some(r=>!clubOwnsPick(r,own))||takePicks.some(r=>!clubOwnsPick(r,club)))return 'A selected draft pick is no longer owned by that club.';
     for(const [abbr,n]of [[own,give.length],[club,take.length]]){
-      if(!seasonTradeAllowance(abbr))return \`\${abbr===own?'Your club':clubByAbbr(abbr).name} has already completed two trades this season.\`;
+      if(!seasonTradeAllowance(abbr))return \`\${abbr===own?'Your club':clubByAbbr(abbr).name} has already completed \${seasonTradeCap(abbr)} trades this season.\`;
       if(n>clubDepartureBudget(abbr).remaining)return \`\${abbr===own?'Your club':clubByAbbr(abbr).name} has no voluntary departures available for this package. Retirements, releases and outgoing players share the four-departure allowance.\`;
     }
     const permanentCount=abbr=>roster(abbr).filter(p=>!p.dynastyReplacement).length;
@@ -11925,25 +11925,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const isSeasonComplete = totalRounds > 0 && completedCount >= totalRounds;
 
     const isLiveState = !overrideState || (typeof window !== 'undefined' && overrideState === window.GCC?.state);
-    // Engine ownership: the live allowance is the engine ledger read
-    // (GCC8.read.tradeAllowance counts completed deals this season).
-    // Synthetic override models use their recorded count, then the
-    // recorded deal ledger, never an assumed fresh allowance of two.
+    // Engine ownership: live allowance is the engine read alone.
     const tradesRemaining = (() => {
       if (year <= 2008) return 0;
-      // A recorded custom cap wins even live: the engine read assumes
-      // the standard cap of two, so it would hide a legacy allowance.
-      const capRawLive = state.tradeAllowance ?? state.customTradeAllowance
-        ?? state.dynasty?.tradeAllowance
-        ?? state.dynasty?.tradeAllowanceByYear?.[year]?.[userAbbr]
-        ?? state.dynasty?.tradeAllowanceByYear?.[year];
-      if (capRawLive != null && Number.isFinite(Number(capRawLive))) {
-        const capLive = Math.max(0, Number(capRawLive));
-        const dealsLive = Number(state.dynasty?.tradeDealsByYear?.[year]?.[userAbbr] ?? 0);
-        const usedLive = Math.max(Number.isFinite(dealsLive) ? dealsLive : 0,
-          state.dynasty?.midseasonDone?.[year] ? capLive : 0);
-        return Math.max(0, capLive - usedLive);
-      }
+      // Engine owns the allowance: GCC8.read.tradeAllowance() applies
+      // any recorded custom cap and the transaction-ledger fallback
+      // (seasonTradeCounts) itself. The adapter never recomputes it live.
       if (isLiveState && typeof window !== 'undefined') {
         try {
           const allowance = Number(window.GCC8?.read?.tradeAllowance?.());
@@ -11954,19 +11941,34 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if (recorded != null && Number.isFinite(Number(recorded))) {
         return Math.max(0, Number(recorded));
       }
-      // v10.41 legacy saves: honour a recorded custom allowance cap
-      // (older shapes stored it instead of a remaining count) instead of
-      // assuming the standard cap of two and hiding the difference.
+      // Synthetic override models only (live engine read above describes
+      // a different save): recorded custom cap minus recorded deals,
+      // with the same transaction-ledger fallback the engine uses when
+      // tradeDealsByYear was never stored.
       const capRaw = state.tradeAllowance ?? state.customTradeAllowance
         ?? state.dynasty?.tradeAllowance
         ?? state.dynasty?.tradeAllowanceByYear?.[year]?.[userAbbr]
         ?? state.dynasty?.tradeAllowanceByYear?.[year];
       const cap = Number.isFinite(Number(capRaw)) && capRaw != null
         ? Math.max(0, Number(capRaw)) : 2;
-      const deals = Number(state.dynasty?.tradeDealsByYear?.[year]?.[userAbbr] ?? 0);
-      const used = Math.max(Number.isFinite(deals) ? deals : 0,
-        state.dynasty?.midseasonDone?.[year] ? cap : 0);
-      return Math.max(0, cap - used);
+      const saved = state.dynasty?.tradeDealsByYear?.[year];
+      let deals;
+      if (saved) {
+        deals = Number(saved[userAbbr] ?? 0);
+      } else {
+        deals = 0;
+        for (const t of state.dynasty?.transactions || []) {
+          if (t.year !== year || t.type !== 'TRADE') continue;
+          const pair = /^(\S+) and (\S+) make a deal$/.exec(t.title || '');
+          const one = /^(\S+) acquire /.exec(t.title || '');
+          const other = / → ([^ ·]+)(?: ·|$)/.exec(t.detail || '');
+          const clubs = pair ? [pair[1], pair[2]]
+            : one && other ? [one[1], other[1]] : [];
+          if (clubs.includes(userAbbr) && state.teams?.[userAbbr]) deals += 1;
+        }
+        if (state.dynasty?.midseasonDone?.[year]) deals = Math.max(1, deals);
+      }
+      return Math.max(0, cap - (Number.isFinite(deals) ? deals : 0));
     })();
     const xiReadiness = evaluateXIReadiness(state, roster, isLiveState);
     const canEditXI = !isSeasonComplete || xiReadiness.xiReady === false;
