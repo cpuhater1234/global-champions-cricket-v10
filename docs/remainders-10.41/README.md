@@ -1,6 +1,6 @@
 # v10.41 — earlier merged remainders
 
-Stacked on the PR #32 findings fixes (`1b7427c`).
+On develop after PR #32 (`9ef621c`).
 
 - **PR #28 CSP**: `Content-Security-Policy` meta in the playable.
   `default-src 'none'`, inline script/style/eval only (the game itself; engine uses Function),
