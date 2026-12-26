@@ -89,11 +89,24 @@
     const roster = resolveRoster(state);
     const xiSet = new Set(xiIds(state));
 
-    const tableRows = state.table && typeof state.table === 'object' && !Array.isArray(state.table)
-      ? Object.values(state.table) : [];
+    const isLiveForStandings = !overrideState || (typeof window !== 'undefined' && overrideState === window.GCC?.state);
+    let tableRows = null;
+    if (isLiveForStandings && typeof window !== 'undefined') {
+      try {
+        const engineRows = window.GCC8?.read?.standings?.();
+        if (Array.isArray(engineRows)) tableRows = engineRows;
+      } catch { /* synthetic fallback below */ }
+    }
+    if (!tableRows) {
+      const rawRows = state.table && typeof state.table === 'object' && !Array.isArray(state.table)
+        ? Object.values(state.table) : [];
+      // Synthetic models only: mirror engine standings order pts, wins, NRR.
+      tableRows = rawRows.slice().sort((a, b) =>
+        (Number(b.pts ?? b.points ?? 0) - Number(a.pts ?? a.points ?? 0))
+        || (Number(b.w ?? b.won ?? 0) - Number(a.w ?? a.won ?? 0))
+        || (Number(b.nrr ?? 0) - Number(a.nrr ?? 0)));
+    }
     const standings = tableRows
-      .slice()
-      .sort((a, b) => (Number(b.pts ?? b.points ?? 0) - Number(a.pts ?? a.points ?? 0)) || (Number(b.nrr ?? 0) - Number(a.nrr ?? 0)))
       .map((row, idx) => {
         const club = toClubRef(state, row.club || row);
         return {
