@@ -43,7 +43,7 @@ None may be described as sorted until fixed or accepted by Tom by name.
 ## Gates still standing
 
 - No push to `main`, no tag, no release without Tom's explicit approval.
-- Frozen prior releases byte-identical; only the 10.40 SHA256SUMS line moves.
+- Frozen prior releases byte-identical; only the current version SHA256SUMS line moves.
 - PR #31 does not merge until every row above for PR #31 is fixed on
   the final head, CI is green on that head, and CodeRabbit/Greptile
   state on that head has been read.
