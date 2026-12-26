@@ -22,7 +22,7 @@ assert r'of \${read.tradeCap()} trades left' in HTML
 assert 'of 2 trades left' not in HTML
 assert 'for(const k of Object.keys(target))delete target[k]' in HTML
 assert 'capLive' not in HTML, 'adapter still recomputes live allowance'
-assert 'finalsQualification:()=>{' in HTML, 'engine finals read missing'
+assert 'finalsQualification:(supplied)=>{' in HTML, 'engine finals read missing'
 assert 'regPos <=' not in HTML, 'adapter still decides finals qualification'
 assert "if (v >= 90) return 'Elite';" in HTML
 for old in ("return 'Star'", "return 'Core'", "return 'Squad'", "return 'Fringe'"):
@@ -66,7 +66,12 @@ with sync_playwright() as pw:
             errs, viols = [], []
             p.on('pageerror', lambda e: errs.append(str(e)))
             p.on('console', lambda m: viols.append(m.text)
-                 if 'Content Security Policy' in m.text else None)
+                 if 'Content Security Policy' in m.text
+                 or 'Content-Security-Policy' in m.text else None)
+            p.add_init_script(
+                "window.__cspViolations=[];"
+                "document.addEventListener('securitypolicyviolation',"
+                "e=>window.__cspViolations.push(e.violatedDirective))")
             p.goto(URL, wait_until='domcontentloaded')
             p.evaluate(
                 'v=>{localStorage.clear();for(const[k,x]of Object.entries(v))'
@@ -76,7 +81,15 @@ with sync_playwright() as pw:
             p.get_by_role('button', name='Continue career', exact=True).click()
             p.wait_for_function("()=>GCC8.ui.view==='season'")
             p.wait_for_timeout(500)
+            viols += p.evaluate('()=>window.__cspViolations||[]')
             assert not viols, f'{name} CSP violations: {viols[:3]}'
+            # Detector proof: a deliberately blocked external image must
+            # raise securitypolicyviolation in this engine.
+            p.evaluate("()=>{const i=document.createElement('img');"
+                       "i.src='https://example.invalid/csp-probe.png';"
+                       "document.body.append(i)}")
+            p.wait_for_function(
+                "()=>(window.__cspViolations||[]).length>0", timeout=5000)
             assert not errs, f'{name} page errors: {errs[:3]}'
             print(f'remainders_1041 {name} CSP OK')
         finally:
@@ -86,7 +99,12 @@ with sync_playwright() as pw:
     errors, csp = [], []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda m: csp.append(m.text)
-            if 'Content Security Policy' in m.text else None)
+            if 'Content Security Policy' in m.text
+            or 'Content-Security-Policy' in m.text else None)
+    page.add_init_script(
+        "window.__cspViolations=[];"
+        "document.addEventListener('securitypolicyviolation',"
+        "e=>window.__cspViolations.push(e.violatedDirective))")
     page.goto(URL, wait_until='domcontentloaded')
     page.evaluate(
         'v=>{localStorage.clear();for(const[k,x]of Object.entries(v))'
@@ -96,6 +114,7 @@ with sync_playwright() as pw:
     page.get_by_role('button', name='Continue career', exact=True).click()
     page.wait_for_function("()=>GCC8.ui.view==='season'")
     page.wait_for_timeout(500)
+    csp += page.evaluate('()=>window.__cspViolations||[]')
     assert not csp, f'CSP violations: {csp[:3]}'
     assert not errors, errors[:3]
 
@@ -216,7 +235,9 @@ with sync_playwright() as pw:
     assert extra['unknownFinals'] is None, extra
     html = (ROOT / 'releases/playable/GCC-Unified-10.41.html').read_text()
     for needle in ['delete state.customTradeAllowance',
-                   'cannot be on both sides of a package',
+                   'A player cannot be on both sides of a package',
+                   'delete state.qualifiedTopFour;state.xi=[]',
+                   'rail.advisoryWarnings.map',
                    'state.xi=[...new Set(state.xi)]',
                    'state.qualifiedTopFour = state.regularSeasonPosition <= 4',
                    'JSON.parse(JSON.stringify(v))',
@@ -224,11 +245,59 @@ with sync_playwright() as pw:
                    '--gcc-focus-ring-dark', 'focus parity inside Playing XI']:
         assert needle in html, needle
 
+    fix = page.evaluate("""() => {
+      const st = GCC.state;
+      const other = Object.keys(st.teams).find(a => a !== st.userClub.abbr);
+      const keep = {y: st.year, dyn: st.dynasty};
+      let pickProblem;
+      try {
+        st.year = 2009;
+        st.dynasty = Object.assign({}, st.dynasty,
+          {offseason: {phase: 'market', pickOwners: {}}});
+        pickProblem = GCC8.read.packageProblem({club: other, give: [],
+          take: [], givePicks: ['R1'], takePicks: ['R1'], mid: false});
+      } finally { st.year = keep.y; st.dynasty = keep.dyn; }
+      const base = JSON.parse(JSON.stringify(st));
+      const frac = GCCSeasonHub.model(Object.assign({}, base,
+        {year: 2009, round: 1, customTradeAllowance: 1.5,
+         dynasty: Object.assign({}, base.dynasty,
+           {tradeDealsByYear: {2009: {[base.userClub.abbr]: 1}}})})
+        ).tradesRemaining;
+      const suppliedQual = GCCSeasonHub.model(Object.assign({}, base,
+        {regularSeasonPosition: 4, qualifiedTopFour: undefined,
+         finals: null})).postSeason.qualifiedTopFour;
+      const dupState = Object.assign({}, base,
+        {xi: Array(11).fill(base.xi[0]),
+         battingOrder: Array(11).fill(base.xi[0])});
+      const dupModel = GCCSeasonHub.model(dupState);
+      const dup = dupModel.nextMatch || {xiBlockingReason: dupModel.postSeason.xiBlockingReason || dupModel.hubBrief.managerBrief.find(l=>l.label==='XI')?.text};
+      const suppliedBrief = GCCSeasonHub.model(base)
+        .hubBrief.managerBrief.find(l => l.label === 'XI')?.text;
+      return {pickProblem, frac, suppliedQual,
+              dupReason: dup?.xiBlockingReason, suppliedBrief};
+    }""")
+    assert 'both sides' not in (fix['pickProblem'] or ''), fix
+    assert fix['frac'] == 0, fix
+    assert fix['suppliedQual'] is True, fix
+    assert 'duplicate selection' in (fix['dupReason'] or ''), fix
+    assert 'Emergency XI advisory' not in (fix['suppliedBrief'] or ''), fix
+
     page.screenshot(path=str(OUT / 'hub-1280.jpg'), type='jpeg', quality=80)
     page.set_viewport_size({'width': 320, 'height': 700})
     page.wait_for_timeout(400)
     assert page.evaluate('()=>document.documentElement.scrollWidth') <= 320
     page.screenshot(path=str(OUT / 'hub-320.jpg'), type='jpeg', quality=80)
+    # Advisory rail: emergency XI warning must be visible text in the
+    # Playing XI rail, not only present in the view model.
+    page.set_viewport_size({'width': 1280, 'height': 900})
+    page.evaluate("""() => {
+      const s = GCC.state, by = new Map(s.pool.map(pl => [pl.id, pl]));
+      s.teams[s.userClub.abbr].forEach(id => { by.get(id).keeping = 0; });
+      GCC8.dispatch('editXI');
+    }""")
+    page.wait_for_function(
+        "() => document.getElementById('gcc-playing-xi')?.shadowRoot"
+        "?.textContent.includes('Emergency XI advisory')")
     assert not errors, errors[:3]
     browser.close()
 print('remainders_1041 OK')
