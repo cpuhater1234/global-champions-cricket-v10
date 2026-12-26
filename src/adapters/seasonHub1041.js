@@ -62,7 +62,11 @@
       } catch { /* fall through to structural read */ }
     }
     const byId = new Map(roster.map((pl) => [Number(pl.id ?? pl.playerId), pl]));
-    const rawIds = xiIds(state).filter((id) => byId.has(id));
+    const listedIds = xiIds(state);
+    if (new Set(listedIds).size !== listedIds.length) {
+      return { xiReady: false, reason: 'Your XI contains a duplicate selection. Reset it before the next match.' };
+    }
+    const rawIds = listedIds.filter((id) => byId.has(id));
     if (rawIds.length !== 11) {
       return {
         xiReady: false,
@@ -204,7 +208,7 @@
         ?? state.dynasty?.tradeAllowanceByYear?.[year]?.[userAbbr]
         ?? state.dynasty?.tradeAllowanceByYear?.[year];
       const cap = Number.isFinite(Number(capRaw)) && capRaw != null
-        ? Math.max(0, Number(capRaw)) : 2;
+        ? Math.max(0, Math.floor(Number(capRaw))) : 2;
       const saved = state.dynasty?.tradeDealsByYear?.[year];
       let deals;
       if (saved) {
@@ -264,9 +268,9 @@
     // override models may carry the recorded decision explicitly.
     // The adapter never compares a ladder position to a qualifier count.
     const qualifiedTopFour = (() => {
-      if (isLiveState && typeof window !== 'undefined') {
+      if (typeof window !== 'undefined') {
         try {
-          const decision = window.GCC8?.read?.finalsQualification?.();
+          const decision = window.GCC8?.read?.finalsQualification?.(isLiveState ? undefined : state);
           if (decision === true || decision === false || decision === null) return decision;
         } catch { /* fall through to recorded decision */ }
       }
@@ -427,7 +431,7 @@
     const briefLines = [];
     briefLines.push({
       label: 'XI',
-      text: xiReadiness.xiReady ? ('Playing XI ready' + ((()=>{try{const a=String(window.GCC8?.read?.xiAdvisory?.()||'');return a?' — '+a:''}catch{return ''}})())) : xiReadiness.reason || 'Playing XI incomplete',
+      text: xiReadiness.xiReady ? ('Playing XI ready' + ((()=>{try{const a=isLiveState?String(window.GCC8?.read?.xiAdvisory?.()||''):String(state.xiAdvisory||'');return a?' — '+a:''}catch{return ''}})())) : xiReadiness.reason || 'Playing XI incomplete',
     });
     if (userStanding) {
       const fourth = standings[3];
