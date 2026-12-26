@@ -33,17 +33,17 @@ None may be described as sorted until fixed or accepted by Tom by name.
 
 | Where | Remainder | Owning slice |
 | --- | --- | --- |
-| PR #25 (v10.34) | CodeRabbit minor/nitpick/trivial items and two Greptile P2s left at merge; PR #26 addressed follow-ups, but the exact unaddressed remainder has not been re-audited against the original comments. | Re-audit PR #25/#26 comment threads, fix or list for Tom's acceptance. |
-| PR #28 (v10.37) | Greptile P2: no Content-Security-Policy on the playable HTML (shared with earlier releases). | Architecture/release hardening; a CSP must not break the single-file game or saves — needs its own tested slice. |
-| PR #29 (v10.38) | Greptile P2: Manager Brief trade count hidden for older saves with a custom trade allowance. | Next hub/trade slice; read the allowance from the engine ledger for legacy save shapes, with a synthetic legacy-save test. |
+| PR #25 (v10.34) | CodeRabbit minor/nitpick/trivial items and two Greptile P2s left at merge; PR #26 addressed follow-ups, but the exact unaddressed remainder has not been re-audited against the original comments. | Audited from ledger/memory in v10.41 (docs/remainders-10.41): PR #26 items verified present, deferred ratingTier fallback canonical and test-asserted. Original comment threads not re-read; thread-level re-audit still owed before calling fully sorted. |
+| PR #28 (v10.37) | Greptile P2: no Content-Security-Policy on the playable HTML (shared with earlier releases). | Fixed in v10.41: CSP meta, zero violations in remainders_1041 across Chromium/Firefox/WebKit (hard fail under GCC_REQUIRE_BROWSERS). |
+| PR #29 (v10.38) | Greptile P2: Manager Brief trade count hidden for older saves with a custom trade allowance. | Fixed in v10.41: engine `seasonTradeCap` honours recorded custom cap in `GCC8.read.tradeAllowance()` (adapter reads engine live, no recompute); transaction-ledger fallback when `tradeDealsByYear` absent; recorded/logged/synthetic all test-asserted. |
 | Cross-browser | Firefox/WebKit smoke was skipped where binaries were absent, so only Chromium was verified and CI installed Chromium only. | **Proved in CI run #542** (PR #32 head `2e698ce`, Verify pull_request, 9m 0s): log lines `qa_1040 firefox smoke OK`, `qa_1040 webkit smoke OK`, `qa_1040 OK`. `.github/workflows/verify.yml` installs chromium+firefox+webkit and runs `check.sh` with `GCC_REQUIRE_BROWSERS=1`, so a missing browser fails hard instead of skipping. Final-head CI must stay green with both smoke lines. |
-| Route registry | Roadmap rebase of the route-registry refactor (other agent) still outstanding; not present on develop. | Phase 6 architecture, preserving D1–D8/D16, wk+, icons and `GCC8_SAVE_CODEC`. |
-| Frozen adapter drift | `src/adapters/playerDossier.js` still carries an old 88/72/64 tier resolver; frozen (build1013) and not in the shipped playable. | Remove/replace only via a new versioned source, never by editing the frozen file. |
+| Route registry | Roadmap rebase of the route-registry refactor (other agent) still outstanding; not present on develop. | Checked v10.41: no route-registry source exists in repo/develop; nothing to rebase. Phase 6 if it lands. |
+| Frozen adapter drift | `src/adapters/playerDossier.js` still carries an old 88/72/64 tier resolver; frozen (build1013) and not in the shipped playable. | Fixed in v10.41 via playerDossier1041 (canonical tiers); frozen file untouched. |
 
 ## Gates still standing
 
 - No push to `main`, no tag, no release without Tom's explicit approval.
-- Frozen prior releases byte-identical; only the 10.40 SHA256SUMS line moves.
+- Frozen prior releases byte-identical; only the current version SHA256SUMS line moves.
 - PR #31 does not merge until every row above for PR #31 is fixed on
   the final head, CI is green on that head, and CodeRabbit/Greptile
   state on that head has been read.
