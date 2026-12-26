@@ -1,10 +1,15 @@
 """v10.40 Phase 4/5: bowling-cover/keeper enforcement, one tier/form
 scale, skip link/heading, error surface, save-size warning, targets,
-cross-browser smoke (Firefox/WebKit attempted, skipped if not installed).
+cross-browser smoke (Firefox/WebKit attempted; skipped locally if not
+installed, but a hard failure when GCC_REQUIRE_BROWSERS is set, as CI
+does — a green CI run must mean the smoke really ran).
 """
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-import http.server, json, threading
+import http.server, json, os, threading
+
+REQUIRE_BROWSERS = os.environ.get('GCC_REQUIRE_BROWSERS', '').strip().lower() \
+    in ('1', 'true', 'yes')
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / 'releases/playable/GCC-Unified-10.40.html'
@@ -55,19 +60,28 @@ def load(page):
 
 
 with sync_playwright() as pw:
-    # Cross-browser smoke: real launch where binaries exist, honest skip else.
+    # Cross-browser smoke: real launch where binaries exist, honest skip
+    # locally, hard failure under GCC_REQUIRE_BROWSERS (CI sets it after
+    # installing chromium+firefox+webkit, so a missing binary can never
+    # pass silently as a skip).
     for name in ('firefox', 'webkit'):
         try:
             b = getattr(pw, name).launch()
         except Exception as e:  # browser binary not installed in this env
+            if REQUIRE_BROWSERS:
+                raise AssertionError(
+                    f'GCC_REQUIRE_BROWSERS is set but {name} cannot launch; '
+                    f'install it (playwright install {name}): {e}') from e
             print(f'qa_1040 {name} smoke SKIPPED (not installed): {str(e)[:80]}')
             continue
-        p = b.new_page()
-        p.goto(URL, wait_until='domcontentloaded')
-        p.wait_for_timeout(800)
-        assert p.evaluate("()=>!!window.GCC_QA1040 && !!document.querySelector('.gcc1040-skip')"), name
-        print(f'qa_1040 {name} smoke OK')
-        b.close()
+        try:
+            p = b.new_page()
+            p.goto(URL, wait_until='domcontentloaded')
+            p.wait_for_timeout(800)
+            assert p.evaluate("()=>!!window.GCC_QA1040 && !!document.querySelector('.gcc1040-skip')"), name
+            print(f'qa_1040 {name} smoke OK')
+        finally:
+            b.close()
 
     browser = pw.chromium.launch()
     page = browser.new_page(viewport={'width': 1280, 'height': 900})
