@@ -259,14 +259,20 @@
       : null;
 
     const userStanding = standings.find((s) => s.club.isUser) || null;
-    // Engine truth: regularSeasonPosition is recorded by the engine at
-    // season end (never qualifiedTopFour); the engine's own season screen
-    // derives ENTER FINALS from it (regularSeasonPosition <= 4). Reading
-    // that recorded finish is not a UI qualification calculation.
-    const regPos = Number(state.regularSeasonPosition);
-    const finalsQualifiers = (() => { try { return window.GCC_RATINGS?.xiRules?.()?.finalsQualifiers ?? null; } catch { return null; } })();
-    const qualifiedTopFour = state.finals?.qualifiedTopFour ?? state.qualifiedTopFour
-      ?? (isSeasonComplete && Number.isFinite(regPos) && regPos > 0 && finalsQualifiers != null ? regPos <= finalsQualifiers : null);
+    // Engine ownership: finals qualification is an engine decision.
+    // Live, consume GCC8.read.finalsQualification() only; synthetic
+    // override models may carry the recorded decision explicitly.
+    // The adapter never compares a ladder position to a qualifier count.
+    const qualifiedTopFour = (() => {
+      if (isLiveState && typeof window !== 'undefined') {
+        try {
+          const decision = window.GCC8?.read?.finalsQualification?.();
+          if (decision === true || decision === false || decision === null) return decision;
+        } catch { /* fall through to recorded decision */ }
+      }
+      const recorded = state.finals?.qualifiedTopFour ?? state.qualifiedTopFour;
+      return recorded == null ? null : Boolean(recorded);
+    })();
 
     let primaryRoute = null;
     let primaryLabel = null;
