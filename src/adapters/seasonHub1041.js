@@ -427,7 +427,7 @@
     const briefLines = [];
     briefLines.push({
       label: 'XI',
-      text: xiReadiness.xiReady ? 'Playing XI ready' : xiReadiness.reason || 'Playing XI incomplete',
+      text: xiReadiness.xiReady ? ('Playing XI ready' + ((()=>{try{const a=String(window.GCC8?.read?.xiAdvisory?.()||'');return a?' — '+a:''}catch{return ''}})())) : xiReadiness.reason || 'Playing XI incomplete',
     });
     if (userStanding) {
       const fourth = standings[3];
