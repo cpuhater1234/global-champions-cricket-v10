@@ -214,7 +214,8 @@ CTA/silverware only. Empty states are designed, never bare grids.
 
 ## v10.40 QA + accessibility
 Bowling cover (20 legal overs, ≥5 options) and recognised keeper
-(keeping ≥65, emergency route preserved) enforced in engine
+(keeping ≥65) enforced in engine, with emergency routes when the
+available squad itself cannot comply (injury softlock guard),
 `xiProblem`. One tier scale 90/80/65 and one naming scheme: engine
 `elite/strong/sound/weak` maps 1:1 to UI `elite/good/fair/low`; no
 letter tiers. One form vocabulary
