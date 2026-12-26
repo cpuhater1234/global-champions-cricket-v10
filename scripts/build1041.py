@@ -16,7 +16,7 @@
 Frozen prior releases untouched.
 """
 from pathlib import Path
-import hashlib
+import hashlib, json, re
 
 ROOT = Path('.')
 BASE = ROOT / 'releases/playable/GCC-Unified-10.40.html'
@@ -88,11 +88,78 @@ rep(r'\${read.tradeAllowance()} of 2 trades left',
     'trade desk denominator')
 rep('function restoreObject(target,src){for(const [k,v] of Object.entries(src||{}))target[k]=v}',
     'function restoreObject(target,src){for(const k of Object.keys(target))delete target[k];'
-    'for(const [k,v] of Object.entries(src||{}))target[k]=v}',
-    'backup restore no inheritance')
+    'for(const [k,v] of Object.entries(src||{}))'
+    'target[k]=v&&typeof v==="object"?JSON.parse(JSON.stringify(v)):v}',
+    'backup restore no inheritance, deep separation')
+# New dynasty separation: reset must not carry recorded trade cap /
+# finals decision / dynasty container from the previous career.
+rep('    state.regularSeasonPosition = null;\n    state.finals = null;\n  }\n\n  function createRecruitState()',
+    '    state.regularSeasonPosition = null;\n    state.finals = null;\n'
+    '    delete state.customTradeAllowance; delete state.tradeAllowance;'
+    ' delete state.qualifiedTopFour; state.dynasty = null;\n  }\n\n  function createRecruitState()',
+    'new dynasty separation')
+# Trade package: same player/pick on both sides is invalid, and the
+# XI can never duplicate after a package trade.
+rep("    if(!give.length&&!givePicks.length||!take.length&&!takePicks.length)return 'Each club must contribute a player or a pick.';",
+    "    if(!give.length&&!givePicks.length||!take.length&&!takePicks.length)return 'Each club must contribute a player or a pick.';"
+    "if(give.some(id=>take.includes(id))||givePicks.some(r=>takePicks.includes(r)))return 'A player or pick cannot be on both sides of a package.';",
+    'package overlap guard')
+rep("    if(mid){state.cpuXIs??={};refreshCpuXIs();}",
+    "    state.xi=[...new Set(state.xi)];state.battingOrder=[...new Set(state.battingOrder)].filter(id=>state.xi.includes(id));"
+    "if(mid){state.cpuXIs??={};refreshCpuXIs();}",
+    'duplicate XI guard')
+# Finals snapshot: record the qualification decision when the regular
+# season finishes, so later table movement cannot rewrite it.
+rep('    state.regularSeasonPosition = standings().findIndex(x => x.club.abbr === state.userClub.abbr) + 1;',
+    '    state.regularSeasonPosition = standings().findIndex(x => x.club.abbr === state.userClub.abbr) + 1;'
+    ' state.qualifiedTopFour = state.regularSeasonPosition <= 4;',
+    'finals qualification snapshot')
 rep(r"clubByAbbr(abbr).name} has already completed two trades",
     r"clubByAbbr(abbr).name} has already completed \${seasonTradeCap(abbr)} trades",
     'package block cap copy')
+
+# PR #33 focus parity, incorporated correctly into 10.41 (PR #33
+# superseded; do not merge it): shadow-root focus ring + 44px targets,
+# global two-colour ring from tokens, display-label tiers 90/80/65.
+shadow = list(re.finditer(r'window\.playingXiCSS=("(?:[^"\\]|\\.)*");', s))
+assert len(shadow) == 1, ('playingXiCSS anchor', len(shadow))
+m = shadow[0]
+css = json.loads(m.group(1)) + '\n' + src('src/styles/playingXi1041.css')
+s = s[:m.start(1)] + json.dumps(css) + s[m.end(1):]
+rep('</style></head>', src('src/styles/shell1041.css') + '</style></head>',
+    'shell1041 focus parity')
+rep("    if (n >= 90) return 'Elite';\n    if (n >= 82) return 'Strong';\n"
+    "    if (n >= 73) return 'Sound';\n    if (n >= 64) return 'Thin';\n"
+    "    return 'Weak';",
+    "    if (n >= 90) return 'Elite';\n    if (n >= 80) return 'Strong';\n"
+    "    if (n >= 65) return 'Sound';\n    return 'Weak';",
+    'display label tiers 90/80/65')
+# Owner decision: visible advisory emergency XI. xiProblem stays ''
+# (lodgable, no softlock) but engine xiAdvisory names the emergency;
+# hub brief and Playing XI advisoryWarnings surface it. Advisory only.
+rep('  // A historical or deliberately drafted list with no specialist must remain playable.',
+    "  function userXIAdvisory(){if(userXIProblem())return '';"
+    "const xi=(state.xi||[]).map(pById);if(xi.length!==11)return '';"
+    "const rules=R.xiRules?R.xiRules():{keeperMinKeeping:65,minBowlingOptions:5};"
+    "const notes=[];"
+    "if(!xi.some(p=>Number(p?.keeping||0)>=rules.keeperMinKeeping))"
+    "notes.push('no recognised wicketkeeper available');"
+    "const opts=xi.filter(p=>R.bowlingWorkload(p)>0).length;"
+    "const cover=xi.reduce((sum,p)=>sum+R.bowlingWorkload(p),0);"
+    "if(opts<rules.minBowlingOptions||cover<20)"
+    "notes.push('only '+opts+' bowling options covering '+cover+' overs');"
+    "return notes.length?'Emergency XI advisory: '+notes.join('; ')"
+    "+'. The match can proceed.':''}\n"
+    '  // A historical or deliberately drafted list with no specialist must remain playable.',
+    'engine xiAdvisory')
+rep('xiProblem:()=>userXIProblem(),',
+    'xiProblem:()=>userXIProblem(),xiAdvisory:()=>userXIAdvisory(),',
+    'xiAdvisory read')
+rep("    if (selectedCount > 0 && bowlingOptions != null && rules?.minBowlingOptions != null && bowlingOptions < rules.minBowlingOptions) {",
+    "    const engineAdvisory = (() => { try { return String(X?.read?.xiAdvisory?.() || ''); } catch { return ''; } })();\n"
+    "    if (engineAdvisory) advisoryWarnings.push(engineAdvisory);\n"
+    "    if (selectedCount > 0 && bowlingOptions != null && rules?.minBowlingOptions != null && bowlingOptions < rules.minBowlingOptions) {",
+    'XI sheet visible emergency advisory')
 
 rep('Unified 10.40 / QA + Accessibility', 'Unified 10.41 / Remainders',
     'build label')
