@@ -33,9 +33,9 @@ only with a migration note here.
 | Surface sunken | `--gcc-surface-sunken` | `#0b1524` | Wells inside raised surfaces only. |
 | Text primary | `--gcc-text-primary` | `#e8eef8` | Body text on dark. |
 | Text muted | `--gcc-text-muted` | `#9aadc2` | Meta/descriptors on dark (≥4.5:1 on base). |
-| Accent (league) | `--gcc-accent` | `#3ec6e0` | Eyebrows, links, positive emphasis, selection. |
+| Accent (league) | `--gcc-accent` | `#3ec6e0` | Eyebrows, links, emphasis/selection and elite rating. Positive form chips use `--gcc-semantic-positive` (green), not cyan. |
 | Accent soft | `--gcc-accent-soft` | `#7ad7e8` | Accent text on dark (≥4.5:1). |
-| Focus | `--gcc-focus-ring-dark/-light` | `#0c151c` + `#e7a842` | **Two-colour ring everywhere: 3px solid gold (`#e7a842`) outline, 2px offset, dark (`#0c151c`) outer band via `box-shadow: 0 0 0 5px`.** Cyan/gold alone are ~1.8–2:1 on paper (fail 3:1 non-text); dark band contrasts paper, gold band contrasts indigo. Fixes a v10.27 fault (cyan focus on paper rail). Canonical implementation: `src/styles/shell1040.css`. |
+| Focus | `--gcc-focus-ring-dark/-light` | `#0c151c` + `#e7a842` | **Two-colour ring everywhere: 3px solid dark (`--gcc-focus-ring-dark` / `#0c151c`) outline, `outline-offset: 0`, gold (`--gcc-focus-ring-light` / `#e7a842`) outer halo via `box-shadow: 0 0 0 5px`.** Dark outline contrasts paper; gold halo contrasts indigo. Header selected-nav keeps the more-specific inset accent underline from `shell1031.css` (underline + halo both appear). Canonical implementation: `src/styles/shell1040.css` (global) + `window.playingXiCSS` injection for the Playing XI shadow root. |
 | Primary CTA (league) | `--gcc-cta-bg` | `#e7a842` | Gold when no club context. |
 | Primary CTA (club) | `--gcc-club` | club `c` | Club fill with contrast-solved `--gcc-on-club` text (≥4.5:1, all clubs incl. Stars). |
 | Advisory/blocker | `--gcc-alert` | `#c75649` | Clay, advisories and blockers only. Text form `--gcc-alert-text #e07a6e` on dark. |
@@ -47,7 +47,7 @@ only with a migration note here.
 | Border | `--gcc-border` | `#3a4f66` | Single border colour on dark. |
 
 Rules: gold is CTA + focus only. Clay is advisory/blocker only. Cyan is the
-league accent (emphasis/selection), never focus, never a surface. Club
+league accent (emphasis/selection, elite rating), never focus, never a surface. Positive form/state chips use `--gcc-semantic-positive` (green), not cyan. Club
 colour is accent/CTA only, always with the contrast solver for text on it
 and on paper.
 
@@ -79,7 +79,7 @@ not per-screen values. Touch targets ≥44×44px, always.
 ## Components (inventory + states)
 
 Button (primary/ghost/secondary/icon; hover, focus-visible two-colour
-ring — 3px gold outline + dark outer band, see Colour roles —
+ring — 3px dark outline + gold halo (offset 0), see Colour roles —
 disabled token), Pill (ready/incomplete/info), Tag (positive/neutral/alert,
 WK), Table row (hover raised, selected club stripe, out-of-role clay),
 Paper rail (header, balance well, callout advisory/blocker, bench rows,

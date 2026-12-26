@@ -84,6 +84,21 @@ rep(
     'form vocabulary unified',
 )
 
+
+# Display-label helper: drop Thin tier; unified 90/80/65 scale (5 -> 4 tiers).
+rep(
+"    if (n >= 90) return 'Elite';\n    if (n >= 82) return 'Strong';\n    if (n >= 73) return 'Sound';\n    if (n >= 64) return 'Thin';\n    return 'Weak';",
+"    if (n >= 90) return 'Elite';\n    if (n >= 80) return 'Strong';\n    if (n >= 65) return 'Sound';\n    return 'Weak';",
+    'display-label 90/80/65 (drop Thin)',
+)
+
+# Icon fallback: keep expression escaped so missing names do not emit >undefined</svg>.
+rep(
+    '${P[name]||P.cricket}',
+    '\\${P[name]||P.cricket}',
+    'icon fallback escape',
+)
+
 rep('Unified 10.39 / Secondary Screens', 'Unified 10.40 / QA + Accessibility', 'build label')
 rep('<meta charset="UTF-8" />',
     '<meta charset="UTF-8" />\n<meta name="theme-color" content="#0c151c">', 'theme-color')
@@ -93,6 +108,24 @@ assert s.count(marker) == 1, 'body close marker'
 s = s.replace(marker,
               '<style>' + src('src/styles/shell1040.css') + '</style>'
               '<script>' + src('src/adapters/qa1040.js') + '</script>' + marker, 1)
+
+
+# Shadow-DOM Playing XI parity: focus ring (outline-offset 0), 44px targets,
+# forced-colors, reduced-motion, and positive states in green.
+import re, json
+m = re.search(r'window\.playingXiCSS=("(?:[^"\\]|\\.)*");', s)
+assert m, 'playingXiCSS anchor'
+css = json.loads(m.group(1))
+extra = (
+    ':focus-visible{outline:3px solid var(--gcc-focus-ring-dark);outline-offset:0;box-shadow:0 0 0 5px var(--gcc-focus-ring-light)}'
+    'td button,th button,summary,select,.gxi-iconbtn,.gxi-rowbtn{min-height:44px;min-width:44px}'
+    '@media (forced-colors:active){:focus-visible{outline:3px solid Highlight;box-shadow:none}}'
+    '@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}'
+    '.gxi-form-positive,.gxi-tone-positive{border-color:var(--gcc-semantic-positive)}'
+    '.gxi-form-positive::before,.gxi-tag.gxi-tone-positive::before{background:var(--gcc-semantic-positive)}'
+)
+css = css + extra
+s = s[:m.start()] + 'window.playingXiCSS=' + json.dumps(css) + ';' + s[m.end():]
 
 OUT.write_text(s, encoding='utf-8', newline='\n')
 print('Wrote', OUT, OUT.stat().st_size, hashlib.sha256(OUT.read_bytes()).hexdigest())

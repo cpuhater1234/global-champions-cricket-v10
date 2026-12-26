@@ -1,6 +1,6 @@
 """v10.40 Phase 4/5: bowling-cover/keeper enforcement, one tier/form
 scale, skip link/heading, error surface, save-size warning, targets,
-cross-browser smoke (Firefox/WebKit attempted, skipped if not installed).
+cross-browser smoke (Chromium/Firefox/WebKit; fail in CI when a browser cannot launch).
 """
 from playwright.sync_api import sync_playwright
 from pathlib import Path
@@ -23,6 +23,14 @@ assert "n>=82?'strong'" not in HTML, 'old tier scale remains'
 assert "function grade(n){return n>=90?'elite':n>=80?'strong':n>=65?'sound':'weak';}" in HTML
 assert 'Tier A' not in HTML and "'Tier'" not in HTML, 'letter tier leaked'
 assert "f>=2?'Hot'" not in HTML, 'old form vocabulary remains'
+# Icon fallback must remain an expression (not evaluate to undefined in SVG).
+assert '${P[name]||P.cricket}' in HTML or r'\${P[name]||P.cricket}' in HTML or 'P[name]||P.cricket' in HTML
+assert '>undefined</svg>' not in HTML
+# Display-label helper: Thin tier removed.
+assert "if (n >= 64) return 'Thin';" not in HTML
+assert "if (n >= 80) return 'Strong';" in HTML
+assert "DECISION NEEDED: xiProblem" in HTML
+
 
 
 class H(http.server.SimpleHTTPRequestHandler):
@@ -55,12 +63,18 @@ def load(page):
 
 
 with sync_playwright() as pw:
-    # Cross-browser smoke: real launch where binaries exist, honest skip else.
+    # Cross-browser smoke. Locally skip missing binaries; in CI (CI env set)
+    # a missing or failed launch is a hard failure.
+    import os
+    in_ci = bool(os.environ.get('CI'))
     for name in ('firefox', 'webkit'):
         try:
             b = getattr(pw, name).launch()
-        except Exception as e:  # browser binary not installed in this env
-            print(f'qa_1040 {name} smoke SKIPPED (not installed): {str(e)[:80]}')
+        except Exception as e:
+            msg = f'qa_1040 {name} smoke failed to launch: {str(e)[:120]}'
+            if in_ci:
+                raise AssertionError(msg) from e
+            print(msg.replace('failed to launch', 'SKIPPED (not installed)'))
             continue
         p = b.new_page()
         p.goto(URL, wait_until='domcontentloaded')
@@ -69,17 +83,79 @@ with sync_playwright() as pw:
         print(f'qa_1040 {name} smoke OK')
         b.close()
 
+
+    # WebKit relative-OKLCH clamp / color-mix fallback using Hampshire (#f3d400).
+    try:
+        wb = pw.webkit.launch()
+    except Exception as e:
+        if in_ci:
+            raise AssertionError(f'WebKit required for Hampshire color-mix check: {e}') from e
+        print(f'Hampshire WebKit color check SKIPPED: {str(e)[:80]}')
+        wb = None
+    if wb is not None:
+        wp = wb.new_page()
+        wp.goto(URL, wait_until='domcontentloaded')
+        wp.wait_for_timeout(600)
+        color = wp.evaluate("""()=>{
+          const el=document.createElement('div');
+          el.style.color='color-mix(in oklch, #f3d400 70%, white)';
+          document.body.appendChild(el);
+          const cs=getComputedStyle(el).color;
+          el.remove();
+          return cs;
+        }""")
+        # Must resolve to a concrete rgb/rgba, not empty / invalid
+        assert color and 'rgb' in color.lower(), f'Hampshire color-mix fallback failed: {color!r}'
+        print('qa_1040 WebKit Hampshire color-mix OK', color)
+        wb.close()
+
     browser = pw.chromium.launch()
     page = browser.new_page(viewport={'width': 1280, 'height': 900})
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     load(page)
 
-    # Skip link + heading guarantee.
+    # Skip link + heading guarantee. Several screens stay mounted while
+    # hidden, so the skip target must be the *visible* main, must keep
+    # that screen's own id, and activating the link must move focus to
+    # a visible element (PR #31 P2: hidden skip target).
     assert page.evaluate("()=>document.querySelector('.gcc1040-skip')?.textContent") == 'Skip to main content'
-    assert page.evaluate("()=>document.querySelectorAll('h1').length") >= 1
-    page.keyboard.press('Tab')
+    assert page.evaluate("""()=>{
+      return [...document.querySelectorAll('h1')].some(el=>{
+        const cs=getComputedStyle(el);
+        if(cs.display==='none'||cs.visibility==='hidden') return false;
+        const r=el.getBoundingClientRect();
+        // sr-only h1 is allowed as the guarantee when no visible screen h1
+        if(el.classList.contains('gcc1040-sr-only')) return true;
+        return r.width>0 && r.height>0;
+      });
+    }"""), 'expected at least one visible (or sr-only guarantee) h1'
+    skip = page.evaluate("""()=>{const link=document.querySelector('.gcc1040-skip');
+      const id=link.getAttribute('href').slice(1);
+      const target=document.getElementById(id);
+      const cs=target?getComputedStyle(target):null;
+      const r=target?.getBoundingClientRect();
+      const hiddenMains=[...document.querySelectorAll('main')]
+        .filter(m=>{const c=getComputedStyle(m);return c.display==='none'
+          ||m.getBoundingClientRect().height===0}).length;
+      return {href:link.getAttribute('href'),tag:target?.tagName,id,
+        display:cs?.display,visibility:cs?.visibility,
+        w:r?.width,h:r?.height,hiddenMains,
+        marked:document.querySelectorAll('[data-gcc1040-target]').length}}""")
+    assert skip['tag'] in ('MAIN', 'H1'), skip
+    assert skip['display'] != 'none' and skip['visibility'] == 'visible', skip
+    assert skip['w'] > 0 and skip['h'] > 0, skip
+    assert skip['marked'] == 1, skip
+    page.locator('.gcc1040-skip').focus()
+    page.keyboard.press('Enter')
     page.wait_for_timeout(200)
+    focused = page.evaluate("""()=>{const el=document.activeElement;
+      const cs=getComputedStyle(el),r=el.getBoundingClientRect();
+      return {id:el.id,tag:el.tagName,display:cs.display,
+        visibility:cs.visibility,w:r.width,h:r.height}}""")
+    assert focused['id'] == skip['id'], (skip, focused)
+    assert focused['display'] != 'none' and focused['visibility'] == 'visible', focused
+    assert focused['w'] > 0 and focused['h'] > 0, focused
 
     # Fixture XI is legal under the new enforcement.
     legal = page.evaluate("""()=>{const s=GCC.state;return {problem:GCC8.read.xiProblem(),
@@ -187,19 +263,37 @@ with sync_playwright() as pw:
     page.screenshot(path=str(OUT / 'error-1280.jpg'), type='jpeg', quality=80)
     page.evaluate("()=>document.querySelector('.gcc1040-banner[data-kind=error]')?.remove()")
 
+    # Save warning + in-session growth (PR #31 P2): warn once, stay quiet
+    # at a steady size after dismissal, warn again after material growth.
     warned = page.evaluate("""async()=>{const old=localStorage.getItem('gcc-save-v10');
+      const banner=()=>document.querySelector('.gcc1040-banner[data-kind=save]');
       try{localStorage.setItem('gcc-save-v10','x'.repeat(3100000))}catch(e){return 'quota'}
       const shown=await GCC_QA1040.checkSaveSize();
-      const el=document.querySelector('.gcc1040-banner[data-kind=save]');
+      const el=banner();
       const text=el?.textContent||'';
       const cs=el?getComputedStyle(el):null,r=el?.getBoundingClientRect();
       const visible=!!el&&cs.display!=='none'&&cs.visibility==='visible'
         &&Number(cs.opacity)>0&&r.width>0&&r.height>0;
+      el?.querySelector('button')?.click();
+      const steadyAgain=await GCC_QA1040.checkSaveSize();
+      const steadyBanner=!!banner();
+      let grown='quota';
+      try{localStorage.setItem('gcc-save-v10','x'.repeat(3700000));
+        grown=await GCC_QA1040.checkSaveSize()}catch(e){}
+      const grownBanner=!!banner();
+      banner()?.remove();
       if(old===null)localStorage.removeItem('gcc-save-v10');else localStorage.setItem('gcc-save-v10',old);
-      el?.remove();
-      return {shown,text,visible}}""")
+      return {shown,text,visible,steadyAgain,steadyBanner,grown,grownBanner}}""")
     assert warned == 'quota' or (warned['shown'] and warned['visible']
-                                  and 'getting large' in warned['text']), warned
+                                  and 'getting large' in warned['text']
+                                  and warned['steadyAgain'] is False
+                                  and warned['steadyBanner'] is False
+                                  and (warned['grown'] == 'quota'
+                                       or (warned['grown'] is True
+                                           and warned['grownBanner']))), warned
+    # Periodic + on-return re-checks are wired, not startup-only.
+    assert 'setInterval(checkSaveSize' in HTML
+    assert 'visibilitychange' in HTML
 
     # 44px targets on table controls + no 320 overflow.
     page.set_viewport_size({'width': 320, 'height': 800})
@@ -209,6 +303,19 @@ with sync_playwright() as pw:
     page.set_viewport_size({'width': 1280, 'height': 900})
     page.wait_for_timeout(400)
     page.screenshot(path=str(OUT / 'hub-1280.jpg'), type='jpeg', quality=80)
+
+    # Focus-visible screenshot: selected nav button with dark outline + gold halo
+    # (+ inset accent underline from shell1031 more-specific header rules).
+    page.evaluate("""()=>{
+      const navs=[...document.querySelectorAll('nav button, header button, [role=tab], .gcc-nav button')];
+      const selected=navs.find(b=>b.getAttribute('aria-current')==='page'
+        || b.classList.contains('is-selected') || b.classList.contains('active')
+        || b.getAttribute('aria-selected')==='true') || navs[0];
+      if(selected){ selected.focus(); selected.dataset.gccFocusShot='1'; }
+    }""")
+    page.wait_for_timeout(200)
+    page.screenshot(path=str(OUT / 'focus-1280.jpg'), type='jpeg', quality=85)
+
 
     assert not errors, errors
     browser.close()
