@@ -87,14 +87,43 @@ with sync_playwright() as pw:
     assert legal['problem'] == '', legal
     assert legal['cover'] >= 20, legal
 
-    # Bowling cover: strip workload from the XI -> xiProblem must block.
-    blocked = page.evaluate("""()=>{const s=GCC.state,saved=s.xi.map(id=>{const p=s.pool.find(x=>x.id===id);
-      const keep={role:p.role,maxOvers:p.maxOvers,bowl:p.bowl};p.role='BAT';p.maxOvers=0;p.bowl=0;return keep});
-      const problem=GCC8.read.xiProblem();
-      s.xi.forEach((id,i)=>Object.assign(s.pool.find(x=>x.id===id),saved[i]));
-      return {problem,restored:GCC8.read.xiProblem()}}""")
-    assert 'bowling options covering 20 overs' in blocked['problem'], blocked
-    assert blocked['restored'] == '', blocked
+    # Bowling cover: name a short XI (fewest-workload available players,
+    # keeper retained) while compliant options sit on the bench ->
+    # xiProblem must block. Then injure every option outside that XI:
+    # the available squad can no longer comply, so the emergency route
+    # must let the same XI lodge (no injury softlock).
+    bowl = page.evaluate("""()=>{const s=GCC.state;
+      const roster=s.teams[s.userClub.abbr].map(id=>s.pool.find(x=>x.id===id));
+      const available=roster.filter(p=>s.dynasty?.injuries?.[p.id]?.status!=='OUT');
+      const keeper=available.slice().sort((a,b)=>b.keeping-a.keeping)[0];
+      const rest=available.filter(p=>p.id!==keeper.id)
+        .sort((a,b)=>GCC_RATINGS.bowlingWorkload(a)-GCC_RATINGS.bowlingWorkload(b));
+      const shortXI=[keeper,...rest.slice(0,10)];
+      const savedXI=s.xi.slice(),savedOrder=s.battingOrder.slice();
+      s.xi=shortXI.map(p=>p.id);s.battingOrder=s.xi.slice();
+      const cover=shortXI.reduce((a,p)=>a+GCC_RATINGS.bowlingWorkload(p),0);
+      const options=shortXI.filter(p=>GCC_RATINGS.bowlingWorkload(p)>0).length;
+      const blocked=GCC8.read.xiProblem();
+      s.dynasty.injuries=s.dynasty.injuries||{};
+      const outside=available.filter(p=>!s.xi.includes(p.id)
+        &&GCC_RATINGS.bowlingWorkload(p)>0);
+      const savedInj=outside.map(p=>s.dynasty.injuries[p.id]);
+      outside.forEach(p=>s.dynasty.injuries[p.id]={status:'OUT'});
+      const availOptions=available.filter(p=>s.dynasty.injuries[p.id]?.status!=='OUT'
+        &&GCC_RATINGS.bowlingWorkload(p)>0).length;
+      const emergency=GCC8.read.xiProblem();
+      outside.forEach((p,i)=>{if(savedInj[i]===undefined)delete s.dynasty.injuries[p.id];
+        else s.dynasty.injuries[p.id]=savedInj[i]});
+      const feasibleAgain=GCC8.read.xiProblem();
+      s.xi=savedXI;s.battingOrder=savedOrder;
+      return {cover,options,blocked,availOptions,emergency,feasibleAgain,
+        restored:GCC8.read.xiProblem()}}""")
+    assert bowl['cover'] < 20 or bowl['options'] < 5, bowl
+    assert 'bowling options covering 20 overs' in bowl['blocked'], bowl
+    assert bowl['availOptions'] < 5, bowl
+    assert bowl['emergency'] == '', bowl
+    assert 'bowling options covering 20 overs' in bowl['feasibleAgain'], bowl
+    assert bowl['restored'] == '', bowl
 
     # Keeper: WK-BAT label with keeping 0 does not count when a recognised
     # keeper is on the list; emergency route when nobody reaches 65.
@@ -114,6 +143,30 @@ with sync_playwright() as pw:
     assert 'recognised wicketkeeper' in keeper['withKeeper'], keeper
     assert 'wicketkeeper' not in keeper['emergency'], keeper
     assert keeper['restored'] == '', keeper
+
+    # Keeper injury route: the only recognised keeper is on the bench
+    # but OUT -> emergency keeper applies, no softlock.
+    keeper_out = page.evaluate("""()=>{const s=GCC.state,xi=s.xi.map(id=>s.pool.find(p=>p.id===id));
+      const roster=s.teams[s.userClub.abbr].map(id=>s.pool.find(p=>p.id===id));
+      const bench=roster.filter(p=>!s.xi.includes(p.id));
+      const saved=xi.map(p=>({role:p.role,keeping:p.keeping}));
+      const savedBench=bench.map(p=>p.keeping);
+      xi.forEach(p=>{if(p.keeping>=65){p.role='WK-BAT';p.keeping=0}});
+      s.dynasty.injuries=s.dynasty.injuries||{};
+      const savedInj=bench.map(p=>s.dynasty.injuries[p.id]);
+      bench.forEach(p=>p.keeping=0);
+      if(bench.length){bench[0].keeping=90;
+        s.dynasty.injuries[bench[0].id]={status:'OUT'}}
+      const problem=GCC8.read.xiProblem();
+      bench.forEach((p,i)=>{if(savedInj[i]===undefined)delete s.dynasty.injuries[p.id];
+        else s.dynasty.injuries[p.id]=savedInj[i]});
+      const feasibleAgain=GCC8.read.xiProblem();
+      xi.forEach((p,i)=>Object.assign(p,saved[i]));
+      bench.forEach((p,i)=>p.keeping=savedBench[i]);
+      return {problem,feasibleAgain,restored:GCC8.read.xiProblem()}}""")
+    assert 'wicketkeeper' not in keeper_out['problem'], keeper_out
+    assert 'recognised wicketkeeper' in keeper_out['feasibleAgain'], keeper_out
+    assert keeper_out['restored'] == '', keeper_out
 
     # One tier scale at the canonical boundaries.
     tiers = page.evaluate("()=>[95,90,89,80,79,65,64].map(n=>GCC8.ratingBand(n))")
