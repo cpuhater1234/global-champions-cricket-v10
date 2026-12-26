@@ -4,8 +4,11 @@
   Inline script/style are the game itself, so 'unsafe-inline' is
   required; everything else is locked down (no network, no framing
   sources, data:/blob: images and fonts only).
-- PR #29: seasonHub1041 honours a recorded custom trade allowance
-  cap from legacy save shapes instead of assuming two.
+- PR #29: engine seasonTradeCap honours a recorded custom trade
+  allowance cap from legacy save shapes instead of assuming two;
+  GCC8.read.tradeAllowance() is the single live read (recorded cap +
+  transaction-ledger fallback in seasonTradeCounts). Adapter does not
+  recompute the allowance on the live state.
 - Frozen drift: playerDossier1041 canonical 90/80/65 tiers
   (Elite/Good/Fair/Low); legacy tier labels recomputed.
 - PR #25 audit: ratingTier fallback already canonical 90/80/65
@@ -44,6 +47,32 @@ rep('<meta charset="UTF-8" />',
     '<meta charset="UTF-8" />\n'
     f'<meta http-equiv="Content-Security-Policy" content="{CSP}">',
     'CSP meta')
+
+# Engine owns the trade allowance cap: recorded legacy cap shapes win
+# over the standard two, in the engine read itself, so every caller
+# (hub adapter, trade desk, offseason block) sees the same number.
+rep("function seasonTradeAllowance(abbr){if(state.year<=2008)return 0;"
+    "return Math.max(0,2-(seasonTradeCounts()[abbr]||0))}",
+    "function seasonTradeCap(abbr){const d=state.dynasty||{},"
+    "raw=state.tradeAllowance??state.customTradeAllowance"
+    "??d.tradeAllowance??d.tradeAllowanceByYear?.[state.year]?.[abbr]"
+    "??d.tradeAllowanceByYear?.[state.year];"
+    "return raw!=null&&Number.isFinite(Number(raw))"
+    "?Math.max(0,Math.floor(Number(raw))):2}"
+    "function seasonTradeAllowance(abbr){if(state.year<=2008)return 0;"
+    "return Math.max(0,seasonTradeCap(abbr)-(seasonTradeCounts()[abbr]||0))}",
+    'engine seasonTradeCap')
+rep('d.midseasonDone[state.year]=(d.tradeDealsByYear[state.year]'
+    '[state.userClub.abbr]||0)>=2;',
+    'd.midseasonDone[state.year]=(d.tradeDealsByYear[state.year]'
+    '[state.userClub.abbr]||0)>=seasonTradeCap(state.userClub.abbr);',
+    'midseasonDone recorded cap')
+rep(r"clubByAbbr(club)?.name||club} has already completed two trades",
+    r"clubByAbbr(club)?.name||club} has already completed \${seasonTradeCap(club)} trades",
+    'offseason block cap copy')
+rep(r"clubByAbbr(abbr).name} has already completed two trades",
+    r"clubByAbbr(abbr).name} has already completed \${seasonTradeCap(abbr)} trades",
+    'package block cap copy')
 
 rep('Unified 10.40 / QA + Accessibility', 'Unified 10.41 / Remainders',
     'build label')
