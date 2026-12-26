@@ -70,6 +70,18 @@ rep('d.midseasonDone[state.year]=(d.tradeDealsByYear[state.year]'
 rep(r"clubByAbbr(club)?.name||club} has already completed two trades",
     r"clubByAbbr(club)?.name||club} has already completed \${seasonTradeCap(club)} trades",
     'offseason block cap copy')
+rep('tradeAllowance:abbr=>seasonTradeAllowance(abbr||state.userClub.abbr)',
+    'tradeAllowance:abbr=>seasonTradeAllowance(abbr||state.userClub.abbr),'
+    'tradeCap:abbr=>seasonTradeCap(abbr||state.userClub.abbr),'
+    'standings:()=>Object.values(state.table||{}).sort((a,b)=>b.pts-a.pts||b.w-a.w||b.nrr-a.nrr)',
+    'engine standings/tradeCap reads')
+rep(r'\${read.tradeAllowance()} of 2 trades left',
+    r'\${read.tradeAllowance()} of \${read.tradeCap()} trades left',
+    'trade desk denominator')
+rep('function restoreObject(target,src){for(const [k,v] of Object.entries(src||{}))target[k]=v}',
+    'function restoreObject(target,src){for(const k of Object.keys(target))delete target[k];'
+    'for(const [k,v] of Object.entries(src||{}))target[k]=v}',
+    'backup restore no inheritance')
 rep(r"clubByAbbr(abbr).name} has already completed two trades",
     r"clubByAbbr(abbr).name} has already completed \${seasonTradeCap(abbr)} trades",
     'package block cap copy')
