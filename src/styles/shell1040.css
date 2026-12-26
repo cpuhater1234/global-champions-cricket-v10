@@ -1,0 +1,24 @@
+/* v10.40 Phase 4/5 QA + accessibility.
+   Skip link, global error/save banners, two-colour focus ring on every
+   focusable (gold band clears indigo, dark band clears paper), 44px
+   targets for table/selector controls, forced-colours support. */
+.gcc1040-skip{position:absolute;left:12px;top:-64px;z-index:10000;background:#f3efe5;color:#0c151c;
+  padding:12px 16px;min-height:44px;font-weight:700;text-decoration:none;border:3px solid #0c151c}
+.gcc1040-skip:focus-visible{top:12px}
+.gcc1040-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.gcc1040-banner{position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;display:flex;gap:12px;
+  align-items:center;justify-content:space-between;background:#0c151c;color:#f3efe5;
+  border:2px solid #c75649;padding:12px 16px;font-size:15px;line-height:1.45}
+.gcc1040-banner[data-kind="save"]{border-color:#e7a842}
+.gcc1040-banner button{min-height:44px;min-width:44px;padding:8px 14px;background:#f3efe5;color:#0c151c;
+  border:0;font-weight:700;cursor:pointer}
+:focus-visible{outline:3px solid #e7a842!important;outline-offset:2px;box-shadow:0 0 0 5px #0c151c}
+td button,th button,summary,select{min-height:44px}
+td button,th button{min-width:44px}
+@media (forced-colors:active){
+  .gcc1040-banner,.gcc1040-skip{forced-color-adjust:none}
+  :focus-visible{outline:3px solid Highlight!important;box-shadow:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

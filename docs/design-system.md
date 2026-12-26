@@ -35,7 +35,7 @@ only with a migration note here.
 | Text muted | `--gcc-text-muted` | `#9aadc2` | Meta/descriptors on dark (≥4.5:1 on base). |
 | Accent (league) | `--gcc-accent` | `#3ec6e0` | Eyebrows, links, positive emphasis, selection. |
 | Accent soft | `--gcc-accent-soft` | `#7ad7e8` | Accent text on dark (≥4.5:1). |
-| Focus | `--gcc-focus-ring-dark/-light` | `#0c151c` + `#e7a842` | **Two-colour ring, 3px dark outline + gold halo, everywhere.** Cyan/gold alone are ~1.8–2:1 on paper (fail 3:1 non-text); dark band contrasts paper, gold band contrasts indigo. Fixes a v10.27 fault (cyan focus on paper rail). |
+| Focus | `--gcc-focus-ring-dark/-light` | `#0c151c` + `#e7a842` | **Two-colour ring everywhere: 3px solid gold (`#e7a842`) outline, 2px offset, dark (`#0c151c`) outer band via `box-shadow: 0 0 0 5px`.** Cyan/gold alone are ~1.8–2:1 on paper (fail 3:1 non-text); dark band contrasts paper, gold band contrasts indigo. Fixes a v10.27 fault (cyan focus on paper rail). Canonical implementation: `src/styles/shell1040.css`. |
 | Primary CTA (league) | `--gcc-cta-bg` | `#e7a842` | Gold when no club context. |
 | Primary CTA (club) | `--gcc-club` | club `c` | Club fill with contrast-solved `--gcc-on-club` text (≥4.5:1, all clubs incl. Stars). |
 | Advisory/blocker | `--gcc-alert` | `#c75649` | Clay, advisories and blockers only. Text form `--gcc-alert-text #e07a6e` on dark. |
@@ -78,7 +78,8 @@ not per-screen values. Touch targets ≥44×44px, always.
 
 ## Components (inventory + states)
 
-Button (primary/ghost/secondary/icon; hover, focus-visible gold 3px,
+Button (primary/ghost/secondary/icon; hover, focus-visible two-colour
+ring — 3px gold outline + dark outer band, see Colour roles —
 disabled token), Pill (ready/incomplete/info), Tag (positive/neutral/alert,
 WK), Table row (hover raised, selected club stripe, out-of-role clay),
 Paper rail (header, balance well, callout advisory/blocker, bench rows,
@@ -210,3 +211,16 @@ Mobile live compact at 320/390 with no overlap; hub metric strip one row.
 One Selector's Sheet table language (rank, tabular-nums, sticky header,
 top-four cut), canonical rating tiers elite/good/fair/low — gold stays
 CTA/silverware only. Empty states are designed, never bare grids.
+
+## v10.40 QA + accessibility
+Bowling cover (20 legal overs, ≥5 options) and recognised keeper
+(keeping ≥65) enforced in engine, with emergency routes when the
+available squad itself cannot comply (injury softlock guard),
+`xiProblem`. One tier scale 90/80/65 and one naming scheme: engine
+`elite/strong/sound/weak` maps 1:1 to UI `elite/good/fair/low`; no
+letter tiers. One form vocabulary
+(In form / Finding rhythm / Steady / Quiet spell / Searching for form).
+Skip link, heading guarantee, two-colour focus ring (3px gold outline,
+2px offset, dark outer band — Colour roles), 44px table
+targets, global error banner, save-size warning, forced-colours.
+Firefox/WebKit smoke attempted in tests; binaries not in current env.

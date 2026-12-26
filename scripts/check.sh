@@ -38,6 +38,7 @@ python scripts/build1036.py
 python scripts/build1037.py
 python scripts/build1038.py
 python scripts/build1039.py
+python scripts/build1040.py
 sha256sum -c SHA256SUMS
 node_modules/.bin/tsc --strict --noEmit tests/verify.ts
 for c in \
@@ -101,3 +102,4 @@ python tests/defects_1035.py releases/playable/GCC-Unified-10.36.html
 python tests/quick_1037.py
 python tests/density_1038.py
 python tests/secondary_1039.py
+python tests/qa_1040.py
