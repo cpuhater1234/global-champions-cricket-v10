@@ -1,0 +1,35 @@
+# v10.41 — earlier merged remainders
+
+Stacked on the PR #32 findings fixes (`1b7427c`).
+
+- **PR #28 CSP**: `Content-Security-Policy` meta in the playable.
+  `default-src 'none'`, inline script/style/eval only (the game itself; engine uses Function),
+  `img/font/media` data:/blob:, `connect-src 'none'`, worker blob:,
+  `base-uri`/`form-action 'none'`. Test asserts zero CSP console
+  violations and zero page errors through Continue career.
+- **PR #29 legacy trade count**: `seasonHub1041` honours a recorded
+  custom allowance cap (`tradeAllowance`, `customTradeAllowance`,
+  `dynasty.tradeAllowance`, `dynasty.tradeAllowanceByYear`) minus
+  recorded deals, instead of assuming two. Synthetic legacy test:
+  cap 4 with 1 deal → Manager Brief "Trades: 3 remaining".
+- **Frozen dossier drift**: `playerDossier1041` canonical 90/80/65
+  Elite/Good/Fair/Low (was 88/72/64 Elite/Star/Core/Squad/Fringe in
+  the frozen `playerDossier.js`, which is not edited). Legacy recorded
+  tier labels are recomputed. Contract `OvrTierBand` updated to match.
+  Note: the old resolver *was* in the shipped playable (definition +
+  call), contrary to the earlier ledger wording.
+- **PR #25 audit** (from ledger/memory, original comment threads not
+  re-read in this slice): PR #26 addressed rating-test boundaries,
+  check.sh `if test -f` guards (gone — verified), and In form/XI Ready
+  doc wording (present in design-system). The deferred item,
+  ratingTier 90/80/65 fallback, is present in the shipped
+  `playingXiSheet1037` and now asserted by `remainders_1041.py`.
+  No other specific PR #25 finding is recorded in the ledger/memory;
+  if CodeRabbit/Greptile threads hold more, they still need a
+  thread-level re-audit before this row can be called fully sorted.
+- **Route registry**: checked — no route-registry refactor exists in
+  the repo or on develop (`routeBridge1029` is the current bridge;
+  no `routeRegistry` source). Nothing to rebase; remains Phase 6
+  architecture if the other agent's work ever lands.
+
+Screenshots: hub-1280.jpg, hub-320.jpg (real JPGs, no overflow).
