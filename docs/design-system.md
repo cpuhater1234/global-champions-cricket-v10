@@ -225,5 +225,5 @@ Skip link, heading guarantee, two-colour focus ring (3px dark outline at
 shadow root), 44px table targets, global error banner, save-size
 warning, forced-colours. Firefox/WebKit smoke and the Hampshire `#f3d400`
 relative-OKLCH clamp / `color-mix` fallback check run in tests; CI
-installs Chromium, Firefox and WebKit and fails on a missing browser or
-failed launch.
+installs Chromium, Firefox and WebKit and sets `GCC_REQUIRE_BROWSERS=1`
+so a missing browser fails the run instead of skipping.

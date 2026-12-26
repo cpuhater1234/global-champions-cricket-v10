@@ -1,11 +1,16 @@
 """v10.40 Phase 4/5: bowling-cover/keeper enforcement, one tier/form
 scale, skip link/heading, error surface, save-size warning, targets,
-cross-browser smoke (Firefox/WebKit; fails under CI if missing or launch
-fails) and Hampshire relative-OKLCH clamp/color-mix fallback check.
+cross-browser smoke (Firefox/WebKit attempted; skipped locally if not
+installed, but a hard failure when GCC_REQUIRE_BROWSERS is set or under
+CI, as CI does — a green CI run must mean the smoke really ran) and
+Hampshire relative-OKLCH clamp/color-mix fallback check.
 """
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import http.server, json, os, re, threading
+
+REQUIRE_BROWSERS = os.environ.get('GCC_REQUIRE_BROWSERS', '').strip().lower() \
+    in ('1', 'true', 'yes')
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / 'releases/playable/GCC-Unified-10.40.html'
@@ -101,17 +106,21 @@ def load(page, save=None):
 
 
 with sync_playwright() as pw:
-    # Cross-browser smoke: real launch where binaries exist. Under CI (or
-    # when a binary exists but fails to launch) fail instead of skipping.
+    # Cross-browser smoke: real launch where binaries exist, honest skip
+    # locally, hard failure under GCC_REQUIRE_BROWSERS or CI (and when a
+    # binary exists but fails to launch). CI sets GCC_REQUIRE_BROWSERS=1
+    # after installing chromium+firefox+webkit, so a missing binary can
+    # never pass silently as a skip.
     for name in ('firefox', 'webkit'):
         engine = getattr(pw, name)
         exe = Path(engine.executable_path)
         try:
             b = engine.launch()
         except Exception as e:
-            if 'CI' in os.environ or exe.exists():
+            if REQUIRE_BROWSERS or 'CI' in os.environ or exe.exists():
                 raise AssertionError(
-                    f'qa_1040 {name} launch failed: {str(e)[:200]}') from e
+                    f'qa_1040 {name} launch failed (require={REQUIRE_BROWSERS}): '
+                    f'{str(e)[:200]}') from e
             print(f'qa_1040 {name} smoke SKIPPED (not installed): {str(e)[:80]}')
             continue
         try:
@@ -319,7 +328,15 @@ with sync_playwright() as pw:
     # at a steady size after dismissal, warn again after material growth.
     warned = page.evaluate("""async()=>{const old=localStorage.getItem('gcc-save-v10');
       const banner=()=>document.querySelector('.gcc1040-banner[data-kind=save]');
-      try{localStorage.setItem('gcc-save-v10','x'.repeat(3100000))}catch(e){return 'quota'}
+      // A quota failure here is a test failure, never a pass: the
+      // synthetic sizes must fit or the growth path goes unexercised.
+      localStorage.setItem('gcc-save-v10','x'.repeat(3100000));
+      // Banner stacking: the save warning must defer while the error
+      // banner (and its Reload action) is on screen.
+      GCC_QA1040.showError();
+      const deferred=await GCC_QA1040.checkSaveSize();
+      const deferredBanner=!!banner();
+      document.querySelector('.gcc1040-banner[data-kind=error]')?.remove();
       const shown=await GCC_QA1040.checkSaveSize();
       const el=banner();
       const text=el?.textContent||'';
@@ -329,23 +346,26 @@ with sync_playwright() as pw:
       el?.querySelector('button')?.click();
       const steadyAgain=await GCC_QA1040.checkSaveSize();
       const steadyBanner=!!banner();
-      let grown='quota';
-      try{localStorage.setItem('gcc-save-v10','x'.repeat(3700000));
-        grown=await GCC_QA1040.checkSaveSize()}catch(e){}
+      localStorage.setItem('gcc-save-v10','x'.repeat(3700000));
+      const grown=await GCC_QA1040.checkSaveSize();
       const grownBanner=!!banner();
       banner()?.remove();
       if(old===null)localStorage.removeItem('gcc-save-v10');else localStorage.setItem('gcc-save-v10',old);
-      return {shown,text,visible,steadyAgain,steadyBanner,grown,grownBanner}}""")
-    assert warned == 'quota' or (warned['shown'] and warned['visible']
-                                  and 'getting large' in warned['text']
-                                  and warned['steadyAgain'] is False
-                                  and warned['steadyBanner'] is False
-                                  and (warned['grown'] == 'quota'
-                                       or (warned['grown'] is True
-                                           and warned['grownBanner']))), warned
+      return {deferred,deferredBanner,shown,text,visible,steadyAgain,steadyBanner,grown,grownBanner}}""")
+    assert (warned['deferred'] is False and warned['deferredBanner'] is False
+            and warned['shown'] and warned['visible']
+            and 'getting large' in warned['text']
+            and warned['steadyAgain'] is False
+            and warned['steadyBanner'] is False
+            and warned['grown'] is True
+            and warned['grownBanner']), warned
     # Periodic + on-return re-checks are wired, not startup-only.
     assert 'setInterval(checkSaveSize' in HTML
     assert 'visibilitychange' in HTML
+    # Unavailable estimate (ratio -1) is never a growth baseline, and
+    # the save banner defers behind the error banner.
+    assert 'saveWarnedAtRatio >= 0' in HTML
+    assert 'data-kind="error"]\')) return false' in HTML
 
     # 44px targets on table controls + no 320 overflow.
     page.set_viewport_size({'width': 320, 'height': 800})

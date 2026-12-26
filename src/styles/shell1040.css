@@ -11,6 +11,7 @@
   align-items:center;justify-content:space-between;background:var(--gcc-surface-base);color:var(--gcc-paper);
   border:2px solid var(--gcc-alert);padding:12px 16px;font-size:15px;line-height:1.45}
 .gcc1040-banner[data-kind="save"]{border-color:var(--gcc-focus-ring-light)}
+.gcc1040-banner[data-kind="error"]{z-index:10001}
 .gcc1040-banner button{min-height:44px;min-width:44px;padding:8px 14px;background:var(--gcc-paper);color:var(--gcc-surface-base);
   border:0;font-weight:700;cursor:pointer}
 :focus-visible{outline:3px solid var(--gcc-focus-ring-dark);outline-offset:0;box-shadow:0 0 0 5px var(--gcc-focus-ring-light)}

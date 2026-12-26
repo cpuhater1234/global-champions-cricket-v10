@@ -33,13 +33,15 @@ forced-colours and reduced-motion rules (mirrored in the Playing XI
 shadow root), theme-color, global error banner (reload, save untouched
 claim), and a save-size warning past ~3M chars or 80% storage quota,
 re-checked every 60s and on tab return so in-session growth is caught,
-re-warning only after material growth. Review-finding dispositions and
-earlier merged remainders are tracked in `findings-ledger.md`.
+re-warning only after material growth, and deferring while the error
+banner is up. Review-finding dispositions and earlier merged remainders
+are tracked in `findings-ledger.md`.
 
 Cross-browser: `.github/workflows/verify.yml` installs Chromium, Firefox
-and WebKit. `tests/qa_1040.py` runs Firefox/WebKit smoke plus the
-Hampshire `#f3d400` relative-OKLCH clamp / `color-mix` fallback stripe
-check on those engines; when `CI` is set, a missing binary or failed
+and WebKit and sets `GCC_REQUIRE_BROWSERS=1`. `tests/qa_1040.py` runs
+Firefox/WebKit smoke plus the Hampshire `#f3d400` relative-OKLCH clamp /
+`color-mix` fallback stripe check on those engines; with
+`GCC_REQUIRE_BROWSERS=1` or under `CI`, a missing binary or failed
 launch fails the test instead of skipping. Local runs skip only when a
 browser binary is not installed. Screenshots: hub 1280/320, error
 banner 1280, focused selected nav 1280 (`focus-1280.jpg`).

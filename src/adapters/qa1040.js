@@ -48,17 +48,30 @@
     }
     const nearQuota = chars > SAVE_WARN_CHARS || ratio > 0.8;
     if (!nearQuota) return false;
+    // Never cover the error banner's Reload action: both banners are
+    // fixed to the same corner, so defer the save warning until the
+    // error is gone (the periodic re-check will raise it then).
+    if (document.querySelector('.gcc1040-banner[data-kind="error"]')) return false;
     if (document.querySelector('.gcc1040-banner[data-kind="save"]')) return false;
     // Warn once, then again only if the save keeps growing materially
     // during the session: dismissing must not silence a save that is
     // still swelling toward the quota, and a steady save must not nag
     // on every periodic re-check.
     const firstWarning = saveWarnedAtChars < 0;
+    // An unavailable estimate is ratio -1, not a baseline: comparing a
+    // later real ratio against -1 would re-warn with no material
+    // growth. Ratio growth only counts from a recorded real ratio.
     const grewMaterially = chars >= saveWarnedAtChars + SAVE_REWARN_GROWTH_CHARS
-      || (ratio > 0.8 && ratio >= saveWarnedAtRatio + SAVE_REWARN_RATIO_GROWTH);
-    if (!firstWarning && !grewMaterially) return false;
+      || (saveWarnedAtRatio >= 0 && ratio > 0.8
+        && ratio >= saveWarnedAtRatio + SAVE_REWARN_RATIO_GROWTH);
+    if (!firstWarning && !grewMaterially) {
+      // Establish the ratio baseline silently once an estimate exists,
+      // so future growth is measured from reality, not from -1.
+      if (saveWarnedAtRatio < 0 && ratio >= 0) saveWarnedAtRatio = ratio;
+      return false;
+    }
     saveWarnedAtChars = chars;
-    saveWarnedAtRatio = ratio;
+    if (ratio >= 0) saveWarnedAtRatio = ratio;
     banner('save',
       'Your saved career is getting large for this browser\'s storage. It still saves, but finishing older seasons keeps it healthy.',
       'status');
