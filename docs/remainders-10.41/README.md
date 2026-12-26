@@ -5,8 +5,12 @@ On develop after PR #32 (`9ef621c`).
 - **PR #28 CSP**: `Content-Security-Policy` meta in the playable.
   `default-src 'none'`, inline script/style/eval only (the game itself; engine uses Function),
   `img/font/media` data:/blob:, `connect-src 'none'`, worker blob:,
-  `base-uri`/`form-action 'none'`. Test asserts zero CSP console
-  violations and zero page errors through Continue career.
+  `base-uri`/`form-action 'none'`. Test asserts zero CSP violations
+  (console + `securitypolicyviolation` events) and zero page errors
+  through Continue career in Chromium, Firefox and WebKit, with a
+  deliberately blocked external-image probe proving the violation
+  detector fires in each engine (hard failure under
+  `GCC_REQUIRE_BROWSERS`, as CI).
 - **PR #29 legacy trade count**: engine owns the allowance —
   `seasonTradeCap` in the engine honours a recorded custom cap
   (`tradeAllowance`, `customTradeAllowance`, `dynasty.tradeAllowance`,
@@ -43,4 +47,4 @@ On develop after PR #32 (`9ef621c`).
 Screenshots: hub-1280.jpg, hub-320.jpg (real JPGs, no overflow).
 
 - PR #33 superseded: focus parity incorporated into v10.41 (playingXi1041/shell1041, display tiers); owner decision visible advisory emergency XI via engine xiAdvisory, hub brief + XI warnings. Do not merge PR #33.
-- PR #34 round: same-round pick swaps allowed (pick identity is round+original club; player overlap still blocked); Playing XI rail renders advisoryWarnings visibly; qualification snapshot cleared on season change; supplied-state cap floored like engine; live XI advisory not attached to supplied models; CSP test uses securitypolicyviolation events with a deliberately blocked-resource probe in Firefox/WebKit/Chromium.
+- PR #34 round: same-round pick swaps allowed (pick identity is round+original club; player overlap still blocked; test fixture is a genuinely valid R1-for-R1 package — both clubs in the lottery owning their own R1, clean trade ledger — asserting `packageProblem` returns `''` exactly); Playing XI rail renders advisoryWarnings visibly; qualification snapshot cleared on season change; supplied-state cap floored like engine; live XI advisory not attached to supplied models; CSP test uses securitypolicyviolation events with a deliberately blocked-resource probe in Chromium, Firefox and WebKit.
