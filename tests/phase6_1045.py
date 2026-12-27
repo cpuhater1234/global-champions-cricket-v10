@@ -14,12 +14,19 @@ with sync_playwright() as p:
     assert len(out['routes'])==15,out
     assert out['alias']=='season' and out['frozen'],out
     assert out['unknown']['ok'] is False,out
-    # automatic route tracking: navigation via GCC8 hooks syncs new bridge
+    # automatic route tracking: real host navigation (button clicks,
+    # no manual sync()) must move lastRoute title -> chooseClub
+    # (home -> story alias title -> leagueDraw alias chooseClub).
     page.wait_for_function("window.GCC8 && window.GCC8._routeBridge1045_dispatch")
-    auto=page.evaluate("""()=>{window.GCC8.dispatch({type:'__route_probe__'});
-      return {route:window.GCCRoutes.lastRoute,
-        vm:window.GCCRoutes.lastViewModel!==undefined}}""")
-    assert auto['route'],auto
+    before=page.evaluate("window.GCCRoutes.lastRoute")
+    assert before=='title',before
+    page.get_by_role('button',name='New career').first.click(timeout=10000)
+    page.get_by_role('button',name='Meet the franchises').first.click(timeout=10000)
+    page.wait_for_function("window.GCCRoutes.lastRoute==='chooseClub'",timeout=10000)
+    after=page.evaluate("""()=>({route:window.GCCRoutes.lastRoute,
+      view:window.GCC8.ui.view,
+      vm:window.GCCRoutes.lastViewModel!==undefined})""")
+    assert after['route']=='chooseClub' and after['route']!=before,after
     # registry entries deep-frozen (validation cannot be mutated)
     mut=page.evaluate("""()=>{const e=window.GCC_ROUTE_REGISTRY.routes.season;
       try{e[0]='Hacked';}catch(_){}

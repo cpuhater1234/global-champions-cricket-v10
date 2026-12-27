@@ -9,14 +9,18 @@ class H(http.server.SimpleHTTPRequestHandler):
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),H)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url='http://127.0.0.1:'+str(server.server_port)
-game=Path('releases/playable/GCC-Unified.html')
+# Full-loop smoke on the current playable: new career, draft, XI,
+# 14 rounds, save, reload, Continue. Wired into scripts/check.sh.
+# Retarget `game` when the current version moves.
+game=Path('releases/playable/GCC-Unified-10.45.html')
 def click(t):
  page.get_by_role('button',name=t).first.click(timeout=10000)
  page.wait_for_timeout(240)
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=__import__('os').environ.get('CHROMIUM'),args=['--no-sandbox'])
  page=b.new_page()
- page.on('pageerror',lambda e:print(e))
+ errors=[]
+ page.on('pageerror',lambda e:errors.append(str(e)))
  page.on('console',lambda m:print(m.text[:230]) if m.type=='error' else None)
  file=game;page.goto(url)
  for t in ['New career','Meet the franchises','Reveal All','Choose your club']:click(t)
@@ -26,9 +30,25 @@ with sync_playwright() as p:
  for(let k=0;k<16;k++){g.skipToMyPick();if(s.pickIndex>=120)break;const p=s.pool.filter(p=>p.available&&!p.draftedBy&&!p.dynastyRetired).sort((a,b)=>b.overall-a.overall)[0];g.userDraft(p.id)}
  g.enterTeamRoom();return [s.pickIndex,s.xi.length,Object.keys(g).filter(k=>/xi|pick|best|round/i.test(k))]}"""))
  print(page.evaluate("""()=>{let g=GCC,s=g.state;g.selectRecommendedXI();g.startSeason();for(let n=0;n<14;n++)g.playNextRound(false,false);return [s.round,s.xi.length,s.results.length,Object.keys(GCC8).filter(k=>/save/i.test(k))]}"""))
- page.wait_for_timeout(2000)
+ # Bounded wait for autosave to finish (not a fixed sleep): save not
+ # pending, save succeeded, stored value present and stable, so the
+ # storage read and reload below cannot outrun the final save.
+ page.wait_for_function(
+  "()=>{const r=window.GCC8?.read;"
+  "if(r?.savePending&&r.savePending())return false;"
+  "if(r?.saveSucceeded&&!r.saveSucceeded())return false;"
+  "const v=localStorage.getItem('gcc-save-v10')||'';"
+  "if(!v)return false;"
+  "if(window.__gccSaveStable!==v){window.__gccSaveStable=v;"
+  "window.__gccSaveStableAt=Date.now();return false}"
+  "return Date.now()-window.__gccSaveStableAt>1000}",
+  timeout=15000)
  print(page.evaluate("""()=>{let s=GCC8_SAVE_CODEC.parse(localStorage.getItem('gcc-save-v10'));return [s.currentScreen,s.state.round,s.state.results.map(r=>r.homeInnings?.deliveries?.length)]}"""))
  page.reload();click('Continue career');page.wait_for_timeout(500)
  print(page.evaluate("GCC.state.round"),page.locator('body').inner_text()[:130])
  assert page.evaluate("GCC.state.round") == 14
- print(page.evaluate("""()=>{let g=GCC,s=g.state;return [s.results.length,localStorage.getItem('gcc-save-v10').length,s.results.every(r=>r.status==='noResult'||GCC8_DELIVERY.validResult(r,new Set(s.pool.map(p=>p.id))))]}"""))
+ final=page.evaluate("""()=>{let g=GCC,s=g.state;return [s.results.length,localStorage.getItem('gcc-save-v10').length,s.results.every(r=>r.status==='noResult'||GCC8_DELIVERY.validResult(r,new Set(s.pool.map(p=>p.id))))]}""")
+ print(final)
+ assert final[0] >= 14 and final[1] > 0 and final[2], final
+ assert not errors, errors
+ print('full OK')

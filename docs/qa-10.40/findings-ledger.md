@@ -1,4 +1,7 @@
-# Open findings ledger (audited on v10.40-qa-a11y; updated on fix/v10.41-supersede-gaps)
+# Open findings ledger (audited on v10.40-qa-a11y; updated through v10.45 master gate)
+
+PR #42–#44 dispositions and gate evidence:
+`docs/master-gate-10.45/findings-ledger.md`.
 
 Rule: a finding is sorted only when fixed in a named commit, shown
 invalid with evidence, or explicitly accepted by Tom by name.
@@ -35,12 +38,30 @@ None may be described as sorted until fixed or accepted by Tom by name.
 
 | Where | Remainder | Owning slice |
 | --- | --- | --- |
-| PR #25 (v10.34) | CodeRabbit minor/nitpick/trivial items and two Greptile P2s left at merge; PR #26 addressed follow-ups, but the exact unaddressed remainder has not been re-audited against the original comments. | Audited from ledger/memory in v10.41 (docs/remainders-10.41): PR #26 items verified present, deferred ratingTier fallback canonical and test-asserted. Original comment threads not re-read; thread-level re-audit still owed before calling fully sorted. |
+| PR #25 (v10.34) | CodeRabbit minor/nitpick/trivial items and two Greptile P2s left at merge; PR #26 addressed follow-ups. | Closed in v10.45 (PR #43): all 3 original threads re-read. Desktop In-form pill (Greptile P2 + CodeRabbit Minor) still valid, fixed in `playingXi1045.css` (border/radius/padding, computed-style test); rating-colours P2 fixed earlier in PR #26. Thread-level re-audit no longer owed. |
 | PR #28 (v10.37) | Greptile P2: no Content-Security-Policy on the playable HTML (shared with earlier releases). | Fixed in v10.41: CSP meta, zero violations in remainders_1041 across Chromium/Firefox/WebKit (hard fail under GCC_REQUIRE_BROWSERS). |
 | PR #29 (v10.38) | Greptile P2: Manager Brief trade count hidden for older saves with a custom trade allowance. | Fixed in v10.41: engine `seasonTradeCap` honours recorded custom cap in `GCC8.read.tradeAllowance()` (adapter reads engine live, no recompute); strict parser accepts only finite number/non-blank numeric string; transaction-ledger fallback when `tradeDealsByYear` absent; recorded/logged/synthetic/parser shapes test-asserted. |
 | Cross-browser | PR #32/#34 proved Firefox/WebKit smoke in CI; run 51934143752 on develop `543e803` is green with `qa_1040 firefox/webkit smoke OK` and `remainders_1041 firefox/webkit/chromium CSP OK`. 10.41 gap closure adds hard failure when `GCC_REQUIRE_BROWSERS=1`, under `CI`, or when a browser binary exists but fails to launch, plus icon fallback, focus ring, shadow parity and Hampshire `#f3d400` fallback checks in all three engines. Final-head CI must stay green. |
-| Route registry | Roadmap rebase of the route-registry refactor (other agent) still outstanding; not present on develop. | Checked v10.41: no route-registry source exists in repo/develop; nothing to rebase. Phase 6 if it lands. |
+| Route registry | Roadmap rebase of the route-registry refactor (other agent) was outstanding; no source existed in repo/develop at v10.41. | Landed as Phase 6 slice 1 in v10.45 (PR #43, `195827f`): `routeRegistry1045.js` frozen data (15 routes + 6 aliases) consumed by `routeBridge1045.js`, automatic route tracking restored after Greptile P1. Phase 6 remainder: GameHost conversion, monolith split. |
 | Frozen adapter drift | `src/adapters/playerDossier.js` still carries an old 88/72/64 tier resolver; frozen (build1013) and not in the shipped playable. | Fixed in v10.41 via playerDossier1041 (canonical tiers); frozen file untouched. |
+
+## PRs #42–#44 and maintainability gaps
+
+Full dispositions in `docs/master-gate-10.45/findings-ledger.md`.
+Summary: PR #42 (v10.44 hub density, `cf5caf4`) fixed PR #41 stress
+P2s; PR #43 (v10.45 route registry, `195827f`) fixed Greptile P1
+route tracking + P2s before merge and closed the PR #25 re-audit;
+PR #44 (master gate, `54f3e89`) fixed Greptile P1 storage race +
+P2s before merge, leaving one P2 (gate docs had no
+findings-ledger/audit records in repo), closed by the master-gate
+ledger. Long-standing maintainability gaps closed in the same
+change: `contracts/FinalsViewModel.ts` added to the `check.sh`
+typecheck list (was the only contract missing; `shared.ts` is
+covered transitively via LiveMatchday/SeasonHub imports), and
+`tests/full.py` wired into `check.sh` retargeted from the
+unversioned `GCC-Unified.html` to the current
+`GCC-Unified-10.45.html` with result-validity and zero-page-error
+asserts (passes standalone, ~12s).
 
 ## Gates still standing
 

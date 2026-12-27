@@ -59,7 +59,8 @@ for c in \
   contracts/ConfirmationsGuidesViewModel.ts \
   contracts/TitleViewModel.ts \
   contracts/ChooseClubViewModel.ts \
-  contracts/SigningWindowViewModel.ts
+  contracts/SigningWindowViewModel.ts \
+  contracts/FinalsViewModel.ts
 do
   node_modules/.bin/tsc --strict --noEmit "$c"
 done
@@ -114,4 +115,5 @@ python tests/migration_1034_1042.py
 python tests/hub_density_1044.py
 python tests/phase6_1045.py
 python tests/master_gate_1045.py
+python tests/full.py
 # stress_migration_1042.py standalone (seed-variable duration)
