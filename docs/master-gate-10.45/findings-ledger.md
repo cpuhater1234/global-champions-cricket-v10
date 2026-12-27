@@ -13,12 +13,21 @@ rate-limited/skipped review never clears a finding by itself.
 ## Gate evidence
 
 - `tests/master_gate_1045.py` (wired into `scripts/check.sh`):
-  limited smoke, not every-screen — title, hub, stats, leaders,
-  ladder, fixtures, Playing XI at 320/390/1280. Zero page errors,
-  zero horizontal overflow, microcopy floor held (11px shell /
-  10px XI shadow), route registry asserted (15 routes, frozen,
-  `season`/`team` present). Draft, live, result, trade and dialog
-  routes are not rendered by this smoke.
+  limited smoke, not every-screen, at 320/390/1280. Per-check
+  coverage, exactly as asserted in the test:
+  - Screens rendered and screenshotted (7 per width, 21 total):
+    title, hub, stats, ladder, fixtures, leaders, Playing XI.
+  - Zero page errors: asserted over the whole flow at each width
+    (title through Playing XI).
+  - Zero horizontal overflow: asserted only on hub, stats,
+    ladder and fixtures — not on title, leaders or Playing XI.
+  - Microcopy floor (11px shell / 10px XI shadow): asserted only
+    on hub, stats, ladder, fixtures, leaders and Playing XI —
+    not on title.
+  - Route registry (15 routes, frozen, `season`/`team` present):
+    asserted once per width on the title screen, before Continue.
+  Draft, live, result, trade and dialog routes are not rendered
+  by this smoke.
 - Screenshots: the 21 JPGs from the gate run were delivered to Tom
   as a zip (`gcc-v10.45-master-gate.zip`); they are not committed
   to this folder. Regenerate locally from the smoke test if needed.
@@ -39,7 +48,7 @@ rate-limited/skipped review never clears a finding by itself.
 
 | Finding | Disposition |
 | --- | --- |
-| Greptile P1: automatic route tracking broken (`current` never updated on normal navigation) | Fixed before merge: bridge wraps `GCC8.render`/`GCC8.dispatch`, syncs after host navigation, `window.GCCRoutes` pinned via accessor; test navigates via dispatch and asserts `lastRoute` updates with no manual sync. |
+| Greptile P1: automatic route tracking broken (`current` never updated on normal navigation) | Fixed before merge: bridge wraps `GCC8.render`/`GCC8.dispatch`, syncs after host navigation, `window.GCCRoutes` pinned via accessor. Evidence as originally merged was weaker than first recorded here (a probe dispatch asserting only that `lastRoute` was truthy); strengthened in the PR #45 follow-up: `tests/phase6_1045.py` captures `lastRoute` before real button navigation (New career → Meet the franchises, no manual sync) and asserts it changes `title` → `chooseClub`. |
 | Greptile P2s: shallow registry validation; frozen registry exposed mutable nested arrays | Fixed before merge: route entries deep-frozen, `hasOwnProperty` guards so `constructor`/`__proto__` cannot resolve; test asserts mutation fails. |
 | Greptile P2s: build ran after `sha256sum -c` (tampered-build gap); pill test did not assert computed style | Fixed before merge: `build1045.py` moved before checksum verification in `check.sh`; pill test renders synthetic In-form row and asserts computed 1px solid border, 999px radius, padding. |
 | PR #25 thread re-audit (owed since v10.34) | Closed in v10.45: all 3 original threads read. Desktop In-form pill (Greptile P2 + CodeRabbit Minor) still valid, fixed with border/radius/padding in `playingXi1045.css`; rating-colours P2 had been fixed in PR #26. |
