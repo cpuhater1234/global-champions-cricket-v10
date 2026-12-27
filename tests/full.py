@@ -30,7 +30,19 @@ with sync_playwright() as p:
  for(let k=0;k<16;k++){g.skipToMyPick();if(s.pickIndex>=120)break;const p=s.pool.filter(p=>p.available&&!p.draftedBy&&!p.dynastyRetired).sort((a,b)=>b.overall-a.overall)[0];g.userDraft(p.id)}
  g.enterTeamRoom();return [s.pickIndex,s.xi.length,Object.keys(g).filter(k=>/xi|pick|best|round/i.test(k))]}"""))
  print(page.evaluate("""()=>{let g=GCC,s=g.state;g.selectRecommendedXI();g.startSeason();for(let n=0;n<14;n++)g.playNextRound(false,false);return [s.round,s.xi.length,s.results.length,Object.keys(GCC8).filter(k=>/save/i.test(k))]}"""))
- page.wait_for_timeout(2000)
+ # Bounded wait for autosave to finish (not a fixed sleep): save not
+ # pending, save succeeded, stored value present and stable, so the
+ # storage read and reload below cannot outrun the final save.
+ page.wait_for_function(
+  "()=>{const r=window.GCC8?.read;"
+  "if(r?.savePending&&r.savePending())return false;"
+  "if(r?.saveSucceeded&&!r.saveSucceeded())return false;"
+  "const v=localStorage.getItem('gcc-save-v10')||'';"
+  "if(!v)return false;"
+  "if(window.__gccSaveStable!==v){window.__gccSaveStable=v;"
+  "window.__gccSaveStableAt=Date.now();return false}"
+  "return Date.now()-window.__gccSaveStableAt>1000}",
+  timeout=15000)
  print(page.evaluate("""()=>{let s=GCC8_SAVE_CODEC.parse(localStorage.getItem('gcc-save-v10'));return [s.currentScreen,s.state.round,s.state.results.map(r=>r.homeInnings?.deliveries?.length)]}"""))
  page.reload();click('Continue career');page.wait_for_timeout(500)
  print(page.evaluate("GCC.state.round"),page.locator('body').inner_text()[:130])
