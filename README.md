@@ -2,14 +2,14 @@
 
 Cricket management game built around drafting, trades, team selection and seasons from 2008 to 2026. A fan project with real player and club names.
 
-**Play now:** [Unified 10.44](releases/playable/GCC-Unified-10.44.html) on `develop` is the current build. Download the raw HTML to play. For local HTTP testing run `python -m http.server 3000 --bind 127.0.0.1 --directory releases/playable` and open http://127.0.0.1:3000/GCC-Unified-10.44.html. Use a separate browser profile for experiments. Builds on the same origin share career storage (`gcc-save-v10`).
+**Play now:** [Unified 10.45](releases/playable/GCC-Unified-10.45.html) on `develop` is the current build. Download the raw HTML to play. For local HTTP testing run `python -m http.server 3000 --bind 127.0.0.1 --directory releases/playable` and open http://127.0.0.1:3000/GCC-Unified-10.45.html. Use a separate browser profile for experiments. Builds on the same origin share career storage (`gcc-save-v10`).
 
-**Release state:** `main` holds v1.0 (the 10.34 build). Versions 10.35-10.44 are on `develop` (10.43 is parked on its branch, reserved for Phase 6) and not yet released; they will be promoted to `main` at a milestone worth sharing. Playable builds are pinned in `SHA256SUMS`.
+**Release state:** `main` holds v1.0 (the 10.34 build). Versions 10.35-10.45 are on `develop` (10.43 was parked; Phase 6 began in 10.45) and not yet released; they will be promoted to `main` at a milestone worth sharing. Playable builds are pinned in `SHA256SUMS`.
 
 ## Branches
 
 - `main` - released baseline (v1.0, the 10.34 build).
-- `develop` - tested features collect here before release; current version 10.44.
+- `develop` - tested features collect here before release; current version 10.45.
 - Short-lived feature/fix branches are reviewed by pull request against `develop` and squash-merged.
 
 ## Build and verify
@@ -30,6 +30,29 @@ Each version is built by a versioned builder (`scripts/build10XX.py`) that trans
 Read [the integration contract](contracts/integration.md), [the design system](docs/design-system.md) and [build reconciliation](docs/reconciliation.md) (historical). The text floor is 11px on shell screens; Playing XI labels stay at 10px per docs/design-system.md. The engine owns cricket calculations, eligibility, standings and progression; screens consume read-only view-models and named actions. Full GameHost conversion, a complete 19-season stress run and cross-browser testing remain open.
 
 ## Versions
+
+### Unified 10.45
+
+[Download the playable v10.45 HTML](releases/playable/GCC-Unified-10.45.html).
+
+Phase 6 slice 1: route registry as data (15 routes + 6 aliases, frozen),
+route bridge consumes it; PR #25 desktop form-pill remainder fixed and
+test-asserted. Evidence in `docs/phase6-10.45/`; limited master-gate smoke
+(title/hub/stats/leaders/ladder/fixtures/Playing XI) in `docs/master-gate-10.45/`. No save format or game rules changed.
+
+### Unified 10.44
+
+[Download the playable v10.44 HTML](releases/playable/GCC-Unified-10.44.html).
+
+Season Hub density: deduped brief/fixtures/results/ladder from recorded
+engine state. Evidence in `docs/hub-density-10.44/`.
+
+### Unified 10.42
+
+[Download the playable v10.42 HTML](releases/playable/GCC-Unified-10.42.html).
+
+Every-screen audit polish, retirement-farewell crash fix, 10.34 save
+migration and stress tests. Audit screenshots are regenerated locally by `tests/audit_1042.py` (not committed).
 
 ### Unified 10.34
 
