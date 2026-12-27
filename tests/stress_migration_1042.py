@@ -6,7 +6,7 @@ Stress: from fixture, loop seasons to 2026 via engine APIs
 (simulateSeason/finals/offseason/draft), assert no page errors,
 champion/history each year, save reloads.
 """
-import http.server, json, os, threading, time
+import http.server, json, os, subprocess, sys, threading, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -27,18 +27,44 @@ URL = f'http://127.0.0.1:{srv.server_port}/'
 
 WAIT_MS = 15000  # every wait is bounded; no fixed sleeps
 DEADLINE_SECS = float(os.environ.get('GCC_STRESS_DEADLINE_SECS', '1200'))
+# Watchdog (PR #41 Greptile P2): the in-page deadline cannot fire if the
+# browser freezes inside evaluate(), so a parent process ends the worker
+# after the stress deadline plus a migration/reload grace period.
+if os.environ.get('GCC_STRESS_CHILD') != '1':
+    env = dict(os.environ, GCC_STRESS_CHILD='1')
+    try:
+        r = subprocess.run([sys.executable, '-u', __file__], env=env,
+                           timeout=DEADLINE_SECS + 300)
+    except subprocess.TimeoutExpired:
+        print(f'stress watchdog: worker exceeded {DEADLINE_SECS + 300:.0f}s, killed')
+        sys.exit(1)
+    sys.exit(r.returncode)
 
 def cont(page):
+    # PR #41 Greptile P2: both builds reject commands while the
+    # saved-progress (storage) check runs, so wait for storageReady and
+    # an enabled Continue button, and retry the click (bounded) until
+    # the career state actually loads.
     page.wait_for_function(
-        "()=>[...document.querySelectorAll('button')].some(x=>"
-        "x.innerText.trim().toLowerCase().startsWith('continue career'))",
+        "()=>{const r=window.GCC8?.read;"
+        "if(r?.storageReady && !r.storageReady())return false;"
+        "const b=[...document.querySelectorAll('button')].find(x=>"
+        "x.innerText.trim().toLowerCase().startsWith('continue career'));"
+        "return !!b && !b.disabled && b.getAttribute('aria-disabled')!=='true'}",
         timeout=WAIT_MS)
-    page.evaluate("()=>{const b=[...document.querySelectorAll('button')].find(x=>x.innerText.trim().toLowerCase().startsWith('continue career'));if(!b)throw new Error('no Continue career button');b.click()}")
-    # Career may resume on season/finals/archive/legacy views; require
-    # state loaded, not a specific view (button may remain on legacy).
-    page.wait_for_function(
-        "()=>window.GCC?.state?.userClub?.abbr && window.GCC8?.ui?.view",
-        timeout=WAIT_MS)
+    deadline = time.monotonic() + WAIT_MS/1000
+    while True:
+        page.evaluate("()=>{const b=[...document.querySelectorAll('button')].find(x=>x.innerText.trim().toLowerCase().startsWith('continue career'));if(b&&!b.disabled)b.click()}")
+        try:
+            # Career may resume on season/finals/archive/legacy views;
+            # require state loaded, not a specific view.
+            page.wait_for_function(
+                "()=>window.GCC?.state?.userClub?.abbr && window.GCC8?.ui?.view",
+                timeout=2000)
+            return
+        except Exception:
+            if time.monotonic() >= deadline:
+                raise
 
 def snapshot(page):
     return page.evaluate(
@@ -67,8 +93,14 @@ with sync_playwright() as p:
 
     # --- 19-season stress ---
     started = time.monotonic()
-    log = page.evaluate("""async (deadlineMs) => {
-      const out=[]; const s=()=>GCC.state; const deadline=Date.now()+deadlineMs; let timedOut=false;
+    # Bounded evaluate (PR #41 Greptile P2): each evaluate runs at most
+    # CHUNK_ITERS guard iterations / CHUNK_MS, then returns to Python,
+    # which enforces the wall-clock deadline and a total chunk cap
+    # between chunks. A frozen chunk is caught by the watchdog parent.
+    CHUNK_ITERS, CHUNK_MS, MAX_CHUNKS = 250, 10000, 200
+    stress_js = """async ([maxIters, chunkMs, deadlineMs]) => {
+      const out=[]; const s=()=>GCC.state; const deadline=Date.now()+deadlineMs;
+      const chunkEnd=Date.now()+chunkMs; let timedOut=false, done=false, iters=0;
       const tick=()=>new Promise(r=>setTimeout(r,1));
       // Auto-pick can name 5 BOWL/AR whose workload covers <20 overs;
       // repair with a feasible XI (keeper + top-workload bowlers) so a
@@ -94,10 +126,11 @@ with sync_playwright() as p:
         }
         if(picked.length===11){ st.xi=picked.map(p=>p.id); st.battingOrder=[...st.xi]; }
       };
-      for(let guard=0; guard<20000; guard++){
-        if(Date.now()>deadline){ timedOut=true; out.push({year:s().year,error:'stress deadline exceeded'}); break; }
+      for(let guard=0; guard<maxIters; guard++, iters++){
+        if(Date.now()>deadline){ timedOut=true; done=true; out.push({year:s().year,error:'stress deadline exceeded'}); break; }
+        if(Date.now()>chunkEnd) break;
         const st=s(), hist=(st.dynasty.history||[]).map(h=>h.year);
-        if(hist.includes(2026)) break;
+        if(hist.includes(2026)){ done=true; break; }
         try{
           const off=st.dynasty.offseason;
           if(off){
@@ -125,7 +158,7 @@ with sync_playwright() as p:
             
             fixXI();
             GCC.startSeason(); await tick();
-            if(!s().schedule?.length){ out.push({year:s().year,stuck:'startSeason',view:GCC8.ui.view,xi:s().xi?.length,problem:GCC8.read?.xiProblem?.()}); break; }
+            if(!s().schedule?.length){ done=true; out.push({year:s().year,stuck:'startSeason',view:GCC8.ui.view,xi:s().xi?.length,problem:GCC8.read?.xiProblem?.()}); break; }
             continue;
           }
           if(st.results.length < st.schedule.length){
@@ -142,11 +175,27 @@ with sync_playwright() as p:
           out.push({year:st.year,champion:st.champion.abbr||st.champion});
           GCC8.dispatch('offseason'); await tick();
           if(!s().dynasty.offseason){ Dynasty.beginOffseason(); GCC8.ui.view='season'; }
-        }catch(e){ out.push({year:s().year,error:String(e)+' '+(e.stack||'').slice(0,800),view:GCC8.ui.view,off:s().dynasty.offseason?.phase}); break; }
+        }catch(e){ done=true; out.push({year:s().year,error:String(e)+' '+(e.stack||'').slice(0,800),view:GCC8.ui.view,off:s().dynasty.offseason?.phase}); break; }
       }
-      return {log:out,timedOut,year:s().year,club:s().userClub.abbr,champion:(s().champion&&(s().champion.abbr||s().champion))||null,history:(s().dynasty.history||[]).map(h=>h.year),
+      if((s().dynasty.history||[]).some(h=>h.year===2026)) done=true;
+      return {log:out,timedOut,done,iters,year:s().year,club:s().userClub.abbr,champion:(s().champion&&(s().champion.abbr||s().champion))||null,history:(s().dynasty.history||[]).map(h=>h.year),
               saveBytes:(localStorage.getItem('gcc-save-v10')||'').length,view:GCC8.ui.view,off:s().dynasty.offseason?.phase,sched:s().schedule?.length,results:s().results?.length,roster:s().teams[s().userClub.abbr].length};
-    }""", DEADLINE_SECS*1000)
+    }"""
+    log = None; all_log = []; total_iters = 0
+    for chunk in range(MAX_CHUNKS):
+        remaining_ms = (DEADLINE_SECS - (time.monotonic()-started)) * 1000
+        assert remaining_ms > 0, ('stress deadline exceeded between chunks', chunk, all_log[-3:])
+        log = page.evaluate(stress_js, [CHUNK_ITERS, CHUNK_MS, remaining_ms])
+        all_log.extend(log['log']); total_iters += log['iters']
+        print(f"stress chunk {chunk+1} iters={total_iters} year={log['year']} "
+              f"history={len(log['history'])} done={log['done']}", flush=True)
+        if log['done']:
+            break
+    else:
+        raise AssertionError(f'stress exceeded {MAX_CHUNKS} bounded chunks '
+                             f'({total_iters} iterations) without finishing')
+    log['log'] = all_log
+    print(f'stress chunks={chunk+1} iterations={total_iters}')
     elapsed = time.monotonic()-started
     print('stress', json.dumps(log)[:2000], f'elapsed={elapsed:.1f}s deadline={DEADLINE_SECS}s')
     assert elapsed <= DEADLINE_SECS, (elapsed, DEADLINE_SECS, log)
@@ -163,8 +212,15 @@ with sync_playwright() as p:
     # compare year/club/history/champion/roster.
     # Save may be codec-encoded, so do not parse it: bounded-wait until
     # the stored value is non-empty and stable (autosave debounce done).
+    # PR #41 Greptile P2: an unchanged stored value does not prove the
+    # final autosave finished (checkpoint transaction precedes the
+    # localStorage write). Require savePending false + saveSucceeded
+    # true, then the stored value stable, before reloading.
     page.wait_for_function(
-        "()=>{const v=localStorage.getItem('gcc-save-v10')||'';"
+        "()=>{const r=window.GCC8?.read;"
+        "if(r?.savePending && r.savePending())return false;"
+        "if(r?.saveSucceeded && !r.saveSucceeded())return false;"
+        "const v=localStorage.getItem('gcc-save-v10')||'';"
         "if(!v)return false;"
         "if(window.__gccSaveStable!==v){window.__gccSaveStable=v;"
         "window.__gccSaveStableAt=Date.now();return false}"

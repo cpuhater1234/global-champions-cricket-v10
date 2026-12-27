@@ -1,0 +1,11 @@
+/* v10.44 hub density: on desktop the Season Hub rail layout left the
+   main column empty below the summary while the aside stacked four
+   panels. Summary now spans the width and the aside panels flow in
+   two columns (wide/narrow, matching the old column ratio), so both
+   columns fill. The aside landmark and DOM order are preserved.
+   Element+attribute selectors outrank the module classes. */
+@media (min-width:1024px){
+  div[class*=_railLayout_]{grid-template-columns:minmax(0,1fr);align-items:start}
+  aside[class*=_railAside_]{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}
+  section[class*=_railPanel_]{min-width:0}
+}
