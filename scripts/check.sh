@@ -41,6 +41,7 @@ python scripts/build1039.py
 python scripts/build1040.py
 python scripts/build1041.py
 python scripts/build1042.py
+python scripts/build1044.py
 sha256sum -c SHA256SUMS
 node_modules/.bin/tsc --strict --noEmit tests/verify.ts
 for c in \
@@ -109,4 +110,5 @@ python tests/remainders_1041.py
 python tests/audit_1042.py
 python tests/retirement_farewell_1042.py
 python tests/migration_1034_1042.py
+python tests/hub_density_1044.py
 # stress_migration_1042.py standalone (seed-variable duration)
