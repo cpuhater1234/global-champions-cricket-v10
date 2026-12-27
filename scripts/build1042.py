@@ -25,5 +25,14 @@ rep('</head>',f'<script>{adapter}</script></head>','retirementFarewell1042')
 _old='retired:retired.map(p=>p.name)'
 assert s.count(_old)==2,('overview retired objects',s.count(_old))
 s=s.replace(_old,'retired:retired.map(p=>window.GCCRetirementFarewell1042.forPlayer(s,p))')
+# Crafted-save guard (Greptile P2): dynastyRetired is read by truthiness
+# everywhere (selection, draft pool, contract status, career-store
+# validation), so a crafted save with dynastyRetired:"false" (or 1, {})
+# silently retired a player. validSave must reject non-boolean values;
+# absent/null/false/true remain valid.
+rep(
+    "if(s.pool.some(p=>!record(p)||!Number.isInteger(p.id)||typeof p.name!=='string'||typeof p.role!=='string')||!unique(s.pool.map(p=>p.id)))return false;",
+    "if(s.pool.some(p=>!record(p)||!Number.isInteger(p.id)||typeof p.name!=='string'||typeof p.role!=='string'||(p.dynastyRetired!=null&&typeof p.dynastyRetired!=='boolean'))||!unique(s.pool.map(p=>p.id)))return false;",
+    'dynastyRetired boolean guard')
 OUT.write_text(s,encoding='utf-8',newline='\n')
 print('Wrote',OUT,OUT.stat().st_size,hashlib.sha256(OUT.read_bytes()).hexdigest())
