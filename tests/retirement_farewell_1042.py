@@ -115,5 +115,33 @@ with sync_playwright() as p:
     assert errs == [], errs
     print('farewell with history:', expected_full)
     print('farewell without history:', expected_plain)
+
+    # Crafted-save guard (Greptile P2): dynastyRetired is read by
+    # truthiness, so "false"/1 must not silently retire a player; the
+    # save validator rejects non-boolean values outright.
+    assert "typeof p.dynastyRetired!=='boolean'" in html, 'dynastyRetired boolean guard missing'
+    for crafted in ('false', 1):
+        save = json.loads(SAVE['gcc-save-v10'])
+        save['state']['pool'][0]['dynastyRetired'] = crafted
+        ctx = b.new_context(viewport={'width': 1280, 'height': 900})
+        p2 = ctx.new_page()
+        p2.on('pageerror', lambda e: errs.append(str(e)))
+        p2.goto(URL, wait_until='domcontentloaded')
+        p2.evaluate(
+            'v=>{localStorage.clear();localStorage.setItem("gcc-save-v10",v)}',
+            json.dumps(save))
+        p2.reload(wait_until='domcontentloaded')
+        p2.wait_for_timeout(800)
+        p2.evaluate(
+            "()=>{const b=[...document.querySelectorAll('button')]"
+            ".find(x=>x.innerText.trim().toLowerCase().startsWith('continue career'));b&&b.click()}")
+        p2.locator('#gccLoadError').wait_for(state='visible', timeout=5000)
+        assert p2.locator('#gccLoadError').count() == 1, \
+            f'dynastyRetired={crafted!r} save was not rejected'
+        assert p2.evaluate("() => window.GCC8?.ui?.view") != 'season', \
+            f'dynastyRetired={crafted!r} save loaded into season view'
+        print(f'crafted dynastyRetired={crafted!r} rejected')
+        ctx.close()
+    assert errs == [], errs
     b.close()
 print('retirement_farewell_1042 OK')
