@@ -111,4 +111,6 @@ python tests/audit_1042.py
 python tests/retirement_farewell_1042.py
 python tests/migration_1034_1042.py
 python tests/hub_density_1044.py
+python scripts/build1045.py
+python tests/phase6_1045.py
 # stress_migration_1042.py standalone (seed-variable duration)
