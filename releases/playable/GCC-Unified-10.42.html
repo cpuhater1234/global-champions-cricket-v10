@@ -8198,7 +8198,7 @@ window.GCC8 = (()=>{
    description:managing?'Review roles, fitness and requests before changing your squad.':'Players stay automatically. Make changes only where you want them.',
    art:X.icon('stumps'),icon:X.icon('cricket')};
   const scouting=X.scoutingBriefData();
-  const overview={club:s.userClub.name,year:s.year,vacancies,staying:players.length,retired:retired.map(p=>p.name),need:m.need,issues:X.managementSummaryData()};
+  const overview={club:s.userClub.name,year:s.year,vacancies,staying:players.length,retired:retired.map(p=>window.GCCRetirementFarewell1042.forPlayer(s,p)),need:m.need,issues:X.managementSummaryData()};
   if(managing)return {heading,managing,scouting,overview,players:players.length,remaining,allowance:X.departureData(),
    filters:X.ui.squadFilter||'ALL',managed:X.managementRows(),
    continueAction:vacancies?'reviewList':'keepSquad',continueLabel:vacancies?'Continue to draft draw':'Keep squad · review XI',
@@ -8207,7 +8207,7 @@ window.GCC8 = (()=>{
   const groups=[['Retired',retired,'No retirements this year.'],['Released',released,''],['Traded out',m.tradedOut,''],['Joined the squad',m.incoming,'']].filter(([title,list])=>title==='Retired'||list.length).map(([title,list,empty])=>({title,empty,players:list.map(p=>({id:p.id,name:p.name,role:X.roleLine(p)}))}));
   const newcomers=m.o.arrivals.map(G.byId).filter(Boolean).sort((a,b)=>b.overall-a.overall);
   return {heading,managing,scouting,steps:X.offseasonStepsData(),development:X.developmentData(),
-   overview:{club:s.userClub.name,year:s.year,vacancies,staying:players.length,retired:retired.map(p=>p.name),need:m.need,issues:X.managementSummaryData()},
+   overview:{club:s.userClub.name,year:s.year,vacancies,staying:players.length,retired:retired.map(p=>window.GCCRetirementFarewell1042.forPlayer(s,p)),need:m.need,issues:X.managementSummaryData()},
    rules:X.departureData(),movements:groups,analysis:X.teamAnalysisData(true),
    arrivals:{count:m.o.arrivals.length,players:newcomers.map(X.arrivalData)},
   };
@@ -15629,7 +15629,63 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 /* The one class under the 11px floor. The span prefix outranks the module class, which loads later. */
 span[class*=_wireBadge_]{font-size:11px}
-</style></head>
+</style><script>(function () {
+  'use strict';
+  // Retirement farewell (10.42 crash fix). The offseason screen calls
+  // buildRetirementFarewell({name, seasons, runs, wickets}); that name
+  // was never defined, so Start Offseason crashed whenever the user's
+  // club had a retiree. Totals come only from recorded history:
+  // dynasty.playerCareer (written by archiveSeason), falling back to
+  // summing dynasty.history[].userPlayerStats. No recorded history
+  // means no invented numbers: the plain farewell line is used.
+  function totalsFor(state, player) {
+    const dynasty = (state && state.dynasty) || {};
+    const id = player && player.id;
+    const career = dynasty.playerCareer && dynasty.playerCareer[id];
+    if (career && (career.seasons || career.runs || career.wickets)) {
+      return {
+        seasons: Number(career.seasons) || 0,
+        runs: Number(career.runs) || 0,
+        wickets: Number(career.wickets) || 0,
+      };
+    }
+    let seasons = 0, runs = 0, wickets = 0;
+    for (const record of dynasty.history || []) {
+      const st = record && record.userPlayerStats && record.userPlayerStats[id];
+      if (st && (st.matches || st.runs || st.wickets)) {
+        seasons += 1;
+        runs += Number(st.runs) || 0;
+        wickets += Number(st.wickets) || 0;
+      }
+    }
+    return seasons ? { seasons, runs, wickets } : null;
+  }
+
+  function forPlayer(state, player) {
+    const totals = totalsFor(state, player);
+    return {
+      id: player && player.id,
+      name: String((player && player.name) || ''),
+      seasons: totals ? totals.seasons : null,
+      runs: totals ? totals.runs : null,
+      wickets: totals ? totals.wickets : null,
+    };
+  }
+
+  function buildRetirementFarewell(retiree) {
+    const name = String((retiree && retiree.name) || '');
+    const seasons = Number(retiree && retiree.seasons);
+    if (!Number.isFinite(seasons) || seasons <= 0) return name + ' retires.';
+    const runs = Number(retiree.runs) || 0;
+    const wickets = Number(retiree.wickets) || 0;
+    return name + ' retires: ' + seasons + (seasons === 1 ? ' season, ' : ' seasons, ')
+      + runs + ' runs, ' + wickets + ' wickets.';
+  }
+
+  window.GCCRetirementFarewell1042 = { forPlayer, buildRetirementFarewell };
+  window.buildRetirementFarewell = buildRetirementFarewell;
+})();
+</script></head>
   <body>
     <div id="root"></div>
     <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" aria-atomic="true"></div>
