@@ -15627,8 +15627,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   table th,table td{white-space:nowrap}
   table td:first-child,table th:first-child{white-space:normal;min-width:104px}
 }
-button{font-size:max(11px,1em)}
-p,span,li,td,th{font-size:max(11px,1em)}
+/* The one class under the 11px floor. The span prefix outranks the module class, which loads later. */
+span[class*=_wireBadge_]{font-size:11px}
 </style></head>
   <body>
     <div id="root"></div>

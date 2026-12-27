@@ -14,6 +14,10 @@ def click(page,label):
  ok=page.evaluate("""n=>{const b=[...document.querySelectorAll('button')].find(x=>x.offsetParent&&x.innerText.trim().toLowerCase().startsWith(n));if(b){b.click();return true}return false}""",label);page.wait_for_timeout(650);return ok
 def menu(page):
  page.evaluate("""()=>{const b=document.querySelector('[class*=_hudMenuToggle_]');const vis=[...document.querySelectorAll('button')].some(x=>x.offsetParent&&x.innerText.trim()==='STATS');if(b&&!vis)b.click()}""");page.wait_for_timeout(300)
+TINY="""()=>{const out=[];const walk=r=>{for(const e of r.querySelectorAll('*')){if(e.shadowRoot)walk(e.shadowRoot);if(!e.closest('style,script')&&e.checkVisibility()&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())){const f=parseFloat(getComputedStyle(e).fontSize);if(f<(e.getRootNode()===document?11:10))out.push([e.tagName,String(e.className),f,e.textContent.trim().slice(0,24)])}}};walk(document.body);return out}"""
+# 11px on shell screens; the Playing XI shadow sheet follows docs/design-system.md (10px meta/label floor).
+def legible(page,w,name):
+ bad=page.evaluate(TINY);assert not bad,(w,name,len(bad),bad[:5])
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox'])
  for w,h in [(1280,900),(390,844),(320,700)]:
@@ -23,13 +27,16 @@ with sync_playwright() as p:
   assert click(page,'continue career');page.wait_for_function("()=>GCC8.ui.view==='season'")
   for label,name in [(None,'hub'),('stats','stats'),('ladder','ladder'),('fixtures','fixtures')]:
    if label:menu(page);assert click(page,label),label
-   geo=page.evaluate("""()=>({sw:document.documentElement.scrollWidth,iw:innerWidth,tiny:[...document.querySelectorAll('p,span,td,th,li')].filter(e=>e.offsetParent&&e.children.length===0&&e.innerText.trim()&&parseFloat(getComputedStyle(e).fontSize)<11).length})""")
+   geo=page.evaluate("()=>({sw:document.documentElement.scrollWidth,iw:innerWidth})")
    assert geo['sw']<=geo['iw'],(w,name,geo)
+   legible(page,w,name)
    page.evaluate('window.scrollTo(0,0)');page.screenshot(path=str(OUT/f'{name}-{w}.jpg'),type='jpeg',quality=85)
   menu(page);assert click(page,'stats');assert click(page,'league leaders')
+  legible(page,w,'leaders')
   page.screenshot(path=str(OUT/f'leaders-{w}.jpg'),type='jpeg',quality=85)
   page.evaluate("GCC8.dispatch('editXI')");page.wait_for_timeout(800)
   assert page.evaluate("()=>GCC8.ui.view")=='team'
+  legible(page,w,'playing-xi')
   page.screenshot(path=str(OUT/f'playing-xi-{w}.jpg'),type='jpeg',quality=85)
   assert errs==[],(w,errs);page.close()
  b.close()
