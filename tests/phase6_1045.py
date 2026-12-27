@@ -14,9 +14,29 @@ with sync_playwright() as p:
     assert len(out['routes'])==15,out
     assert out['alias']=='season' and out['frozen'],out
     assert out['unknown']['ok'] is False,out
-    # pill: computed border on probe inside XI shadow if present, else static
-    html=open('releases/playable/GCC-Unified-10.45.html',encoding='utf-8').read()
-    assert 'border:1px solid var(--gcc-semantic-positive);border-radius:999px' in html
+    # automatic route tracking: navigation via GCC8 hooks syncs new bridge
+    page.wait_for_function("window.GCC8 && window.GCC8._routeBridge1045_dispatch")
+    auto=page.evaluate("""()=>{window.GCC8.dispatch({type:'__route_probe__'});
+      return {route:window.GCCRoutes.lastRoute,
+        vm:window.GCCRoutes.lastViewModel!==undefined}}""")
+    assert auto['route'],auto
+    # registry entries deep-frozen (validation cannot be mutated)
+    mut=page.evaluate("""()=>{const e=window.GCC_ROUTE_REGISTRY.routes.season;
+      try{e[0]='Hacked';}catch(_){}
+      return {frozen:Object.isFrozen(e),first:e[0],
+        proto:window.GCCRoutes.resolveRoute('constructor'),
+        hasProto:window.GCCRoutes.has('constructor')}}""")
+    assert mut=={'frozen':True,'first':'GCCSeasonHub','proto':'constructor','hasProto':False},mut
+    # pill: rendered computed style inside a shadow root using shipped CSS
+    pill=page.evaluate("""()=>{const host=document.createElement('div');
+      document.body.appendChild(host);const sh=host.attachShadow({mode:'open'});
+      sh.innerHTML='<style>'+(window.playingXiCSS||'')+'</style>'+
+        '<span class="gxi-form-positive">In form</span>';
+      const cs=getComputedStyle(sh.querySelector('.gxi-form-positive'));
+      return {w:cs.borderTopWidth,style:cs.borderTopStyle,
+        radius:cs.borderTopLeftRadius,pad:cs.paddingLeft}}""")
+    assert pill['w']=='1px' and pill['style']=='solid',pill
+    assert pill['radius']=='999px' and pill['pad']=='8px',pill
     assert not errs,errs
     b.close()
 print('phase6_1045 OK',out)
