@@ -1,0 +1,5 @@
+/* PR #25 remainder: desktop In-form pill needs border width/style/radius,
+   not just border-color (Greptile P2 + CodeRabbit Minor, playingXi1034.css:15). */
+.gxi-form-positive{display:inline-flex;align-items:center;gap:5px;
+ border:1px solid var(--gcc-semantic-positive);border-radius:999px;
+ padding:1px 8px}
