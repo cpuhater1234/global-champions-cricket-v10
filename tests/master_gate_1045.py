@@ -1,10 +1,11 @@
-"""v10.45 every-screen audit assertions + screenshots (320/390/1280)."""
+"""v10.45 master-gate smoke assertions + screenshots (320/390/1280).
+Limited coverage: title, hub, stats, leaders, ladder, fixtures, Playing XI.
+Draft/live/result/trade/dialog screens are not rendered here."""
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import http.server,json,os,threading
 ROOT=Path(__file__).resolve().parents[1];GAME=ROOT/'releases/playable/GCC-Unified-10.45.html'
 SAVE=json.loads((ROOT/'tests/fixtures/sav.json').read_text(encoding='utf-8'));OUT=ROOT/'docs/master-gate-10.45';OUT.mkdir(parents=True,exist_ok=True)
-assert 'GCC_ROUTE_REGISTRY' in GAME.read_text(encoding='utf-8')
 class H(http.server.SimpleHTTPRequestHandler):
  def log_message(self,*a):pass
  def do_GET(self):
@@ -22,7 +23,10 @@ with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox'])
  for w,h in [(1280,900),(390,844),(320,700)]:
   page=b.new_page(viewport={'width':w,'height':h});errs=[];page.on('pageerror',lambda e:errs.append(str(e)))
-  page.goto(URL,wait_until='domcontentloaded');page.evaluate('v=>{localStorage.clear();for(const[k,x]of Object.entries(v))if(k!=="gcc-active-tab")localStorage.setItem(k,x)}',SAVE);page.reload(wait_until='domcontentloaded');page.wait_for_timeout(600)
+  page.goto(URL,wait_until='domcontentloaded');page.evaluate('v=>{localStorage.clear();for(const[k,x]of Object.entries(v))if(k!=="gcc-active-tab")localStorage.setItem(k,x)}',SAVE);page.reload(wait_until='domcontentloaded')
+  page.wait_for_function("()=>{const r=window.GCC8?.read;if(r?.storageReady&&!r.storageReady())return false;const b=[...document.querySelectorAll('button')].find(x=>x.innerText.trim().toLowerCase().startsWith('continue career'));return !!b&&!b.disabled}",timeout=15000)
+  routes=page.evaluate("()=>({n:window.GCCRoutes.list().length,frozen:Object.isFrozen(window.GCC_ROUTE_REGISTRY.routes),season:window.GCCRoutes.has('season'),team:window.GCCRoutes.has('team')})")
+  assert routes=={'n':15,'frozen':True,'season':True,'team':True},routes
   page.screenshot(path=str(OUT/f'title-{w}.jpg'),type='jpeg',quality=85)
   assert click(page,'continue career');page.wait_for_function("()=>GCC8.ui.view==='season'")
   for label,name in [(None,'hub'),('stats','stats'),('ladder','ladder'),('fixtures','fixtures')]:
