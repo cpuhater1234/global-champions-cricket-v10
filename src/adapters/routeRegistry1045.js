@@ -12,3 +12,4 @@ window.GCC_ROUTE_REGISTRY = Object.freeze({
     legacy:['GCCCareerFinale'],dossier:['GCCPlayerDossier'],
     scorecard:['GCCFullScorecardAdapter'],trade:['GCCTradePreMatch'],
     dialogs:['GCCConfirmationsGuides']})});
+Object.values(window.GCC_ROUTE_REGISTRY.routes).forEach(Object.freeze);
