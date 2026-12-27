@@ -1,0 +1,5 @@
+/* v10.43 audit remainders: fixture Scorecard actions form one
+   right-aligned column at every width. Rows wrap on narrow screens;
+   without this the button lands left or right depending on whether
+   the result badge left room for it on the same line. */
+[class*=_listItem_]>button[class*=_btn_]{margin-left:auto}
