@@ -82,13 +82,25 @@ with sync_playwright() as p:
         assert len(set(xs)) == 1, (w, 'scorecard column', xs)
         assert page.evaluate(
             "()=>document.documentElement.scrollWidth") <= w, w
-        page.evaluate("GCC8.dispatch('editXI')")
+        # Mid-season so the restored Next match callout has a
+        # commitment to show alongside the keeper advisory.
+        page.evaluate("()=>{GCC.state.round=3;GCC8.dispatch('editXI')}")
         page.wait_for_timeout(800)
         assert page.evaluate("()=>GCC8.ui.view") == 'team'
         keeper = page.evaluate(KEEPER)
         assert len(keeper) == 1, (w, keeper)
         assert 'keeps (keeping' in keeper[0], (w, keeper)
         assert 'match can proceed' in keeper[0], (w, keeper)
+        leaves = page.evaluate(
+            """()=>{const sr=document.getElementById('gcc-playing-xi')
+            ?.shadowRoot;return sr?[...sr.querySelectorAll('*')]
+            .filter(e=>e.children.length===0)
+            .map(e=>e.textContent.trim()).filter(Boolean):[]}""")
+        commitment = page.evaluate("()=>GCC8.nextCommitment()")
+        assert commitment, (w, 'no next commitment at round 3')
+        assert 'Next match' in leaves, (w, leaves[-12:])
+        assert commitment in leaves, (w, commitment, leaves[-12:])
+        assert len(page.evaluate(KEEPER)) == 1, w
         assert errs == [], (w, errs)
         page.close()
     b.close()
