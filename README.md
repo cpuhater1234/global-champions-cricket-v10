@@ -37,8 +37,8 @@ Read [the integration contract](contracts/integration.md), [the design system](d
 
 Phase 6 slice 1: route registry as data (15 routes + 6 aliases, frozen),
 route bridge consumes it; PR #25 desktop form-pill remainder fixed and
-test-asserted. Evidence in `docs/phase6-10.45/` and master-gate audit in
-`docs/master-gate-10.45/`. No save format or game rules changed.
+test-asserted. Evidence in `docs/phase6-10.45/`; limited master-gate smoke
+(title/hub/stats/leaders/ladder/fixtures/Playing XI) in `docs/master-gate-10.45/`. No save format or game rules changed.
 
 ### Unified 10.44
 
@@ -52,7 +52,7 @@ engine state. Evidence in `docs/hub-density-10.44/`.
 [Download the playable v10.42 HTML](releases/playable/GCC-Unified-10.42.html).
 
 Every-screen audit polish, retirement-farewell crash fix, 10.34 save
-migration and stress tests. Evidence in `docs/audit-10.42/`.
+migration and stress tests. Audit screenshots are regenerated locally by `tests/audit_1042.py` (not committed).
 
 ### Unified 10.34
 
