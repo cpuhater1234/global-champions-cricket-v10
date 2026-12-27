@@ -149,10 +149,21 @@ with sync_playwright() as p:
     # --- Play/advance in 10.42: play the semi-final through the UI,
     # then reload and require the advanced state to persist. ---
     page.locator('[data-finals-action]').first.click(timeout=10000)
-    page.wait_for_timeout(600)
-    if page.evaluate("() => GCC8.ui.modal") == 'tossChoice':
-        assert page.evaluate("() => GCC8.dispatch('tossBat')")
-        page.wait_for_timeout(400)
+    # Winning the toss leaves pendingToss set with the user as winner;
+    # GCC8.ui.modal does not reliably report the toss dialog, so check
+    # the engine state (bounded wait for the toss/match to settle).
+    page.wait_for_function(
+        "() => GCC.state.pendingToss?.winner === GCC.state.userClub.abbr"
+        " || GCC.state.finals?.stage !== 'ready'"
+        " || GCC8.ui.view === 'live'",
+        timeout=15000)
+    if page.evaluate(
+            "() => GCC.state.pendingToss?.winner === GCC.state.userClub.abbr"):
+        assert page.evaluate("() => GCC8.dispatch('tossBat')"), 'tossBat dispatch failed'
+        page.wait_for_function(
+            "() => !GCC.state.pendingToss"
+            " || GCC.state.pendingToss.winner !== GCC.state.userClub.abbr",
+            timeout=15000)
     assert page.evaluate("() => GCC8.dispatch('matchSkip')"), 'matchSkip dispatch failed'
     page.wait_for_function(
         "() => GCC.state.finals && GCC.state.finals.stage !== 'ready'", timeout=15000)
