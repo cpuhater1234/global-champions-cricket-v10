@@ -108,3 +108,5 @@ python tests/qa_1040.py
 python tests/remainders_1041.py
 python tests/audit_1042.py
 python tests/retirement_farewell_1042.py
+python tests/migration_1034_1042.py
+# stress_migration_1042.py standalone (seed-variable duration)
