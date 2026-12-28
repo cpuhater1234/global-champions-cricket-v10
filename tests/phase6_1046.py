@@ -20,6 +20,12 @@ follows the engine decision, not the position. Bracket seeding
 (displacing the ladder's 4th), and symmetrically a recorded
 qualified=false inside the top four is excluded from the CPU
 finals bracket, the 5th club promoted.
+CodeRabbit minors: finals copy says "seeded", not "finished", for
+the bracket seed (6th-place qualifier seeded 4th); archive
+finalsApp follows the engine decision (recorded non-qualifier
+finishing 1st archives finals=false); a round-14 Power Surge
+re-simulation refreshes the recorded qualification snapshot
+instead of leaving it stale against the new ladder.
 Excluded club (CodeRabbit Verify): forcing the fixture club to 6th
 with qualified=false and clicking "Season Review" opens the review
 directly (CPU finals resolved offscreen, champion known), not the
@@ -248,6 +254,8 @@ with sync_playwright() as p:
       archived: !!(GCC.state.dynasty?.archivedYears?.[GCC.state.year]),
       history: GCC.state.dynasty?.history?.length ?? 0,
       text: document.body.innerText,
+      intro: document.getElementById('finalsIntro')?.textContent ?? '',
+      story: document.getElementById('finalsStory')?.textContent ?? '',
     })""")
     assert entered['view'] == 'finals' and entered['route'] == 'finals', \
         entered
@@ -266,6 +274,11 @@ with sync_playwright() as p:
     assert entered['archived'] is False, entered
     assert entered['history'] == restored['history'], entered
     assert 'Finals' in entered['text'], entered['text'][:2000]
+    # Seed is not finishing position: 6th-place qualifier seeded 4th.
+    assert 'seeded 4th' in entered['intro'].lower(), entered
+    assert 'you finished 4th' not in entered['intro'].lower(), entered
+    assert 'are seeded' in entered['story'].lower(), entered
+    assert 'finished 4th' not in entered['story'].lower(), entered
     assert 'Season Review' not in entered['text'], entered['text'][:2000]
 
     # Excluded case in a fresh context: the career save lives in
@@ -372,6 +385,8 @@ with sync_playwright() as p:
       finalsStage: GCC.state.finals?.stage ?? null,
       finalsTop: GCC.state.finals?.top?.map(c => c.abbr) ?? null,
       champion: GCC.state.champion?.abbr ?? null,
+      history: GCC.state.dynasty?.history ?? [],
+      finalsApps: GCC.state.dynasty?.manager?.finalsApps ?? null,
     })""")
     assert review_top['view'] == 'review', review_top
     assert review_top['finalsStage'] == 'done' \
@@ -379,6 +394,42 @@ with sync_playwright() as p:
     assert 'SIX' not in (review_top['finalsTop'] or []), review_top
     assert review_top['finalsTop'] == \
         excluded_top['standings'][1:5], (review_top, excluded_top)
+    # Archive finalsApp follows the engine decision, not position:
+    # recorded non-qualifier finishing 1st archives no finals app.
+    assert review_top['history'], review_top
+    assert review_top['history'][-1]['userPosition'] == 1, review_top
+    assert review_top['history'][-1]['finals'] is False, review_top
+
+    # Power Surge round 14: re-simulating the round-14 user match
+    # refreshes the recorded qualification snapshot (stale false
+    # in both places, position 6) against the new ladder.
+    ctx4 = b.new_context(viewport={'width': 1280, 'height': 900})
+    page = ctx4.new_page()
+    page.on('pageerror', lambda e: errs.append(str(e)))
+    page.goto(URL, wait_until='domcontentloaded')
+    continue_career(page, SAVE)
+    surge = page.evaluate("""() => {
+      const st = GCC.state, me = st.userClub.abbr;
+      const r = st.results.find(
+        x => x.round === 14 && (x.home.abbr === me || x.away.abbr === me));
+      st.qualifiedTopFour = false;
+      st.finals = {qualifiedTopFour: false};
+      st.regularSeasonPosition = 6;
+      const nr = GCC.resimulatePowerSurge(r, 0, 10, 11);
+      return {
+        round: nr.round,
+        position: st.regularSeasonPosition,
+        recorded: st.qualifiedTopFour,
+        recordedType: typeof st.qualifiedTopFour,
+        finalsRecorded: st.finals?.qualifiedTopFour ?? null,
+        engine: GCC8.read.finalsQualification(),
+      };
+    }""")
+    assert surge['round'] == 14, surge
+    assert surge['recordedType'] == 'boolean', surge
+    assert surge['recorded'] is (surge['position'] <= 4), surge
+    assert surge['engine'] is surge['recorded'], surge
+    assert surge['finalsRecorded'] is None, surge
     assert not errs, errs
     b.close()
 print('phase6_1046 OK', out, live, finished, stale_true, restored,
