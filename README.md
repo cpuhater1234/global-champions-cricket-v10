@@ -39,9 +39,12 @@ Phase 6 slice 2: qualification snapshot authority (trivial PR #34
 architecture note). Engine `finalsQualification()` is the single
 authority; recorded decisions count only as real booleans, crafted
 truthy values fall through to position vs qualifier count; UI and
-Season Hub delegate/fallback strict-boolean only. Actions guard:
-superseded PR verify runs cancelled, artifact retention capped by
-test. Evidence in `docs/phase6-10.46/`. No save format change.
+Season Hub delegate/fallback strict-boolean only; post-season
+routing and hub displays follow the engine decision (restored
+qualified=true at 6th enters Finals, never archived). Actions
+guard: superseded PR verify runs cancelled, artifact retention
+capped by test. Evidence in `docs/phase6-10.46/`. No save format
+change.
 
 ### Unified 10.45
 
