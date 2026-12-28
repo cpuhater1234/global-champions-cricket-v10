@@ -5879,8 +5879,26 @@ function installModalInteraction() {
     else { renderSeasonReview(); go('review'); }
   }
 
+  function finalsBracketTop() {
+    const rows = standings().map(x => x.club);
+    let top = rows.slice(0, 4);
+    let decided = null;
+    try { decided = window.GCC8?.read?.finalsQualification?.(); } catch {}
+    if (typeof decided !== "boolean") decided = qualifiedForFinals();
+    const me = state.userClub.abbr;
+    const inTop = top.some(c => c.abbr === me);
+    if (decided && !inTop) {
+      const mine = rows.find(c => c.abbr === me);
+      if (mine) top = [...top.slice(0, 3), mine];
+    } else if (!decided && inTop) {
+      const next = rows.find(c => c.abbr !== me && !top.some(t => t.abbr === c.abbr));
+      if (next) top = [...top.filter(c => c.abbr !== me), next];
+    }
+    return top;
+  }
+
   function prepareFinals() {
-    const top = standings().slice(0, 4).map(x => x.club);
+    const top = finalsBracketTop();
     state.finals = { top, semis: [], gf: null, gfPair: null, stage:'ready', running:false };
     renderFinals();
     go('finals');
@@ -6070,7 +6088,7 @@ function installModalInteraction() {
   function resolveCpuFinalsOffscreen() {
     if (state.round < 14) return null;
     if (state.champion) return state.champion;
-    const top = standings().slice(0, 4).map(x => x.club);
+    const top = finalsBracketTop();
     if (top.length !== 4) return null;
     const semis = simulateFinalsRound([[top[0],top[3]],[top[1],top[2]]],15);
     const seed = c => top.findIndex(x => x.abbr === c.abbr);
