@@ -31,10 +31,14 @@ boundary can delegate without touching any screen.
 in `check.sh`):
 
 - `routes()` / `resolveRoute()` / `hasRoute()` / `currentRoute()`
-- `getViewModel(route?, state?)` — null for unknown routes
-- `dispatch(route, action, state?)` or `dispatch(action, state?)`
-  with `action.route` defaulting to the current route; the supplied
-  state/engine override is forwarded in both forms. Invalid actions,
+- `getViewModel(route?, state?)` — null for unknown routes;
+  `state` is a raw snapshot, read directly
+- `dispatch(route, action, context?)` or `dispatch(action, context?)`
+  with `action.route` defaulting to the current route. `context`
+  is a raw snapshot (wrapped as `{state: snapshot}`, the bundle
+  shape screen dispatchers expect) or an explicit engine bundle
+  (`{state, GCC?, GCC8?, apply*?}`) forwarded as-is; omitting it
+  dispatches against the live career. Invalid actions,
   unknown routes, a missing bridge, throwing dispatchers and
   `false`/`undefined`/`{ok:false}` dispatcher results all return
   `{ok:false, error}` (existing error messages preserved) and emit a
@@ -49,8 +53,10 @@ engine still owns truth; GameHost holds no state beyond listeners.
 
 Test: `tests/phase6_1047.py` — frozen/pinned host, 15 routes, alias
 resolution, prototype-route rejection, unknown/invalid dispatch
-shapes, object-form state forwarding to a fake engine (live route
-untouched), throwing/false/undefined/`{ok:false}` dispatcher
+shapes, object-form engine-bundle forwarding to a fake engine
+(live route untouched), raw-snapshot dispatch wrapped for the
+signing-window handler (snapshot changes, live filter unchanged)
+and explicit-bundle dispatch, throwing/false/undefined/`{ok:false}` dispatcher
 normalisation, bridge-unavailable rejection, one action event per
 dispatch, real button navigation emitting a `chooseClub` route event
 with no manual sync, unsubscribe, zero page errors.
