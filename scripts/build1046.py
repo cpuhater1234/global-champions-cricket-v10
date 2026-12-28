@@ -36,6 +36,24 @@ Season Hub fallback repeated the same truthiness read.
   The matchday hub view-model, season-complete banner/button,
   review title and campaign race label likewise read the engine
   decision instead of position <= 4.
+- Archive/review/seed text (PR #46 CodeRabbit minors):
+  archiveSeason() finalsApp, the season-review outcome/mood/title
+  and userFinalsMatchPending() derived finals appearance from
+  position <= 4, so a recorded qualifier at 6th archived as
+  no-finals (and a recorded non-qualifier in the top four as a
+  finals appearance). They now read the engine decision, position
+  only as fallback. Finals copy likewise called the bracket seed
+  the finishing position ("You finished 4th" for a 6th-place
+  qualifier seeded 4th; seed 0 "0th" for a non-qualifier):
+  renderFinals() now says "seeded" for qualifiers and the real
+  regular-season position for non-qualifiers, and
+  finalsSeasonContext() describes seeds as seeds.
+- Power Surge round 14 (PR #46 CodeRabbit minor):
+  resimulatePowerSurge() refreshed regularSeasonPosition after a
+  round-14 re-simulation but left the recorded qualification
+  snapshot stale, so the engine decision could contradict the
+  new ladder. It now clears both snapshots and re-records the
+  engine decision, exactly as finishRegularSeason() does.
 - Bracket seeding (PR #46 P1): prepareFinals() and
   resolveCpuFinalsOffscreen() seeded finals.top from the first
   four standings rows, so a recorded qualified=true at 6th entered
@@ -200,6 +218,91 @@ rep(
     "    const top = finalsBracketTop();\n"
     "    if (top.length !== 4) return null;",
     'CPU finals seeding honours recorded non-qualifier (user out)')
+
+rep(
+    'const finalsApp=pos <= finalsQualifierCount();',
+    'const finalsApp=(()=>{try{const d=window.GCC8?.read?'
+    '.finalsQualification?.();if(typeof d==="boolean")return d}'
+    'catch{}return pos <= finalsQualifierCount()})();',
+    'archive finalsApp follows engine decision')
+
+rep(
+    "    const woodenSpoon = pos === 8;\n"
+    "    const outcome = champion ? 'Champions' : runnerUp ?"
+    " 'Grand Finalist' : pos <= finalsQualifierCount() ?"
+    " 'Semi-finalist' : pos===8 ? 'Wooden Spoon' : 'Missed finals';",
+    "    const woodenSpoon = pos === 8;\n"
+    "    const qualified = (()=>{try{const d=window.GCC8?.read?"
+    ".finalsQualification?.();if(typeof d===\"boolean\")return d}"
+    "catch{}return pos <= finalsQualifierCount()})();\n"
+    "    const outcome = champion ? 'Champions' : runnerUp ?"
+    " 'Grand Finalist' : qualified ?"
+    " 'Semi-finalist' : pos===8 ? 'Wooden Spoon' : 'Missed finals';",
+    'review outcome follows engine decision')
+
+rep(
+    "const mood=champion?'champion':runnerUp?'runner-up':"
+    "woodenSpoon?'wooden-spoon':pos <= finalsQualifierCount()?"
+    "'finalist':pos === finalsQualifierCount() + 1?"
+    "'near-miss':'midtable';",
+    "const mood=champion?'champion':runnerUp?'runner-up':"
+    "woodenSpoon?'wooden-spoon':qualified?"
+    "'finalist':pos === finalsQualifierCount() + 1?"
+    "'near-miss':'midtable';",
+    'review mood follows engine decision')
+
+rep(
+    "woodenSpoon ? 'Why it finished eighth.' :"
+    " pos <= finalsQualifierCount() ?"
+    " 'Where the semi-final got away.' :",
+    "woodenSpoon ? 'Why it finished eighth.' :"
+    " qualified ?"
+    " 'Where the semi-final got away.' :",
+    'review title follows engine decision')
+
+rep(
+    "if(!f)return state.round>=14&&"
+    "(state.regularSeasonPosition||99)<=4;",
+    "if(!f)return state.round>=14&&"
+    "window.GCC8?.read?.finalsQualification?.()===true;",
+    'pending finals XI check follows engine decision')
+
+rep(
+    r"        ? \`You finished \${ordinal(seed)}. One loss ends"
+    r" the season. Your semi-final is against \${opp.name}.\`"
+    "\n"
+    r"        : \`You finished \${ordinal(seed)}, outside the"
+    r" top four. Follow the semi-finals and Grand Final below.\`;",
+    r"        ? \`You are seeded \${ordinal(seed)}. One loss ends"
+    r" the season. Your semi-final is against \${opp.name}.\`"
+    "\n"
+    r"        : \`You finished"
+    r" \${ordinal(state.regularSeasonPosition || seed)},"
+    r" outside the finals. Follow the semi-finals and Grand"
+    r" Final below.\`;",
+    'finals intro: seed is not finishing position')
+
+rep(
+    r"    const seedLine=aSeed&&bSeed ? \`"
+    r"\${a.name} finished \${ordinal(aSeed)}; "
+    r"\${b.name} finished \${ordinal(bSeed)}.\` : '';",
+    r"    const seedLine=aSeed&&bSeed ? \`"
+    r"\${a.name} are seeded \${ordinal(aSeed)}; "
+    r"\${b.name} are seeded \${ordinal(bSeed)}.\` : '';",
+    'finals context: seeds described as seeds')
+
+rep(
+    '      if(oldResult.round===14)'
+    'state.regularSeasonPosition=newResult.ladderAfter;',
+    '      if(oldResult.round===14){'
+    'state.regularSeasonPosition=newResult.ladderAfter;'
+    'delete state.qualifiedTopFour;'
+    'if(state.finals)delete state.finals.qualifiedTopFour;'
+    'state.qualifiedTopFour=(()=>{try{const d=window.GCC8?.read?'
+    '.finalsQualification?.();if(typeof d==="boolean")return d}'
+    'catch{}return state.regularSeasonPosition'
+    ' <= finalsQualifierCount()})();}',
+    'Power Surge round-14 re-sim refreshes qualification')
 
 rep('Unified 10.45 / Phase 6 slice 1',
     'Unified 10.46 / Phase 6 slice 2', 'label')
