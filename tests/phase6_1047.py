@@ -21,7 +21,7 @@ with sync_playwright() as p:
       window.__hostUnsub = h.subscribe(e => events.push(e));
       let threw = false;
       try { h.subscribe('nope'); } catch (_) { threw = true; }
-      return {
+      const base = {
         frozen: Object.isFrozen(h),
         routes: h.routes(),
         alias: h.resolveRoute('dynasty'),
@@ -34,6 +34,52 @@ with sync_playwright() as p:
         objectUnknown: h.dispatch({type: 'X', route: 'nope'}),
         subscribeThrew: threw,
       };
+      // Object form dispatch(action, state): supplied state/engine
+      // override must reach the dispatcher, not the live career.
+      const calls = [];
+      const fake = {
+        GCC: {},
+        GCC8: {dispatch: cmd => calls.push(cmd), render: () => {}},
+        state: {},
+      };
+      base.stateForwarded = h.dispatch(
+        {type: 'NEW_CAREER', route: 'title'}, fake);
+      base.stateCalls = calls;
+      base.stateDialog = fake.state.confirmationsGuides?.dialogType;
+      base.routeAfterStateDispatch = h.currentRoute();
+      // A throwing dispatcher is a rejection, not an exception.
+      const boom = {
+        GCC: {},
+        GCC8: {dispatch: () => { throw new Error('boom'); },
+               render: () => {}},
+        state: {},
+      };
+      base.throwingDispatch = h.dispatch(
+        {type: 'NEW_CAREER', route: 'title'}, boom);
+      // false / undefined / {ok:false} results normalise to
+      // {ok:false, error}, preserving an existing error message.
+      const title = window.GCCEarlyScreens.title;
+      const origTitle = title.dispatchTitleAction;
+      try {
+        title.dispatchTitleAction = () => false;
+        base.falseResult = h.dispatch('title', {type: 'X'});
+        title.dispatchTitleAction = () => undefined;
+        base.undefinedResult = h.dispatch('title', {type: 'X'});
+        title.dispatchTitleAction = () => ({ok: false, error: 'nope-err'});
+        base.preservedError = h.dispatch('title', {type: 'X'});
+      } finally {
+        title.dispatchTitleAction = origTitle;
+      }
+      // Bridge unavailable: still {ok:false} plus a failed event.
+      const desc = Object.getOwnPropertyDescriptor(window, 'GCCRoutes');
+      try {
+        Object.defineProperty(window, 'GCCRoutes',
+          {configurable: true, value: undefined});
+        base.bridgeUnavailable = h.dispatch({type: 'X', route: 'title'});
+      } finally {
+        Object.defineProperty(window, 'GCCRoutes', desc);
+      }
+      return base;
     }""")
     assert out['frozen'] and len(out['routes']) == 15, out
     assert out['alias'] == 'season' and out['hasSeason'], out
@@ -43,6 +89,17 @@ with sync_playwright() as p:
     assert out['invalidAction']['ok'] is False, out
     assert out['objectUnknown']['ok'] is False, out
     assert out['subscribeThrew'] is True, out
+    assert out['stateForwarded']['ok'] is True, out
+    assert out['stateCalls'] == ['play'], out
+    assert out['stateDialog'] == 'career-choice', out
+    assert out['routeAfterStateDispatch'] == 'title', out
+    assert out['throwingDispatch'] == {'ok': False, 'error': 'boom'}, out
+    assert out['falseResult']['ok'] is False and out['falseResult']['error'], out
+    assert out['undefinedResult']['ok'] is False, out
+    assert out['undefinedResult']['error'], out
+    assert out['preservedError'] == {'ok': False, 'error': 'nope-err'}, out
+    assert out['bridgeUnavailable']['ok'] is False, out
+    assert 'bridge unavailable' in out['bridgeUnavailable']['error'], out
     # Real host navigation emits a route event through the boundary,
     # with no manual sync() and no direct GCCRoutes access.
     page.get_by_role('button', name='New career').first.click(timeout=10000)
@@ -55,8 +112,11 @@ with sync_playwright() as p:
     assert route_events and route_events[-1]['route'] == 'chooseClub', events
     assert route_events[-1]['previous'] in ('title', None), events
     action_events = [e for e in events if e['type'] == 'action']
-    assert len(action_events) == 2, events  # the two rejected dispatches
-    assert all(e['ok'] is False for e in action_events), events
+    # Every host dispatch emits one action event, rejected or not:
+    # unknown, invalid, object-unknown, state-forwarded (ok),
+    # throwing, false, undefined, preserved-error, bridge-down.
+    assert [e['ok'] for e in action_events] == [
+        False, False, False, True, False, False, False, False, False], events
     # Unsubscribe is idempotent and stops further events.
     page.evaluate("""() => {
       window.__hostUnsub();
