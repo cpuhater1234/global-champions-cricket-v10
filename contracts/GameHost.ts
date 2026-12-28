@@ -23,7 +23,8 @@ export interface GameHostDispatchResult {
 
 export type GameHostEvent =
   | { type: 'route'; route: GameHostRoute; previous: GameHostRoute | null }
-  | { type: 'action'; route: GameHostRoute | null; action: GameAction; ok: boolean };
+  | { type: 'action'; route: GameHostRoute | null; action: GameAction; ok: true }
+  | { type: 'action'; route: GameHostRoute | null; action: unknown; ok: false };
 
 export type GameHostListener = (event: GameHostEvent) => void;
 
@@ -31,21 +32,20 @@ export type GameHostListener = (event: GameHostEvent) => void;
 export type GameHostStateSnapshot = Record<string, unknown>;
 
 /**
- * Engine bundle screen dispatchers accept: the snapshot under
- * `state`, plus optional engine/host/apply hooks. Distinct from a
- * raw snapshot — dispatch() accepts either form and wraps a raw
- * snapshot as `{state: snapshot}` before delegating.
+ * Complete engine bundle required by dispatch() when `context` is
+ * supplied. `state`, `GCC` and `GCC8` must each be a non-null,
+ * non-array object (read as properties so inherited members count);
+ * GameHost forwards the exact bundle object without copying or
+ * stubbing.
  */
 export interface GameHostEngineOverride {
-  state?: GameHostStateSnapshot;
-  GCC?: unknown;
-  GCC8?: unknown;
+  state: GameHostStateSnapshot;
+  GCC: Record<string, unknown>;
+  GCC8: Record<string, unknown>;
   [key: string]: unknown;
 }
 
-export type GameHostDispatchContext =
-  | GameHostStateSnapshot
-  | GameHostEngineOverride;
+export type GameHostDispatchContext = GameHostEngineOverride;
 
 export interface GameHost {
   routes(): GameHostRoute[];
@@ -58,9 +58,13 @@ export interface GameHost {
    */
   getViewModel(route?: GameHostRoute, state?: GameHostStateSnapshot): unknown;
   /**
-   * `context` is a raw snapshot (wrapped as `{state: snapshot}`)
-   * or an engine bundle forwarded as-is. Omitting it dispatches
-   * against the live career.
+   * Omitting `context` (`undefined`) dispatches against the live
+   * career (routing Playing XI actions through live mode while the
+   * live team view is active). Supplying `context` requires a full
+   * `{state, GCC, GCC8}` bundle where all three are non-null,
+   * non-array objects (inherited members count); that exact object
+   * is forwarded with no copies or stubs. Anything else is rejected
+   * with `{ok: false, error}` and changes nothing.
    */
   dispatch(route: GameHostRoute, action: GameAction, context?: GameHostDispatchContext): GameHostDispatchResult;
   dispatch(action: GameAction, context?: GameHostDispatchContext): GameHostDispatchResult;

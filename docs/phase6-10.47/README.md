@@ -34,15 +34,21 @@ in `check.sh`):
 - `getViewModel(route?, state?)` — null for unknown routes;
   `state` is a raw snapshot, read directly
 - `dispatch(route, action, context?)` or `dispatch(action, context?)`
-  with `action.route` defaulting to the current route. `context`
-  is a raw snapshot (wrapped as `{state: snapshot}`, the bundle
-  shape screen dispatchers expect) or an explicit engine bundle
-  (`{state, GCC?, GCC8?, apply*?}`) forwarded as-is; omitting it
-  dispatches against the live career. Invalid actions,
+  with `action.route` defaulting to the current route. Omitting
+  `context` (`undefined`) dispatches against the live career (and
+  routes Playing XI actions through `dispatchLive` while the live
+  `team` view is active so commands like `CANCEL_SWAP` update
+  `state.pendingSwapIn`). Supplying `context` requires a non-array
+  object whose `state`, `GCC` and `GCC8` properties are each
+  non-null, non-array objects (inherited members count); that exact
+  object is forwarded with no copies or stubs. Anything else
+  (`null`, `{}`, arrays, raw snapshots, partial bundles) returns
+  `{ok:false, error}` and changes nothing. Invalid actions,
   unknown routes, a missing bridge, throwing dispatchers and
   `false`/`undefined`/`{ok:false}` dispatcher results all return
   `{ok:false, error}` (existing error messages preserved) and emit a
-  failed `action` event instead of throwing
+  failed `action` event (`action: unknown` when `ok: false`) instead
+  of throwing
 - `subscribe(listener)` — `route` events observed from
   `GCC8.render`/`GCC8.dispatch` after the slice-1 bridge syncs
   (wrap order enforced via the bridge flags), `action` events for
@@ -54,12 +60,14 @@ engine still owns truth; GameHost holds no state beyond listeners.
 Test: `tests/phase6_1047.py` — frozen/pinned host, 15 routes, alias
 resolution, prototype-route rejection, unknown/invalid dispatch
 shapes, object-form engine-bundle forwarding to a fake engine
-(live route untouched), raw-snapshot dispatch wrapped for the
-signing-window handler (snapshot changes, live filter unchanged)
-and explicit-bundle dispatch, throwing/false/undefined/`{ok:false}` dispatcher
-normalisation, bridge-unavailable rejection, one action event per
-dispatch, real button navigation emitting a `chooseClub` route event
-with no manual sync, unsubscribe, zero page errors.
+(live route untouched), inherited bundle members and hook `this`
+receiver preservation, rejection of `null`, `{}`, arrays, raw
+snapshots and partial bundles (`state`/`GCC`/`GCC8` null or
+undefined), live Playing XI `CANCEL_SWAP` clearing `pendingSwapIn`
+with omitted context, throwing/false/undefined/`{ok:false}`
+dispatcher normalisation, bridge-unavailable rejection, one action
+event per dispatch, real button navigation emitting a `chooseClub`
+route event with no manual sync, unsubscribe, zero page errors.
 
 ## Remainder
 

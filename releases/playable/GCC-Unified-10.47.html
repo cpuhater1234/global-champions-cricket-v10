@@ -17603,33 +17603,20 @@ const api={list:()=>Object.keys(reg.routes),resolveRoute:norm,
       try { fn(event); } catch (_) { /* listener faults stay local */ }
     });
   }
-  /* Supplied-state representation: getViewModel takes a raw state
-     snapshot; screen dispatchers take an engine bundle whose
-     .state is that snapshot (plus optional GCC/GCC8/apply* hooks).
-     Whenever a context is supplied (not undefined), normalise it
-     with truthy stubs for GCC/GCC8/state so the legacy dispatchers'
-     `override?.X || window.X` lookups can never fall back to or
-     mutate the live career. */
-  function dispatchContext(supplied) {
-    if (supplied === undefined) return undefined;
-    if (supplied === null) return { state: {}, GCC: {}, GCC8: {} };
-    var isObj = typeof supplied === 'object' && !Array.isArray(supplied);
-    var isBundle = isObj && Object.keys(supplied).some(function (k) {
-      return k === 'state' || k === 'GCC' || k === 'GCC8' || k === 'live' ||
-        /^apply.+Action$/.test(k);
-    });
-    if (isBundle) {
-      var out = Object.assign({}, supplied);
-      if (!out.GCC) out.GCC = {};
-      if (!out.GCC8) out.GCC8 = {};
-      if (!out.state || typeof out.state !== 'object' || Array.isArray(out.state)) {
-        out.state = (out.GCC && typeof out.GCC.state === 'object' && out.GCC.state)
-          ? out.GCC.state
-          : {};
-      }
-      return out;
-    }
-    return { state: isObj ? supplied : {}, GCC: {}, GCC8: {} };
+  /* Strict dispatch context rule:
+     - undefined: dispatch against the live game.
+     - non-array object whose state, GCC and GCC8 properties are each
+       non-null non-array objects (inherited members count): pass that
+       exact object through with no copies or stubs.
+     - anything else: reject without touching live state. */
+  function isNonNullObject(v) {
+    return v !== null && typeof v === 'object' && !Array.isArray(v);
+  }
+  function isValidBundle(supplied) {
+    return isNonNullObject(supplied) &&
+      isNonNullObject(supplied.state) &&
+      isNonNullObject(supplied.GCC) &&
+      isNonNullObject(supplied.GCC8);
   }
   var api = {
     routes: function () {
@@ -17662,8 +17649,7 @@ const api={list:()=>Object.keys(reg.routes),resolveRoute:norm,
       var suppliedState = state;
       if (routeOrAction && typeof routeOrAction === 'object') {
         /* Object form is dispatch(action, context?): the second
-           argument is the supplied snapshot/engine bundle, not an
-           action. Dropping it would mutate the live career. */
+           argument is the supplied engine bundle, not an action. */
         act = routeOrAction;
         suppliedState = action;
         route = act.route == null ? (b && b.lastRoute) : act.route;
@@ -17683,9 +17669,27 @@ const api={list:()=>Object.keys(reg.routes),resolveRoute:norm,
         return fail('Invalid action');
       }
       if (route == null) return fail('No route for action');
+      if (suppliedState !== undefined && !isValidBundle(suppliedState)) {
+        return fail('Invalid dispatch context');
+      }
+      var resolvedRoute = b.resolveRoute(route);
+      var callContext = suppliedState;
+      /* When no context is supplied while the live Playing XI view is
+         active, pass live: true so Playing XI actions (CANCEL_SWAP,
+         BEGIN_SWAP, REPLACE_XI, etc.) run through dispatchLive and
+         update the engine's real state instead of teamRoom shadows. */
+      if (callContext === undefined && resolvedRoute === 'team') {
+        var g = (typeof window !== 'undefined' && window.GCC) || null;
+        var g8 = (typeof window !== 'undefined' && window.GCC8) || null;
+        if (g && isNonNullObject(g.state) && g8 &&
+            typeof g8.dispatch === 'function' && g8.ui &&
+            g8.ui.view === 'team') {
+          callContext = { GCC: g, GCC8: g8, state: g.state, live: true };
+        }
+      }
       var raw;
       try {
-        raw = b.dispatch(route, act, dispatchContext(suppliedState));
+        raw = b.dispatch(route, act, callContext);
       } catch (err) {
         return fail(err && err.message ? String(err.message) : String(err));
       }
