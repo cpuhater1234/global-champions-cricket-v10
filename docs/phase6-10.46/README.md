@@ -84,6 +84,25 @@ decision keeps the plain top four. The live test asserts
 case and excludes it (5th promoted) in the symmetric excluded
 case.
 
+CodeRabbit minors on the same path, fixed in the same build:
+`archiveSeason()` `finalsApp`, the season-review outcome/mood/
+title and `userFinalsMatchPending()` still derived finals
+appearance from position <= 4, so a recorded qualifier at 6th
+archived as no-finals and a recorded non-qualifier in the top
+four as a finals appearance; they now read the engine decision
+(position only as fallback), asserted live (recorded
+non-qualifier finishing 1st archives `finals: false`). Finals
+copy called the bracket seed the finishing position ("You
+finished 4th" for a 6th-place qualifier seeded 4th, seed 0
+"0th" for a non-qualifier); `renderFinals()` now says "seeded"
+for qualifiers and the real regular-season position for
+non-qualifiers, and `finalsSeasonContext()` describes seeds as
+seeds. A round-14 Power Surge re-simulation refreshed
+`regularSeasonPosition` but left the recorded qualification
+snapshot stale; `resimulatePowerSurge()` now clears both
+snapshots and re-records the engine decision, asserted live
+with stale false in both places.
+
 ## Actions storage guard
 
 Account Actions storage hit 100% of the Free 0.5 GB allowance on
@@ -110,15 +129,21 @@ stays that way:
   would silently defeat cancellation) cancelling PR runs only, and
   every `upload-artifact` step must carry its own `with` block with
   integer `retention-days` in 1..7. Expression layouts are
-  normalised before comparison (whitespace, quote style, either
+  normalised before comparison (whitespace, either
   side of the `github.event_name == 'pull_request'` comparison,
-  redundant parentheses); boolean cancel values, the concurrency
-  string shorthand and `!= 'push'` are rejected. Guard self-tests
+  redundant parentheses); boolean cancel values, double-quoted
+  expression strings (GitHub rejects them; no quote conversion),
+  the concurrency string shorthand and `!= 'push'` are rejected.
+  The job-level group must use the distinct `verify-job-...`
+  template: identical workflow/job groups share one namespace
+  and deadlock-cancel the job, so that fixture is negative and
+  a distinct job group is the positive case. Guard self-tests
   run against a controlled synthetic fixture workflow (positive
   layouts and negative mutations: write override, masked bad
   blocks, missing/oversized timeout, cancel-pushes,
-  non-whitelisted group at either scope, borrowed/missing/
-  out-of-range retention), then the real workflow is validated
+  double-quoted cancel expressions, identical workflow/job
+  groups, non-whitelisted group at either scope,
+  borrowed/missing/out-of-range retention), then the real workflow is validated
   as-is. README local setup pins `pyyaml==6.0.2` alongside
   Playwright, matching CI.
 
