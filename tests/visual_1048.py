@@ -1,0 +1,308 @@
+"""v10.48 Bolt visual pass regression checks.
+
+Verifies at 1280x900, 390x844, and 320x700 against REAL computed backgrounds:
+- Zero horizontal overflow and zero page errors
+- Choose Club cream-paper blurb (aside._franchiseDetail_ p._muted_) clears
+  >=4.5:1 on its real computed background; dark _franchiseCard_ / _franchiseHead_
+  muted text stays untouched at rgb(172, 182, 182) (>=4.5:1)
+- Signing Window DECLINED count uses var(--gcc-alert-on-paper) with no
+  !important and clears >=4.5:1 on its real computed background
+- Every visible Draft Room hexMarkDetail badge (including the /15 Squad Balance
+  badge) clears >=4.5:1 against its real computed background
+- Every clickable Draft Room player-name button computes >=44px tall
+  (count derived dynamically from the DOM)
+- Explicit 11px shell floor classes compute >=11px (Playing XI shadow-root
+  10px meta intentionally exempted)
+- Fixture Scorecard buttons right-align into a single x-coordinate column
+- Locked 10.41 xiAdvisory() string appears verbatim on both the Season Hub
+  brief and the Playing XI rail (single keeper advisory, no duplicate)
+- Both engine bowling-cover advisory branches tested (5 opts / 18 overs AND
+  options short with >=20 overs)
+- Literal ' +' suffix removed from Match Sheet KEEPER row; Next match callout
+  restored showing GCC8.nextCommitment()
+- Optional: set SAVE_SHOTS=1 to write screenshots to docs/visual-10.48/
+"""
+from pathlib import Path
+import json
+import os
+import re
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+GAME = ROOT / 'releases' / 'playable' / 'GCC-Unified-10.48.html'
+URL = GAME.resolve().as_uri()
+SAVE = json.loads((ROOT / 'tests' / 'fixtures' / 'sav.json').read_text(encoding='utf-8'))
+SHOTS_DIR = ROOT / 'docs' / 'visual-10.48'
+SAVE_SHOTS = os.environ.get('SAVE_SHOTS') == '1'
+if SAVE_SHOTS:
+    SHOTS_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def parse_rgb(s):
+    return [float(x) for x in re.findall(r'[\d.]+', s)][:3]
+
+
+def lum(rgb_str):
+    lin = []
+    for v in parse_rgb(rgb_str):
+        c = v / 255.0
+        lin.append(c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def contrast(fg, bg):
+    la, lb = sorted([lum(fg), lum(bg)], reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+EFF_BG_JS = """el => {
+  let cur = el;
+  while (cur) {
+    const bg = getComputedStyle(cur).backgroundColor;
+    const m = bg && bg.match(/rgba?\\(([^)]+)\\)/);
+    if (m) {
+      const parts = m[1].split(',').map(x => parseFloat(x.trim()));
+      const alpha = parts.length >= 4 ? parts[3] : 1;
+      if (alpha > 0.9) return bg;
+    }
+    cur = cur.parentElement;
+  }
+  return getComputedStyle(document.body).backgroundColor;
+}"""
+
+
+def click(page, prefix):
+    ok = page.evaluate(
+        """n=>{const b=[...document.querySelectorAll('button')]
+        .find(x=>x.offsetParent&&x.innerText.trim().toLowerCase().startsWith(n));
+        if(b){b.click();return true}return false}""",
+        prefix.lower(),
+    )
+    page.wait_for_timeout(450)
+    return ok
+
+
+def open_menu(page):
+    page.evaluate(
+        """()=>{const b=document.querySelector('[class*=_hudMenuToggle_]');
+        const vis=[...document.querySelectorAll('button')]
+        .some(x=>x.offsetParent&&x.innerText.trim()==='FIXTURES');
+        if(b&&!vis)b.click()}"""
+    )
+    page.wait_for_timeout(300)
+
+
+def maybe_shot(page, name):
+    if SAVE_SHOTS:
+        page.screenshot(path=str(SHOTS_DIR / name), full_page=False)
+
+
+KEEPER_WALK = """()=>{const out=[];const walk=r=>{
+  for(const e of r.querySelectorAll('*')){
+    if(e.shadowRoot)walk(e.shadowRoot);
+    if(e.checkVisibility()&&e.children.length===0&&
+       /specialist (wicket)?keeper|Emergency XI advisory|Keeper advisory/i
+       .test(e.textContent))out.push(e.textContent.trim())}};
+  walk(document.body);return out}"""
+
+
+with sync_playwright() as p:
+    exe = os.environ.get('CHROMIUM') or '/usr/bin/chromium'
+    browser = p.chromium.launch(executable_path=exe, args=['--no-sandbox'])
+
+    # 1) New-career pre-season screens
+    for w, h in [(1280, 900), (320, 700)]:
+        page = browser.new_page(viewport={'width': w, 'height': h})
+        errs = []
+        page.on('pageerror', lambda e: errs.append(str(e)))
+        page.goto(URL, wait_until='domcontentloaded')
+        page.wait_for_timeout(400)
+
+        # Title 11px floor checks
+        for sel in ['div[class*=_careerStatus_]', 'span[class*=_mastheadSub_]']:
+            sz = page.evaluate(f"""()=>{{
+              const e=document.querySelector('{sel}');
+              return e&&e.checkVisibility()?parseFloat(getComputedStyle(e).fontSize):null;
+            }}""")
+            if sz is not None:
+                assert sz >= 11, (w, sel, sz)
+        maybe_shot(page, f'title-{w}x{h}.png')
+
+        # Choose Club
+        assert click(page, 'new career'), (w, 'new career')
+        assert click(page, 'meet the franchises'), (w, 'meet the franchises')
+        assert click(page, 'reveal all'), (w, 'reveal all')
+        assert page.evaluate('()=>document.documentElement.scrollWidth') <= w, (w, 'choose club overflow')
+
+        paper_blurbs = page.evaluate(f"""()=>{{
+          const effBg = {EFF_BG_JS};
+          return [...document.querySelectorAll('aside[class*=_franchiseDetail_] p[class*=_muted_]')]
+            .filter(e=>e.checkVisibility())
+            .map(e=>({{fg:getComputedStyle(e).color, bg:effBg(e), text:e.textContent.trim().slice(0,40)}}));
+        }}""")
+        assert paper_blurbs, (w, 'no Choose Club paper blurb found')
+        for item in paper_blurbs:
+            ratio = contrast(item['fg'], item['bg'])
+            assert ratio >= 4.5, (w, 'Choose Club paper blurb contrast', item, ratio)
+
+        # Assert dark _franchiseCard_ / _franchiseHead_ muted text stayed untouched
+        dark_muted = page.evaluate(f"""()=>{{
+          const effBg = {EFF_BG_JS};
+          return [...document.querySelectorAll('[class*=_franchiseCard_] [class*=_muted_], [class*=_franchiseHead_] [class*=_muted_]')]
+            .filter(e=>e.checkVisibility())
+            .map(e=>({{fg:getComputedStyle(e).color, bg:effBg(e)}}));
+        }}""")
+        assert dark_muted, (w, 'no dark Choose Club muted elements found')
+        for item in dark_muted:
+            assert item['fg'] == 'rgb(172, 182, 182)', (w, 'dark muted text was altered', item)
+            assert contrast(item['fg'], item['bg']) >= 4.5, (w, 'dark muted contrast', item)
+
+        for sel in ['span[class*=_traitPill_]', 'span[class*=_condBand_]']:
+            sizes = page.evaluate(f"""()=>[...document.querySelectorAll('{sel}')]
+              .filter(e=>e.checkVisibility()).map(e=>parseFloat(getComputedStyle(e).fontSize))""")
+            for sz in sizes:
+                assert sz >= 11, (w, sel, sz)
+        maybe_shot(page, f'choose-club-{w}x{h}.png')
+
+        # Signing Window
+        assert click(page, 'choose your club'), (w, 'choose your club')
+        assert click(page, 'inspect & select'), (w, 'inspect & select')
+        assert click(page, 'take charge'), (w, 'take charge')
+        page.wait_for_timeout(500)
+        assert page.evaluate('()=>document.documentElement.scrollWidth') <= w, (w, 'signing window overflow')
+
+        declined = page.evaluate(f"""()=>{{
+          const effBg = {EFF_BG_JS};
+          const el=[...document.querySelectorAll('strong[class*=_statBoxValue_]')]
+            .find(e=>e.checkVisibility()&&(e.getAttribute('style')||'').includes('gcc-alert-on-paper'));
+          return el?{{fg:getComputedStyle(el).color, bg:effBg(el), style:el.getAttribute('style')}}:null;
+        }}""")
+        assert declined, (w, 'DECLINED statBoxValue with --gcc-alert-on-paper not found')
+        assert contrast(declined['fg'], declined['bg']) >= 4.5, (w, 'DECLINED contrast', declined)
+
+        for sz in page.evaluate("""()=>[...document.querySelectorAll('span[class*=_statBoxLabel_]')]
+          .filter(e=>e.checkVisibility()).map(e=>parseFloat(getComputedStyle(e).fontSize))"""):
+            assert sz >= 11, (w, 'statBoxLabel', sz)
+        maybe_shot(page, f'signing-window-{w}x{h}.png')
+
+        # Draft Room
+        assert click(page, 'skip to end'), (w, 'skip to end')
+        assert click(page, 'proceed to draft order'), (w, 'proceed to draft order')
+        assert click(page, 'reveal all'), (w, 'reveal all')
+        assert click(page, 'enter the draft room'), (w, 'enter the draft room')
+        page.wait_for_timeout(600)
+        assert page.evaluate('()=>document.documentElement.scrollWidth') <= w, (w, 'draft room overflow')
+
+        crests = page.evaluate(f"""()=>{{
+          const effBg = {EFF_BG_JS};
+          return [...document.querySelectorAll('span[class*=_hexMarkDetail_]')]
+            .filter(e=>e.checkVisibility())
+            .map(e=>({{fg:getComputedStyle(e).color, bg:effBg(e), text:e.textContent.trim()}}));
+        }}""")
+        assert crests, (w, 'no hexMarkDetail badges found')
+        for c in crests:
+            ratio = contrast(c['fg'], c['bg'])
+            assert ratio >= 4.5, (w, 'hexMarkDetail contrast', c, ratio)
+        if w == 1280:
+            assert any('/15' in c['text'] for c in crests), ('0/15 badge not checked', crests)
+
+        for sz in page.evaluate("""()=>[...document.querySelectorAll('span[class*=_coverageLabel_]')]
+          .filter(e=>e.checkVisibility()).map(e=>parseFloat(getComputedStyle(e).fontSize))"""):
+            assert sz >= 11, (w, 'coverageLabel', sz)
+
+        rows = page.evaluate("""()=>[...document.querySelectorAll('button[class*=_inspectBtn_]')]
+          .filter(e=>e.checkVisibility())
+          .map(e=>Math.round(e.getBoundingClientRect().height))""")
+        assert len(rows) > 0, (w, 'no Draft Room _inspectBtn_ rows found')
+        assert min(rows) >= 44, (w, f'{sum(1 for x in rows if x < 44)}/{len(rows)} rows <44px, min={min(rows)}')
+        maybe_shot(page, f'draft-room-{w}x{h}.png')
+        assert errs == [], (w, errs)
+        page.close()
+
+    # 2) Saved-career screens (Season Hub, Fixtures, Playing XI)
+    for w, h in [(1280, 900), (390, 844), (320, 700)]:
+        page = browser.new_page(viewport={'width': w, 'height': h})
+        errs = []
+        page.on('pageerror', lambda e: errs.append(str(e)))
+        page.goto(URL, wait_until='domcontentloaded')
+        page.evaluate(
+            'v=>{localStorage.clear();for(const[k,x]of Object.entries(v))'
+            'if(k!=="gcc-active-tab")localStorage.setItem(k,x)}',
+            SAVE,
+        )
+        page.reload(wait_until='domcontentloaded')
+        page.wait_for_timeout(600)
+        assert click(page, 'continue career'), (w, 'continue career')
+        page.wait_for_function("()=>GCC8.ui.view==='season'")
+        expected_adv = page.evaluate('()=>GCC8.read.xiAdvisory()')
+        assert expected_adv and expected_adv.startswith('Emergency XI advisory:'), (w, expected_adv)
+        assert expected_adv in page.evaluate('()=>document.body.innerText'), (w, 'hub missing verbatim xiAdvisory')
+
+        open_menu(page)
+        assert click(page, 'fixtures'), (w, 'fixtures')
+        xs = page.evaluate(
+            """()=>[...document.querySelectorAll('button')]
+            .filter(e=>e.checkVisibility()&&e.innerText.trim()==='Scorecard')
+            .map(e=>Math.round(e.getBoundingClientRect().x))"""
+        )
+        assert len(xs) >= 10, (w, xs)
+        assert len(set(xs)) == 1, (w, 'scorecard x-column mismatch', xs)
+        assert page.evaluate('()=>document.documentElement.scrollWidth') <= w, (w, 'fixtures overflow')
+        if w in (1280, 320):
+            maybe_shot(page, f'fixtures-{w}x{h}.png')
+
+        # Mid-season Playing XI: verbatim locked 10.41 xiAdvisory ONCE,
+        # no literal ' +', restored Next match showing GCC8.nextCommitment()
+        page.evaluate("()=>{GCC.state.round=3;GCC8.dispatch('editXI')}")
+        page.wait_for_timeout(800)
+        assert page.evaluate('()=>GCC8.ui.view') == 'team'
+        keeper_msgs = page.evaluate(KEEPER_WALK)
+        assert len(keeper_msgs) == 1, (w, 'expected 1 keeper advisory', keeper_msgs)
+        assert keeper_msgs[0] == expected_adv, (w, 'XI rail advisory differs from hub xiAdvisory', keeper_msgs[0], expected_adv)
+
+        keeper_cell = page.evaluate("""()=>{
+          const sr=document.getElementById('gcc-playing-xi')?.shadowRoot;
+          if(!sr)return null;
+          const row=[...sr.querySelectorAll('div[role=listitem]')].find(d=>d.innerText.startsWith('KEEPER'));
+          return row?row.querySelector('strong')?.textContent.trim():null;
+        }""")
+        assert keeper_cell is not None, (w, 'KEEPER row missing')
+        assert not keeper_cell.endswith('+'), (w, 'literal + suffix on keeper row', keeper_cell)
+
+        leaves = page.evaluate("""()=>{
+          const sr=document.getElementById('gcc-playing-xi')?.shadowRoot;
+          return sr?[...sr.querySelectorAll('*')].filter(e=>e.children.length===0)
+            .map(e=>e.textContent.trim()).filter(Boolean):[];
+        }""")
+        commitment = page.evaluate('()=>GCC8.nextCommitment()')
+        assert commitment, (w, 'no nextCommitment at round 3')
+        assert 'Next match' in leaves, (w, 'Next match heading missing')
+        assert commitment in leaves, (w, 'nextCommitment missing from Next match callout', commitment)
+
+        # Verify BOTH bowling-cover branches of engine xiAdvisory() flow
+        # cleanly through buildPlayingXIViewModel without dropping or duplicating:
+        # Branch A: 5 bowling options, 18 overs cover (< 20)
+        # Branch B: 4 bowling options (< minBowlingOptions=5), 20+ overs cover
+        branches = page.evaluate("""()=>{
+          const origAdv = GCC8.read.xiAdvisory;
+          try {
+            GCC8.read.xiAdvisory = () => 'Emergency XI advisory: only 5 bowling options covering 18 overs. The match can proceed.';
+            const a = window.GCCPlayingXI.buildPlayingXIViewModel().pitchRail.advisoryWarnings;
+            GCC8.read.xiAdvisory = () => 'Emergency XI advisory: only 4 bowling options covering 20 overs. The match can proceed.';
+            const b = window.GCCPlayingXI.buildPlayingXIViewModel().pitchRail.advisoryWarnings;
+            return { a, b };
+          } finally {
+            GCC8.read.xiAdvisory = origAdv;
+          }
+        }""")
+        assert any('5 bowling options covering 18 overs' in m for m in branches['a']), (w, branches['a'])
+        assert any('4 bowling options covering 20 overs' in m for m in branches['b']), (w, branches['b'])
+
+        if w in (1280, 320):
+            maybe_shot(page, f'playing-xi-{w}x{h}.png')
+        assert errs == [], (w, errs)
+        page.close()
+
+    browser.close()
+
+print('visual_1048 OK')
