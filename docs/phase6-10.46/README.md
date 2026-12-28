@@ -32,6 +32,12 @@ No save-format change: legitimate saves already store a boolean
 (comparison result). Test: `tests/phase6_1046.py` (recorded true/false
 win over position; crafted `"false"`/`1`/`{}` decide by position;
 finals snapshot precedence; unknown → null; zero page errors).
+PR #46 review added live-state checks to the same test: the fixture
+career resumes on the Season Hub route (`lastRoute`/`view` `season`,
+view-model standings and `qualifiedTopFour` matching the engine),
+a crafted live `"false"` snapshot decides by position in engine and
+hub model, and replaying round 14 through `finishRegularSeason()`
+records a real boolean decision.
 
 ## Actions storage guard
 
@@ -44,9 +50,17 @@ stays that way:
 
 - `verify.yml`: concurrency group cancels superseded PR runs
   (pushes never cancelled), saving full ~11-minute verifies.
-- `tests/actions_guard.py` in `check.sh`: permissions stay
-  `contents: read`, timeout stays set, concurrency stays present,
-  and any future `upload-artifact` must set `retention-days <= 7`.
+- `tests/actions_guard.py` in `check.sh` (PR #46 review: parse, don't
+  regex): the workflow is parsed as YAML (`pyyaml` pinned in CI) and
+  *effective* per-job settings are validated — job permissions /
+  concurrency replace workflow-level ones, so effective permissions
+  must be exactly `contents: read`, `timeout-minutes` an int in
+  1..25, concurrency keyed on PR number/ref cancelling PR runs only,
+  and every `upload-artifact` step must carry its own `with` block
+  with integer `retention-days` in 1..7. Negative mutations of the
+  parsed workflow (write override, missing/oversized timeout,
+  cancel-pushes, borrowed/missing/out-of-range retention) are
+  asserted to fail.
 
 ## Phase 6 remainder
 
