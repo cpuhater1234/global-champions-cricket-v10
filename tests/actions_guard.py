@@ -3,23 +3,33 @@
 Account Actions storage hit 100% of the Free 0.5 GB allowance
 (2026-12-28). This repo's verify workflow uploads no artifacts, so
 the blowout cannot come from here today; this guard keeps it that
-way. The workflow is parsed as YAML and the *effective* settings
-are validated (job-level permissions/concurrency replace the
-workflow-level ones in GitHub Actions, so a regex over the raw text
-could be bypassed by a job override):
+way. The workflow is parsed as YAML and the settings are validated
+at *both* scopes (workflow-level and job-level): job-level
+permissions/concurrency replace the workflow-level ones in GitHub
+Actions, so validating only the effective block would let a bad
+workflow-level block hide behind a good job override (and vice
+versa) until someone deletes the override:
 
-- effective permissions per job are exactly ``contents: read``;
+- permissions, wherever declared, are exactly ``contents: read``,
+  and every job's effective permissions are that too;
 - every job has an integer ``timeout-minutes`` in 1..25;
-- effective concurrency group is exactly the whitelisted template
-  below (a group embedding e.g. ``github.run_id`` is unique per run
-  and would silently defeat cancellation) and cancels only
-  superseded pull-request runs (never pushes to develop/main);
+- concurrency, wherever declared, has group exactly the whitelisted
+  template below (a group embedding e.g. ``github.run_id`` is unique
+  per run and would silently defeat cancellation) and cancels only
+  superseded pull-request runs (never pushes to develop/main).
+  Expression layouts are normalised before comparison: whitespace
+  anywhere, single or double quotes, either side of the event
+  comparison, and redundant parentheses around it are equivalent;
+  anything else (``!= 'push'``, boolean true/false, the string
+  shorthand which cannot express PR-only cancellation) is rejected;
 - every ``actions/upload-artifact`` step carries its own ``with``
   block with integer ``retention-days`` in 1..7 (a retention key on
   a neighbouring step does not count).
 
-Negative mutations of the parsed workflow are asserted to fail, so
-the guard itself cannot silently rot.
+Negative/positive cases run against a controlled synthetic fixture
+workflow, not mutations of the real file, so the guard's own tests
+cannot silently rot when verify.yml changes shape. The real
+workflow is then validated as-is.
 """
 import copy
 from pathlib import Path
@@ -28,46 +38,83 @@ import yaml
 
 WF_PATH = Path('.github/workflows/verify.yml')
 READ_ONLY = {'contents': 'read'}
-CANCEL_PR_ONLY = "${{github.event_name=='pull_request'}}"
-# Exact whitelist (whitespace-insensitive): PR runs group by PR
-# number, pushes by ref. Anything else -- github.run_id,
-# github.run_attempt, extra suffixes -- makes each run its own
-# group so nothing is ever cancelled.
+# Exact whitelist (layout-normalised): PR runs group by PR number,
+# pushes by ref. Anything else -- github.run_id, github.run_attempt,
+# extra suffixes -- makes each run its own group so nothing is ever
+# cancelled.
 GROUP_TEMPLATE = \
     "verify-${{github.event.pull_request.number||github.ref}}"
+# PR-only cancellation, either comparison order.
+CANCEL_PR_ONLY = {
+    "${{github.event_name=='pull_request'}}",
+    "${{'pull_request'==github.event_name}}",
+}
 
 
 def _is_int(v):
     return isinstance(v, int) and not isinstance(v, bool)
 
 
+def _normalise_expr(value):
+    """Layout-insensitive form of a ${{ }} expression string."""
+    if not isinstance(value, str):
+        return None
+    expr = ''.join(value.split()).replace('"', "'")
+    if expr.startswith('${{') and expr.endswith('}}'):
+        inner = expr[3:-2]
+        # Strip redundant parentheses wrapping the whole comparison.
+        while inner.startswith('(') and inner.endswith(')'):
+            inner = inner[1:-1]
+        expr = '${{' + inner + '}}'
+    return expr
+
+
+def _validate_concurrency(conc, label):
+    assert isinstance(conc, dict), \
+        f'{label} concurrency must be a mapping with group and ' \
+        'cancel-in-progress (string shorthand cannot express ' \
+        'PR-only cancellation)'
+    group = conc.get('group')
+    assert isinstance(group, str) and \
+        ''.join(group.split()) == GROUP_TEMPLATE, \
+        f'{label} concurrency group {group!r} must be exactly ' \
+        'the whitelisted PR-number/ref template (no run_id etc.)'
+    cancel = conc.get('cancel-in-progress')
+    assert _normalise_expr(cancel) in CANCEL_PR_ONLY, \
+        f'{label} cancel-in-progress {cancel!r} must cancel ' \
+        'superseded PR runs only, never pushes'
+
+
 def validate(wf):
     assert isinstance(wf, dict), 'workflow must be a YAML mapping'
     jobs = wf.get('jobs')
     assert isinstance(jobs, dict) and jobs, 'workflow jobs missing'
+    # Both scopes: a declared block must be safe even if the other
+    # scope currently overrides it.
+    if 'permissions' in wf:
+        assert wf['permissions'] == READ_ONLY, \
+            f"workflow permissions {wf['permissions']!r} != contents: read"
+    if 'concurrency' in wf:
+        _validate_concurrency(wf['concurrency'], 'workflow')
     for name, job in jobs.items():
         assert isinstance(job, dict), f'job {name} must be a mapping'
-        # Job permissions replace workflow permissions wholesale.
+        if 'permissions' in job:
+            assert job['permissions'] == READ_ONLY, \
+                f"job {name} permissions {job['permissions']!r} " \
+                '!= contents: read'
+        if 'concurrency' in job:
+            _validate_concurrency(job['concurrency'], f'job {name}')
+        # Effective settings (job replaces workflow wholesale).
         perms = job.get('permissions', wf.get('permissions'))
         assert perms == READ_ONLY, \
             f'job {name} effective permissions {perms!r} != contents: read'
         timeout = job.get('timeout-minutes')
         assert _is_int(timeout) and 1 <= timeout <= 25, \
             f'job {name} timeout-minutes {timeout!r} not an int in 1..25'
-        # Job concurrency likewise replaces the workflow-level block.
         conc = job.get('concurrency', wf.get('concurrency'))
-        assert isinstance(conc, dict), \
+        assert conc is not None, \
             f'job {name} effective concurrency missing'
-        group = conc.get('group')
-        assert isinstance(group, str) and \
-            ''.join(group.split()) == GROUP_TEMPLATE, \
-            f'job {name} concurrency group {group!r} must be exactly ' \
-            'the whitelisted PR-number/ref template (no run_id etc.)'
-        cancel = conc.get('cancel-in-progress')
-        assert isinstance(cancel, str) and \
-            ''.join(cancel.split()) == CANCEL_PR_ONLY, \
-            f'job {name} cancel-in-progress {cancel!r} must cancel ' \
-            'superseded PR runs only, never pushes'
+        _validate_concurrency(conc, f'job {name} effective')
         steps = job.get('steps')
         assert isinstance(steps, list) and steps, f'job {name} steps missing'
         for step in steps:
@@ -83,16 +130,38 @@ def validate(wf):
                     f'artifact retention-days {retention!r} not an int in 1..7'
 
 
-wf = yaml.safe_load(WF_PATH.read_text(encoding='utf-8'))
-validate(wf)
-uploads = sum(
-    1 for job in wf['jobs'].values() for step in job['steps']
-    if isinstance(step.get('uses'), str)
-    and step['uses'].split('@')[0] == 'actions/upload-artifact')
+# Controlled fixture: minimal compliant workflow. All guard
+# self-tests mutate copies of this, never the real verify.yml.
+FIXTURE = {
+    'name': 'Verify playable builds',
+    'on': ['push', 'pull_request'],
+    'permissions': {'contents': 'read'},
+    'concurrency': {
+        'group': 'verify-${{ github.event.pull_request.number '
+                 '|| github.ref }}',
+        'cancel-in-progress':
+            "${{ github.event_name == 'pull_request' }}",
+    },
+    'jobs': {
+        'verify': {
+            'runs-on': 'ubuntu-24.04',
+            'timeout-minutes': 25,
+            'steps': [
+                {'uses': 'actions/checkout@v7'},
+                {'run': 'bash scripts/check.sh'},
+            ],
+        },
+    },
+}
+validate(copy.deepcopy(FIXTURE))
 
-# Negative mutations: each must be rejected by validate().
+
+def fixture_job(w):
+    return w['jobs']['verify']
+
+
 def rejected(mutate, label):
-    bad = copy.deepcopy(wf)
+    bad = copy.deepcopy(FIXTURE)
     mutate(bad)
     try:
         validate(bad)
@@ -101,28 +170,84 @@ def rejected(mutate, label):
     raise AssertionError(f'guard accepted mutation: {label}')
 
 
-def first_job(w):
-    return next(iter(w['jobs'].values()))
+def accepted(mutate, label):
+    ok = copy.deepcopy(FIXTURE)
+    mutate(ok)
+    try:
+        validate(ok)
+    except AssertionError as e:
+        raise AssertionError(f'guard rejected valid layout {label}: {e}')
 
 
-rejected(lambda w: first_job(w).update(
+# Permissions: both scopes, masked or not.
+rejected(lambda w: fixture_job(w).update(
     permissions={'contents': 'write'}), 'job permissions write override')
 rejected(lambda w: w.update(permissions='write-all'),
          'workflow permissions write-all')
-rejected(lambda w: first_job(w).pop('timeout-minutes'), 'timeout missing')
-rejected(lambda w: first_job(w).update(**{'timeout-minutes': 26}),
+rejected(lambda w: (w.update(permissions={'contents': 'write'}),
+                    fixture_job(w).update(
+                        permissions={'contents': 'read'})),
+         'bad workflow permissions masked by good job override')
+rejected(lambda w: w.pop('permissions'), 'no permissions anywhere')
+accepted(lambda w: fixture_job(w).update(
+    permissions={'contents': 'read'}), 'job permissions read override')
+
+rejected(lambda w: fixture_job(w).pop('timeout-minutes'),
+         'timeout missing')
+rejected(lambda w: fixture_job(w).update(**{'timeout-minutes': 26}),
          'timeout over cap')
-rejected(lambda w: first_job(w).update(**{'timeout-minutes': '25'}),
+rejected(lambda w: fixture_job(w).update(**{'timeout-minutes': '25'}),
          'timeout as string')
-rejected(lambda w: w['concurrency'].update(
-    **{'cancel-in-progress': True}), 'cancel pushes too')
-rejected(lambda w: w['concurrency'].update(
-    **{'cancel-in-progress': False}), 'never cancel superseded PRs')
-rejected(lambda w: first_job(w).update(concurrency={
-    'group': 'verify-${{ github.ref }}', 'cancel-in-progress': True}),
-    'job concurrency override cancelling pushes')
+
+# Concurrency cancellation: both scopes, masked or not, and the
+# event comparison must be exactly PR-only.
+GOOD_CONC = {
+    'group': 'verify-${{ github.event.pull_request.number '
+             '|| github.ref }}',
+    'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
+}
+for cancel in (True, False,
+               "${{ github.event_name != 'push' }}",
+               "${{ github.event_name == 'push' }}",
+               "${{ github.ref == 'refs/heads/develop' }}",
+               'pull_request'):
+    rejected(lambda w, cancel=cancel: w['concurrency'].update(
+        **{'cancel-in-progress': cancel}),
+        f'workflow cancel-in-progress {cancel!r}')
+    rejected(lambda w, cancel=cancel: fixture_job(w).update(
+        concurrency={**GOOD_CONC, 'cancel-in-progress': cancel}),
+        f'job cancel-in-progress {cancel!r}')
+rejected(lambda w: (w['concurrency'].update(
+                        **{'cancel-in-progress': True}),
+                    fixture_job(w).update(concurrency=dict(GOOD_CONC))),
+         'bad workflow concurrency masked by good job override')
+rejected(lambda w: w.pop('concurrency'), 'no concurrency anywhere')
+rejected(lambda w: w.update(concurrency=GOOD_CONC['group']),
+         'workflow concurrency string shorthand')
+rejected(lambda w: fixture_job(w).update(
+    concurrency=GOOD_CONC['group']),
+    'job concurrency string shorthand')
+# Equivalent layouts of the same PR-only comparison are accepted at
+# either scope: quote style, comparison order, parentheses, spacing.
+for cancel in ('${{github.event_name=="pull_request"}}',
+               "${{ 'pull_request' == github.event_name }}",
+               '${{ ( github.event_name == "pull_request" ) }}',
+               "${{\n  github.event_name\t==\n  'pull_request'\n}}"):
+    accepted(lambda w, cancel=cancel: w['concurrency'].update(
+        **{'cancel-in-progress': cancel}),
+        f'workflow cancel layout {cancel!r}')
+    accepted(lambda w, cancel=cancel: fixture_job(w).update(
+        concurrency={**GOOD_CONC, 'cancel-in-progress': cancel}),
+        f'job cancel layout {cancel!r}')
+accepted(lambda w: fixture_job(w).update(concurrency=dict(GOOD_CONC)),
+         'job concurrency override, both scopes valid')
+accepted(lambda w: w['concurrency'].update(
+    group='verify-${{\n github.event.pull_request.number\n'
+          '|| github.ref }}'),
+    'group layout whitespace')
+
 # Whitelist: per-run uniqueness defeats cancellation even when the
-# PR-number/ref substrings are present.
+# PR-number/ref substrings are present, at either scope, masked or not.
 for group in (
         'verify-${{ github.run_id }}',
         'verify-${{ github.event.pull_request.number || github.ref }}'
@@ -133,27 +258,38 @@ for group in (
         'verify-${{ github.event.pull_request.number }}',
         'other-${{ github.event.pull_request.number || github.ref }}'):
     rejected(lambda w, group=group: w['concurrency'].update(group=group),
-             f'concurrency group not whitelisted: {group}')
-    rejected(lambda w, group=group: first_job(w).update(concurrency={
-        'group': group,
-        'cancel-in-progress': "${{ github.event_name == 'pull_request' }}"}),
+             f'workflow concurrency group not whitelisted: {group}')
+    rejected(lambda w, group=group: fixture_job(w).update(
+        concurrency={**GOOD_CONC, 'group': group}),
         f'job concurrency group not whitelisted: {group}')
+    rejected(lambda w, group=group: (
+        w['concurrency'].update(group=group),
+        fixture_job(w).update(concurrency=dict(GOOD_CONC))),
+        f'bad workflow group masked by good job override: {group}')
+
 for retention in (None, 0, 8, '7', True):
     def add_upload(w, retention=retention):
         step = {'uses': 'actions/upload-artifact@v4'}
         if retention is not None:
             step['with'] = {'retention-days': retention}
-        first_job(w)['steps'].append(step)
+        fixture_job(w)['steps'].append(step)
     rejected(add_upload, f'upload retention {retention!r}')
 # Retention on the *next* step must not satisfy an upload step.
-rejected(lambda w: first_job(w)['steps'].extend([
+rejected(lambda w: fixture_job(w)['steps'].extend([
     {'uses': 'actions/upload-artifact@v4'},
     {'run': 'true', 'with': {'retention-days': 3}}]),
     'retention borrowed from neighbouring step')
 # A compliant upload step is accepted (guard is not a blanket ban).
-ok = copy.deepcopy(wf)
-first_job(ok)['steps'].append(
-    {'uses': 'actions/upload-artifact@v4', 'with': {'retention-days': 7}})
-validate(ok)
+accepted(lambda w: fixture_job(w)['steps'].append(
+    {'uses': 'actions/upload-artifact@v4',
+     'with': {'retention-days': 7}}), 'compliant upload step')
+
+# The real workflow, as-is.
+wf = yaml.safe_load(WF_PATH.read_text(encoding='utf-8'))
+validate(wf)
+uploads = sum(
+    1 for job in wf['jobs'].values() for step in job['steps']
+    if isinstance(step.get('uses'), str)
+    and step['uses'].split('@')[0] == 'actions/upload-artifact')
 
 print(f'actions_guard OK (upload-artifact steps: {uploads})')
