@@ -69,6 +69,21 @@ QUALIFIED / Enter Finals, the click enters the Finals (stage
 runs. The Greptile supplied-state-only thread is stale against
 these live checks.
 
+Greptile then raised a P1 on the same path: bracket seeding took
+the first four standings rows, so that recorded qualifier at 6th
+entered a Finals Bracket excluding the user club (`finals.top`
+without them, seed 0, no semi-final), and a recorded
+qualified=false inside the top four would still have played the
+CPU finals. `finalsBracketTop()` in `build1046.py` now seeds both
+`prepareFinals()` and `resolveCpuFinalsOffscreen()` honouring the
+recorded engine decision: a qualifier outside the top four takes
+the 4th seed (ladder 4th displaced), a non-qualifier inside it is
+removed with the next club promoted as 4th seed, and no recorded
+decision keeps the plain top four. The live test asserts
+`finals.top` includes the user club at seed 4 in the restored
+case and excludes it (5th promoted) in the symmetric excluded
+case.
+
 ## Actions storage guard
 
 Account Actions storage hit 100% of the Free 0.5 GB allowance on
@@ -83,9 +98,11 @@ stays that way:
 - `tests/actions_guard.py` in `check.sh` (PR #46 review: parse, don't
   regex): the workflow is parsed as YAML (`pyyaml` pinned in CI) and
   permissions/concurrency are validated at *both* scopes --
-  workflow-level and job-level -- because job blocks replace
-  workflow blocks, so validating only the effective block would let
-  a bad block hide behind a good override. Permissions wherever
+  workflow-level and job-level. Job permissions replace workflow
+  permissions wholesale, while workflow and job concurrency
+  controls both apply independently (neither replaces the other),
+  so validating only one scope would let a bad block hide behind
+  a good block at the other scope. Permissions wherever
   declared must be exactly `contents: read`, `timeout-minutes` an
   int in 1..25, concurrency group exactly the whitelisted template
   `verify-${{ github.event.pull_request.number || github.ref }}`
