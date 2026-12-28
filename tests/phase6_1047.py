@@ -68,6 +68,45 @@ with sync_playwright() as p:
         liveFilter;
       base.snapshotVmFilter = h.getViewModel('signingWindow', snap)
         ?.activeFilter;
+      // Supplied bundle with state: null must never fall back to live
+      // window.GCC.state.
+      const nullStateCtx = {
+        state: null,
+        signingWindow: {activeFilter: 'all'},
+      };
+      base.nullStateDispatch = h.dispatch(
+        'signingWindow',
+        {type: 'SET_WIRE_FILTER', filter: 'signed'},
+        nullStateCtx);
+      base.nullStateLiveUnchanged =
+        (window.GCC?.state?.signingWindow?.activeFilter ?? null) ===
+        liveFilter;
+      base.nullStateArgUnchanged =
+        nullStateCtx.state === null &&
+        nullStateCtx.signingWindow.activeFilter === 'all';
+      // Supplied empty context {} must never fall back to live
+      // GCC/GCC8/state (dispatching NEW_CAREER must not call live
+      // GCC8.dispatch('play')).
+      const liveTitleCalls = [];
+      const origLiveDispatch = window.GCC8.dispatch;
+      const liveDialogBefore =
+        window.GCC?.state?.confirmationsGuides?.dialogType ?? null;
+      const emptyCtx = {};
+      try {
+        window.GCC8.dispatch = function (cmd, args) {
+          liveTitleCalls.push(cmd);
+          return origLiveDispatch.apply(this, arguments);
+        };
+        base.emptyCtxTitleDispatch = h.dispatch(
+          'title', {type: 'NEW_CAREER'}, emptyCtx);
+      } finally {
+        window.GCC8.dispatch = origLiveDispatch;
+      }
+      base.emptyCtxLiveCalls = liveTitleCalls;
+      base.emptyCtxLiveDialogUnchanged =
+        (window.GCC?.state?.confirmationsGuides?.dialogType ?? null) ===
+        liveDialogBefore;
+      base.emptyCtxArgUnchanged = Object.keys(emptyCtx).length === 0;
       // A throwing dispatcher is a rejection, not an exception.
       const boom = {
         GCC: {},
@@ -120,6 +159,12 @@ with sync_playwright() as p:
     assert out['bundleFilter'] == 'declined', out
     assert out['liveFilterUnchanged'] is True, out
     assert out['snapshotVmFilter'] == 'signed', out
+    assert out['nullStateLiveUnchanged'] is True, out
+    assert out['nullStateArgUnchanged'] is True, out
+    assert out['emptyCtxTitleDispatch']['ok'] is False, out
+    assert out['emptyCtxLiveCalls'] == [], out
+    assert out['emptyCtxLiveDialogUnchanged'] is True, out
+    assert out['emptyCtxArgUnchanged'] is True, out
     assert out['throwingDispatch'] == {'ok': False, 'error': 'boom'}, out
     assert out['falseResult']['ok'] is False and out['falseResult']['error'], out
     assert out['undefinedResult']['ok'] is False, out
@@ -141,10 +186,11 @@ with sync_playwright() as p:
     action_events = [e for e in events if e['type'] == 'action']
     # Every host dispatch emits one action event, rejected or not:
     # unknown, invalid, object-unknown, bundle-forwarded (ok),
-    # raw-snapshot (ok), explicit bundle (ok), throwing, false,
+    # raw-snapshot (ok), explicit bundle (ok), null-state bundle (ok),
+    # empty-ctx title NEW_CAREER (rejected), throwing, false,
     # undefined, preserved-error, bridge-down.
     assert [e['ok'] for e in action_events] == [
-        False, False, False, True, True, True,
+        False, False, False, True, True, True, True, False,
         False, False, False, False, False], events
     # Unsubscribe is idempotent and stops further events.
     page.evaluate("""() => {

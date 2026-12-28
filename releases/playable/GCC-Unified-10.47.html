@@ -17606,20 +17606,30 @@ const api={list:()=>Object.keys(reg.routes),resolveRoute:norm,
   /* Supplied-state representation: getViewModel takes a raw state
      snapshot; screen dispatchers take an engine bundle whose
      .state is that snapshot (plus optional GCC/GCC8/apply* hooks).
-     Accept either form here and normalise a raw snapshot to the
-     bundle shape, so dispatching against a snapshot can never
-     fall back to the live career. */
+     Whenever a context is supplied (not undefined), normalise it
+     with truthy stubs for GCC/GCC8/state so the legacy dispatchers'
+     `override?.X || window.X` lookups can never fall back to or
+     mutate the live career. */
   function dispatchContext(supplied) {
-    if (supplied == null) return supplied;
-    if (typeof supplied === 'object' && !Array.isArray(supplied)) {
-      var keys = Object.keys(supplied);
-      var isBundle = keys.some(function (k) {
-        return k === 'state' || k === 'GCC' || k === 'GCC8' ||
-          /^apply.+Action$/.test(k);
-      });
-      if (isBundle) return supplied;
+    if (supplied === undefined) return undefined;
+    if (supplied === null) return { state: {}, GCC: {}, GCC8: {} };
+    var isObj = typeof supplied === 'object' && !Array.isArray(supplied);
+    var isBundle = isObj && Object.keys(supplied).some(function (k) {
+      return k === 'state' || k === 'GCC' || k === 'GCC8' || k === 'live' ||
+        /^apply.+Action$/.test(k);
+    });
+    if (isBundle) {
+      var out = Object.assign({}, supplied);
+      if (!out.GCC) out.GCC = {};
+      if (!out.GCC8) out.GCC8 = {};
+      if (!out.state || typeof out.state !== 'object' || Array.isArray(out.state)) {
+        out.state = (out.GCC && typeof out.GCC.state === 'object' && out.GCC.state)
+          ? out.GCC.state
+          : {};
+      }
+      return out;
     }
-    return { state: supplied };
+    return { state: isObj ? supplied : {}, GCC: {}, GCC8: {} };
   }
   var api = {
     routes: function () {
