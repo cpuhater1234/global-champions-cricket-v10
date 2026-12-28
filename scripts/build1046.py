@@ -18,6 +18,12 @@ Season Hub fallback repeated the same truthiness read.
   engine decision (position comparison only if the engine returns
   null, i.e. position unknown -- preserved legacy behaviour).
 - Season Hub adapter fallback is strict-boolean only, else null.
+- Excluded club (CodeRabbit Verify, PR #46): the Dynasty
+  proceedPostSeason wrapper resolved the CPU finals offscreen, then
+  routed the non-qualifier to the Finals Bracket first, although
+  every entry point labels that action "Season Review". It now
+  resolves the CPU finals (so champion/archive are known) and opens
+  the Season Review directly.
 No save format change: legit saves already store a boolean.
 """
 from pathlib import Path
@@ -74,6 +80,18 @@ rep(
     'return recorded == null ? null : Boolean(recorded);',
     'return typeof recorded === "boolean" ? recorded : null;',
     'season hub fallback strict boolean')
+
+rep(
+    "G.proceedPostSeason=(...args)=>{if(state.round>=14&&"
+    "(state.regularSeasonPosition||99)>4){"
+    "G.resolveCpuFinalsOffscreen?.();"
+    "if(state.finals){specialGo('finals');return}"
+    "return G.openSeasonReview()}",
+    "G.proceedPostSeason=(...args)=>{if(state.round>=14&&"
+    "(state.regularSeasonPosition||99)>4){"
+    "G.resolveCpuFinalsOffscreen?.();"
+    "return G.openSeasonReview()}",
+    'excluded club opens Season Review, not Finals Bracket')
 
 rep('Unified 10.45 / Phase 6 slice 1',
     'Unified 10.46 / Phase 6 slice 2', 'label')
