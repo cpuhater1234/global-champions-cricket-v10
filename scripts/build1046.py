@@ -14,9 +14,12 @@ Season Hub fallback repeated the same truthiness read.
   Unknown position still returns null (never invents a decision).
 - UI qualifiedForFinals() delegates to the engine read; its fallback
   is strict-boolean only.
-- finishRegularSeason() clears any stale snapshot, then records the
-  engine decision (position comparison only if the engine returns
-  null, i.e. position unknown -- preserved legacy behaviour).
+- finishRegularSeason() clears any stale snapshot (both
+  state.qualifiedTopFour and state.finals.qualifiedTopFour, so a
+  stale boolean in either place cannot decide the new season), then
+  records the engine decision (position comparison only if the
+  engine returns null, i.e. position unknown -- preserved legacy
+  behaviour).
 - Season Hub adapter fallback is strict-boolean only, else null.
 - Excluded club (CodeRabbit Verify, PR #46): the Dynasty
   proceedPostSeason wrapper resolved the CPU finals offscreen, then
@@ -24,6 +27,15 @@ Season Hub fallback repeated the same truthiness read.
   every entry point labels that action "Season Review". It now
   resolves the CPU finals (so champion/archive are known) and opens
   the Season Review directly.
+- Engine-decision routing (PR #46 final findings): that wrapper
+  keyed off regularSeasonPosition > 4, so a restored engine decision
+  of qualified=true at 6th (hub label "Enter Finals") was routed to
+  Season Review and archived instead. The wrapper now routes on
+  GCC8.read.finalsQualification() === false only; a recorded true
+  enters the Finals whatever the position, and no archive runs.
+  The matchday hub view-model, season-complete banner/button,
+  review title and campaign race label likewise read the engine
+  decision instead of position <= 4.
 No save format change: legit saves already store a boolean.
 """
 from pathlib import Path
@@ -70,6 +82,7 @@ rep(
 rep(
     'state.qualifiedTopFour = state.regularSeasonPosition <= finalsQualifierCount();',
     'delete state.qualifiedTopFour;'
+    'if(state.finals)delete state.finals.qualifiedTopFour;'
     ' state.qualifiedTopFour = (()=>{'
     'try{const d=window.GCC8?.read?.finalsQualification?.();'
     'if(typeof d==="boolean")return d}catch{}'
@@ -88,10 +101,61 @@ rep(
     "if(state.finals){specialGo('finals');return}"
     "return G.openSeasonReview()}",
     "G.proceedPostSeason=(...args)=>{if(state.round>=14&&"
-    "(state.regularSeasonPosition||99)>4){"
+    "window.GCC8?.read?.finalsQualification?.()===false){"
     "G.resolveCpuFinalsOffscreen?.();"
     "return G.openSeasonReview()}",
-    'excluded club opens Season Review, not Finals Bracket')
+    'post-season routing follows the engine decision: '
+    'non-qualifier opens Season Review, recorded qualifier '
+    '(even 6th) enters Finals and is not archived')
+
+# Same decision, every display: the matchday hub view-model, the
+# legacy season-complete banner, the review title and the campaign
+# race label all keyed qualification off position <= 4, contradicting
+# a recorded engine decision (qualified=true at 6th showed
+# "Eliminated" / "Season Review" while the adapter said Enter Finals).
+rep(
+    'qualified:s.regularSeasonPosition<=4,overview:X.campaignOverview(),',
+    'qualified:(()=>{try{const d=window.GCC8?.read?'
+    '.finalsQualification?.();if(typeof d==="boolean")return d}'
+    'catch{}return s.regularSeasonPosition<=4})(),'
+    'overview:X.campaignOverview(),',
+    'matchday hub qualified follows engine decision')
+
+rep(
+    "${s.regularSeasonPosition<=4?'Finals await.':'Your season is complete.'}",
+    "${window.GCC8?.read?.finalsQualification?.()===true?"
+    "'Finals await.':'Your season is complete.'}",
+    'season-complete banner follows engine decision')
+
+rep(
+    "btn(s.regularSeasonPosition<=4?'Enter finals':'View finals',"
+    "'postSeason',[],'g8primary')",
+    "btn(window.GCC8?.read?.finalsQualification?.()===true?"
+    "'Enter finals':'View finals','postSeason',[],'g8primary')",
+    'season-complete button follows engine decision')
+
+rep(
+    "title:won?'Champions.':s.regularSeasonPosition<=4?"
+    "'A finals campaign.':'The season closes.',",
+    "title:won?'Champions.':window.GCC8?.read?"
+    ".finalsQualification?.()===true?"
+    "'A finals campaign.':'The season closes.',",
+    'review title follows engine decision')
+
+rep(
+    "const recent=s.results.slice(-5).map(r=>({round:r.round,"
+    "noResult:r.status==='noResult',won:r.winner?.abbr===s.userClub.abbr,"
+    "margin:r.marginText||''}));\n"
+    "  return {played,position:played?ordinal:'–',race,",
+    "const recent=s.results.slice(-5).map(r=>({round:r.round,"
+    "noResult:r.status==='noResult',won:r.winner?.abbr===s.userClub.abbr,"
+    "margin:r.marginText||''}));\n"
+    "  const decided=s.round>=14?window.GCC8?.read?"
+    ".finalsQualification?.():null;\n"
+    "  return {played,position:played?ordinal:'–',"
+    "race:decided===true?'Finals qualified':"
+    "decided===false?'Eliminated':race,",
+    'campaign race label follows engine decision at season end')
 
 rep('Unified 10.45 / Phase 6 slice 1',
     'Unified 10.46 / Phase 6 slice 2', 'label')
