@@ -34,8 +34,9 @@ with sync_playwright() as p:
         objectUnknown: h.dispatch({type: 'X', route: 'nope'}),
         subscribeThrew: threw,
       };
-      // Object form dispatch(action, state): supplied state/engine
-      // override must reach the dispatcher, not the live career.
+      // Object form dispatch(action, context): the supplied
+      // engine bundle must reach the dispatcher, not the live
+      // career.
       const calls = [];
       const fake = {
         GCC: {},
@@ -47,6 +48,26 @@ with sync_playwright() as p:
       base.stateCalls = calls;
       base.stateDialog = fake.state.confirmationsGuides?.dialogType;
       base.routeAfterStateDispatch = h.currentRoute();
+      // Representation contract: a raw snapshot (the shape
+      // getViewModel reads) is wrapped as {state: snapshot} for
+      // dispatch, so it changes the snapshot, never live state;
+      // an explicit {state: snapshot} bundle forwards as-is.
+      const liveFilter =
+        window.GCC?.state?.signingWindow?.activeFilter ?? null;
+      const snap = {signingWindow: {activeFilter: 'all', wireEntries: []}};
+      base.rawSnapshotDispatch = h.dispatch('signingWindow',
+        {type: 'SET_WIRE_FILTER', filter: 'signed'}, snap);
+      base.rawSnapshotFilter = snap.signingWindow.activeFilter;
+      const snap2 = {signingWindow: {activeFilter: 'all', wireEntries: []}};
+      base.bundleDispatch = h.dispatch(
+        {type: 'SET_WIRE_FILTER', route: 'signingWindow',
+         filter: 'declined'}, {state: snap2});
+      base.bundleFilter = snap2.signingWindow.activeFilter;
+      base.liveFilterUnchanged =
+        (window.GCC?.state?.signingWindow?.activeFilter ?? null) ===
+        liveFilter;
+      base.snapshotVmFilter = h.getViewModel('signingWindow', snap)
+        ?.activeFilter;
       // A throwing dispatcher is a rejection, not an exception.
       const boom = {
         GCC: {},
@@ -93,6 +114,12 @@ with sync_playwright() as p:
     assert out['stateCalls'] == ['play'], out
     assert out['stateDialog'] == 'career-choice', out
     assert out['routeAfterStateDispatch'] == 'title', out
+    assert out['rawSnapshotDispatch']['ok'] is True, out
+    assert out['rawSnapshotFilter'] == 'signed', out
+    assert out['bundleDispatch']['ok'] is True, out
+    assert out['bundleFilter'] == 'declined', out
+    assert out['liveFilterUnchanged'] is True, out
+    assert out['snapshotVmFilter'] == 'signed', out
     assert out['throwingDispatch'] == {'ok': False, 'error': 'boom'}, out
     assert out['falseResult']['ok'] is False and out['falseResult']['error'], out
     assert out['undefinedResult']['ok'] is False, out
@@ -113,10 +140,12 @@ with sync_playwright() as p:
     assert route_events[-1]['previous'] in ('title', None), events
     action_events = [e for e in events if e['type'] == 'action']
     # Every host dispatch emits one action event, rejected or not:
-    # unknown, invalid, object-unknown, state-forwarded (ok),
-    # throwing, false, undefined, preserved-error, bridge-down.
+    # unknown, invalid, object-unknown, bundle-forwarded (ok),
+    # raw-snapshot (ok), explicit bundle (ok), throwing, false,
+    # undefined, preserved-error, bridge-down.
     assert [e['ok'] for e in action_events] == [
-        False, False, False, True, False, False, False, False, False], events
+        False, False, False, True, True, True,
+        False, False, False, False, False], events
     # Unsubscribe is idempotent and stops further events.
     page.evaluate("""() => {
       window.__hostUnsub();
