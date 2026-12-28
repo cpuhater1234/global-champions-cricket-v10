@@ -142,6 +142,26 @@ with sync_playwright() as p:
             f'dynastyRetired={crafted!r} save loaded into season view'
         print(f'crafted dynastyRetired={crafted!r} rejected')
         ctx.close()
+    # Market-phase save case: tests/fixtures/retirement_market_1034_save.json
+    # is a save already left in the 2009 offseason market phase.
+    market_raw = (ROOT / 'tests/fixtures/retirement_market_1034_save.json').read_text(encoding='utf-8')
+    ctx = b.new_context(viewport={'width': 1280, 'height': 900})
+    p2 = ctx.new_page()
+    p2.on('pageerror', lambda e: errs.append(str(e)))
+    p2.goto(URL, wait_until='domcontentloaded')
+    p2.evaluate('v=>{localStorage.clear();localStorage.setItem("gcc-save-v10",v)}', market_raw)
+    p2.reload(wait_until='domcontentloaded')
+    p2.wait_for_timeout(800)
+    p2.evaluate(
+        "()=>{const b=[...document.querySelectorAll('button')]"
+        ".find(x=>x.innerText.trim().toLowerCase().startsWith('continue career'));b&&b.click()}")
+    p2.wait_for_function("()=>GCC8.ui.view==='dynasty'")
+    text = p2.evaluate("() => document.body.innerText")
+    assert 'RETIREMENTS & FAREWELLS' in text.upper(), text[:2000]
+    assert 'Shaun Pollock retires: 1 season, 148 runs, 26 wickets.' in text, (text[:3000])
+    assert 'Brad Hodge retires: 1 season, 514 runs, 0 wickets.' in text, (text[:3000])
+    print('market-phase save farewell lines: Shaun Pollock / Brad Hodge')
+    ctx.close()
     assert errs == [], errs
     b.close()
 print('retirement_farewell_1042 OK')
