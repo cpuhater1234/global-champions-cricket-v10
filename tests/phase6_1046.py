@@ -15,7 +15,11 @@ state.qualifiedTopFour and state.finals.qualifiedTopFour, finishing
 Restored decision routing (PR #46 final findings): a recorded
 qualified=true at 6th shows hub "Enter Finals" (@09) and clicking
 it enters the Finals Bracket without archiving the season; routing
-follows the engine decision, not the position.
+follows the engine decision, not the position. Bracket seeding
+(PR #46 P1): finals.top includes the user club as 4th seed
+(displacing the ladder's 4th), and symmetrically a recorded
+qualified=false inside the top four is excluded from the CPU
+finals bracket, the 5th club promoted.
 Excluded club (CodeRabbit Verify): forcing the fixture club to 6th
 with qualified=false and clicking "Season Review" opens the review
 directly (CPU finals resolved offscreen, champion known), not the
@@ -240,6 +244,7 @@ with sync_playwright() as p:
       view: GCC8.ui.view,
       route: window.GCCRoutes.lastRoute,
       finalsStage: GCC.state.finals?.stage ?? null,
+      finalsTop: GCC.state.finals?.top?.map(c => c.abbr) ?? null,
       archived: !!(GCC.state.dynasty?.archivedYears?.[GCC.state.year]),
       history: GCC.state.dynasty?.history?.length ?? 0,
       text: document.body.innerText,
@@ -247,6 +252,16 @@ with sync_playwright() as p:
     assert entered['view'] == 'finals' and entered['route'] == 'finals', \
         entered
     assert entered['finalsStage'] == 'ready', entered
+    # Bracket seeding honours the recorded decision: user club is
+    # in finals.top as 4th seed, ladder 4th displaced, no dupes.
+    assert entered['finalsTop'] is not None \
+        and len(entered['finalsTop']) == 4, entered
+    assert len(set(entered['finalsTop'])) == 4, entered
+    assert entered['finalsTop'][3] == 'SIX', entered
+    assert entered['finalsTop'][:3] == restored['standings'][:3], \
+        (entered, restored)
+    assert restored['standings'][3] not in entered['finalsTop'], \
+        (entered, restored)
     # Entering Finals must not archive the season on the way through.
     assert entered['archived'] is False, entered
     assert entered['history'] == restored['history'], entered
@@ -298,6 +313,7 @@ with sync_playwright() as p:
       view: GCC8.ui.view,
       route: window.GCCRoutes.lastRoute,
       finalsStage: GCC.state.finals?.stage ?? null,
+      finalsTop: GCC.state.finals?.top?.map(c => c.abbr) ?? null,
       champion: GCC.state.champion?.abbr ?? null,
       text: document.body.innerText,
     })""")
@@ -307,6 +323,62 @@ with sync_playwright() as p:
     assert review['finalsStage'] == 'done' and review['champion'], review
     assert 'Season 2008 Review' in review['text'], review['text'][:2000]
     assert 'Finals Bracket' not in review['text'], review['text'][:2000]
+    assert 'SIX' not in (review['finalsTop'] or []), review
+
+    # Symmetric seeding: recorded qualified=false while the ladder
+    # has the user club in the top four -- CPU finals must exclude
+    # the user club and promote the 5th club as 4th seed.
+    ctx3 = b.new_context(viewport={'width': 1280, 'height': 900})
+    page = ctx3.new_page()
+    page.on('pageerror', lambda e: errs.append(str(e)))
+    page.goto(URL, wait_until='domcontentloaded')
+    continue_career(page, SAVE)
+    excluded_top = page.evaluate("""() => {
+      const st = GCC.state;
+      const rows = GCC8.read.standings();
+      const me = st.userClub.abbr;
+      const first = rows[0].club.abbr;
+      if (first !== me) {
+        const a = st.table[me], c = st.table[first];
+        for (const k of ['pts', 'w', 'l', 'nrr'])
+          [a[k], c[k]] = [c[k], a[k]];
+      }
+      st.round = 14;
+      st.regularSeasonPosition = 1;
+      st.qualifiedTopFour = false;
+      st.finals = null;
+      delete st.champion;
+      GCC8.render();
+      return {
+        standings: GCC8.read.standings().map(r => r.club.abbr),
+        engine: GCC8.read.finalsQualification(),
+        hub: GCCSeasonHub.model().postSeason,
+      };
+    }""")
+    assert excluded_top['standings'][0] == 'SIX', excluded_top
+    assert excluded_top['engine'] is False, excluded_top
+    assert excluded_top['hub']['primaryLabel'] == 'Season Review', \
+        excluded_top
+    page.wait_for_function(
+        "()=>[...document.querySelectorAll('button')].some(x=>"
+        "x.offsetParent && /season review/i.test(x.innerText))",
+        timeout=15000)
+    page.evaluate(
+        "()=>[...document.querySelectorAll('button')].find(x=>"
+        "x.offsetParent && /season review/i.test(x.innerText)).click()")
+    page.wait_for_function("()=>GCC8.ui.view==='review'", timeout=15000)
+    review_top = page.evaluate("""() => ({
+      view: GCC8.ui.view,
+      finalsStage: GCC.state.finals?.stage ?? null,
+      finalsTop: GCC.state.finals?.top?.map(c => c.abbr) ?? null,
+      champion: GCC.state.champion?.abbr ?? null,
+    })""")
+    assert review_top['view'] == 'review', review_top
+    assert review_top['finalsStage'] == 'done' \
+        and review_top['champion'], review_top
+    assert 'SIX' not in (review_top['finalsTop'] or []), review_top
+    assert review_top['finalsTop'] == \
+        excluded_top['standings'][1:5], (review_top, excluded_top)
     assert not errs, errs
     b.close()
 print('phase6_1046 OK', out, live, finished, stale_true, restored,
