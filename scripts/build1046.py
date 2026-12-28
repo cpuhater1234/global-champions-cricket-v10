@@ -36,6 +36,16 @@ Season Hub fallback repeated the same truthiness read.
   The matchday hub view-model, season-complete banner/button,
   review title and campaign race label likewise read the engine
   decision instead of position <= 4.
+- Bracket seeding (PR #46 P1): prepareFinals() and
+  resolveCpuFinalsOffscreen() seeded finals.top from the first
+  four standings rows, so a recorded qualified=true at 6th entered
+  a bracket that excluded the user club (seed 0, no semi), and a
+  recorded false inside the top four would have played the CPU
+  finals anyway. finalsBracketTop() now honours the recorded
+  engine decision both ways: a qualifier outside the top four
+  takes the 4th seed (displacing 4th), a non-qualifier inside it
+  is removed and the next club promoted as 4th seed. No recorded
+  decision: plain top four, unchanged.
 No save format change: legit saves already store a boolean.
 """
 from pathlib import Path
@@ -156,6 +166,40 @@ rep(
     "race:decided===true?'Finals qualified':"
     "decided===false?'Eliminated':race,",
     'campaign race label follows engine decision at season end')
+
+rep(
+    "  function prepareFinals() {\n"
+    "    const top = standings().slice(0, 4).map(x => x.club);",
+    "  function finalsBracketTop() {\n"
+    "    const rows = standings().map(x => x.club);\n"
+    "    let top = rows.slice(0, 4);\n"
+    "    let decided = null;\n"
+    "    try { decided = window.GCC8?.read?.finalsQualification?.(); }"
+    " catch {}\n"
+    "    if (typeof decided !== \"boolean\")"
+    " decided = qualifiedForFinals();\n"
+    "    const me = state.userClub.abbr;\n"
+    "    const inTop = top.some(c => c.abbr === me);\n"
+    "    if (decided && !inTop) {\n"
+    "      const mine = rows.find(c => c.abbr === me);\n"
+    "      if (mine) top = [...top.slice(0, 3), mine];\n"
+    "    } else if (!decided && inTop) {\n"
+    "      const next = rows.find(c => c.abbr !== me &&"
+    " !top.some(t => t.abbr === c.abbr));\n"
+    "      if (next) top = [...top.filter(c => c.abbr !== me), next];\n"
+    "    }\n"
+    "    return top;\n"
+    "  }\n\n"
+    "  function prepareFinals() {\n"
+    "    const top = finalsBracketTop();",
+    'bracket seeding honours recorded qualified decision (user in)')
+
+rep(
+    "    const top = standings().slice(0, 4).map(x => x.club);\n"
+    "    if (top.length !== 4) return null;",
+    "    const top = finalsBracketTop();\n"
+    "    if (top.length !== 4) return null;",
+    'CPU finals seeding honours recorded non-qualifier (user out)')
 
 rep('Unified 10.45 / Phase 6 slice 1',
     'Unified 10.46 / Phase 6 slice 2', 'label')
