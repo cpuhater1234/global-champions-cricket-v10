@@ -17629,23 +17629,59 @@ const api={list:()=>Object.keys(reg.routes),resolveRoute:norm,
     },
     dispatch: function (routeOrAction, action, state) {
       var b = bridge();
-      if (!b) return { ok: false, error: 'GameHost bridge unavailable' };
       var route = routeOrAction;
       var act = action;
+      var suppliedState = state;
       if (routeOrAction && typeof routeOrAction === 'object') {
+        /* Object form is dispatch(action, state?): the second
+           argument is the supplied state/engine override, not an
+           action. Dropping it would mutate the live career. */
         act = routeOrAction;
-        route = act.route == null ? b.lastRoute : act.route;
+        suppliedState = action;
+        route = act.route == null ? (b && b.lastRoute) : act.route;
       }
+      function fail(error) {
+        var result = { ok: false, error: error };
+        notify({
+          type: 'action',
+          route: b ? b.resolveRoute(route) : null,
+          action: act,
+          ok: false
+        });
+        return result;
+      }
+      if (!b) return fail('GameHost bridge unavailable');
       if (!act || typeof act !== 'object' || Array.isArray(act)) {
-        return { ok: false, error: 'Invalid action' };
+        return fail('Invalid action');
       }
-      if (route == null) return { ok: false, error: 'No route for action' };
-      var result = b.dispatch(route, act, state);
+      if (route == null) return fail('No route for action');
+      var raw;
+      try {
+        raw = b.dispatch(route, act, suppliedState);
+      } catch (err) {
+        return fail(err && err.message ? String(err.message) : String(err));
+      }
+      /* Normalise dispatcher results to the contract shape:
+         false/undefined/non-object and {ok:false} are rejections,
+         never raw successes. */
+      var result;
+      if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+        if (raw.ok === false) {
+          result = Object.assign({}, raw, {
+            ok: false,
+            error: raw.error != null ? String(raw.error) : 'Action rejected'
+          });
+        } else {
+          result = Object.assign({}, raw, { ok: true });
+        }
+      } else {
+        result = { ok: false, error: 'Action rejected' };
+      }
       notify({
         type: 'action',
         route: b.resolveRoute(route),
         action: act,
-        ok: Boolean(result && result.ok !== false)
+        ok: result.ok
       });
       return result;
     },
