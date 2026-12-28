@@ -5468,7 +5468,7 @@ function installModalInteraction() {
   function finishRegularSeason() {
     state.seasonRunning = false;
     clearTimeout(seasonTimer);
-    state.regularSeasonPosition = standings().findIndex(x => x.club.abbr === state.userClub.abbr) + 1; delete state.qualifiedTopFour; state.qualifiedTopFour = (()=>{try{const d=window.GCC8?.read?.finalsQualification?.();if(typeof d==="boolean")return d}catch{}return state.regularSeasonPosition <= finalsQualifierCount()})();
+    state.regularSeasonPosition = standings().findIndex(x => x.club.abbr === state.userClub.abbr) + 1; delete state.qualifiedTopFour;if(state.finals)delete state.finals.qualifiedTopFour; state.qualifiedTopFour = (()=>{try{const d=window.GCC8?.read?.finalsQualification?.();if(typeof d==="boolean")return d}catch{}return state.regularSeasonPosition <= finalsQualifierCount()})();
     $('playRound').disabled = true;
     $('simulateSeason').disabled = false;
     $('seasonPace').disabled = true;
@@ -7131,7 +7131,7 @@ function pickAssetValue(round,toClub){
   };
   function userFinalsMatchPending(){const u=state.userClub?.abbr,f=state.finals;if(!u)return false;if(!f)return state.round>=14&&(state.regularSeasonPosition||99)<=4;if(f.stage==='ready')return (f.top||[]).some(c=>c.abbr===u);if(f.stage==='gf-ready')return [f.gfPair?.home?.abbr,f.gfPair?.away?.abbr].includes(u);return false}
   function blockInvalidFinalsXI(){if(!userFinalsMatchPending())return false;const issue=userXIProblem();if(!issue)return false;specialGo('team');base.toast(issue);return true}
-  G.proceedPostSeason=(...args)=>{if(state.round>=14&&(state.regularSeasonPosition||99)>4){G.resolveCpuFinalsOffscreen?.();return G.openSeasonReview()}if(state.finals){specialGo('finals');return;}const r=base.proceedPostSeason(...args);const active=document.querySelector('.screen.active')?.id;if(active==='finals'){currentScreen='finals';state.dynasty.lastScreen='finals'}patchYearLanguage();setTimeout(patchYearLanguage,0);autoSave();return r};
+  G.proceedPostSeason=(...args)=>{if(state.round>=14&&window.GCC8?.read?.finalsQualification?.()===false){G.resolveCpuFinalsOffscreen?.();return G.openSeasonReview()}if(state.finals){specialGo('finals');return;}const r=base.proceedPostSeason(...args);const active=document.querySelector('.screen.active')?.id;if(active==='finals'){currentScreen='finals';state.dynasty.lastScreen='finals'}patchYearLanguage();setTimeout(patchYearLanguage,0);autoSave();return r};
   G.enterFinalsFromModal=(...args)=>{if(blockInvalidFinalsXI())return;const r=base.enterFinalsFromModal(...args);currentScreen='finals';state.dynasty.lastScreen='finals';updateYearCopy();patchYearLanguage();autoSave();return r};
   G.advanceFinals=(...args)=>{const r=withFitnessContext(()=>base.advanceFinals(...args));currentScreen='finals';state.dynasty.lastScreen='finals';updateYearCopy();patchYearLanguage();setTimeout(patchYearLanguage,0);autoSave();return r};
   G.simulateFinals=(...args)=>{if(blockInvalidFinalsXI())return;const r=base.simulateFinals(...args);currentScreen='finals';state.dynasty.lastScreen='finals';updateYearCopy();patchYearLanguage();setTimeout(patchYearLanguage,160);autoSave();return r};
@@ -8445,7 +8445,7 @@ window.GCC8 = (()=>{
   const fx=G.nextUserFixture(),conditions=fx?G.matchGroundForFixture(fx):null,latest=s.results.at(-1),tab=ui.seasonTab||'matchday',problem=read.xiProblem(),t=s.table[own()]||{},position=table().findIndex(x=>x.club.abbr===own())+1;
   const tabs=tab==='players'||tab==='leaguePlayers'?\`<div class="g8tabs">\${btn('My players','seasonTab',['players'],'g8ghost '+(tab==='players'?'selected':''))}\${btn('League leaders','seasonTab',['leaguePlayers'],'g8ghost '+(tab==='leaguePlayers'?'selected':''))}</div>\`:'';
   const title=tab==='matchday'?(fx?\`Round \${s.round+1}\`:'League season complete'):{ladder:'The ladder',fixtures:'Your fixtures',players:'Player stats',leaguePlayers:'League leaders'}[tab];
-  const fixture=fx?X.storyFixture(fx,conditions,problem):\`<section class="g8sheet g8seasoncomplete"><div><span class="g8eyebrow">FOURTEEN MATCHES PLAYED</span><h2>\${s.regularSeasonPosition<=4?'Finals await.':'Your season is complete.'}</h2></div>\${btn(s.regularSeasonPosition<=4?'Enter finals':'View finals','postSeason',[],'g8primary')}</section>\`;
+  const fixture=fx?X.storyFixture(fx,conditions,problem):\`<section class="g8sheet g8seasoncomplete"><div><span class="g8eyebrow">FOURTEEN MATCHES PLAYED</span><h2>\${window.GCC8?.read?.finalsQualification?.()===true?'Finals await.':'Your season is complete.'}</h2></div>\${btn(window.GCC8?.read?.finalsQualification?.()===true?'Enter finals':'View finals','postSeason',[],'g8primary')}</section>\`;
   const after=(fx?'':X.campaignOverview())+\`<div class="g8matchbelow">\${fx&&t.p?\`<div class="g8clubrecord"><b>Ladder position \${position}</b><span>\${t.w} win\${t.w===1?'':'s'} · \${t.l} loss\${t.l===1?'':'es'}</span><div class="g8formstrip" aria-label="Recent results">\${s.results.slice(-7).map(r=>\`<span class="\${r.winner.abbr===own()?'won':'lost'}">\${r.winner.abbr===own()?'W':'L'}</span>\`).join('')}</div></div>\`:''}\${latest?\`<div class="g8lastmatch"><span>Last match · \${latest.winner.abbr===own()?'Won':'Lost'} \${esc(latest.marginText)}</span>\${btn('View result','result',[latest.round],'g8ghost g8small')}</div>\`:''}\${s.year>2008&&s.round<3&&read.tradeAllowance()>0?btn('Trade window · closes after Round 3','trade',[true],'g8ghost'):''}</div>\`;
   return heading(\`\${s.year} · \${s.userClub.name}\`,tab==='matchday'?'Matchday':title,'')+tabs+(tab==='matchday'?fixture+after+X.disclosure('Season format',X.ruleNote('Fourteen matches, then finals','Each club plays every opponent home and away. The top four reach two semi-finals and a Grand Final. Ladder position does not determine next year’s draft draw.'))+(fx?\`<div class="g8matchbelow">\${btn('Match preview','prepare',[],'g8ghost')}</div>\`+X.disclosure('Ground & conditions',X.groundDetail(conditions)):'')+(s.results.length?X.guideDisclosure('Season analysis',X.seasonRead()):''):tab==='ladder'?X.ladder():tab==='fixtures'?fixtures():tab==='leaguePlayers'?X.leaders():X.averages());
  };
@@ -8522,7 +8522,7 @@ window.GCC8 = (()=>{
  v.review=()=>{
   const t=s.table[own()]||{},champ=s.champion,won=champ?.abbr===own(),f=s.finals;
   return {
-   year:s.year,title:won?'Champions.':s.regularSeasonPosition<=4?'A finals campaign.':'The season closes.',
+   year:s.year,title:won?'Champions.':window.GCC8?.read?.finalsQualification?.()===true?'A finals campaign.':'The season closes.',
    champion:champ?.name||'The league winners',club:{name:s.userClub.name,badge:badge(s.userClub)},won,
    finish:X.ordinal(s.regularSeasonPosition),record:X.leagueRecord(t.w||0,t.l||0,t.t??0,t.nr??0),progress:X.seasonProgressData(),
    finals:(f?.semis||[]).map(r=>({winner:r.winner.name,margin:r.marginText})),
@@ -8742,7 +8742,8 @@ window.GCC8 = (()=>{
  X.campaignOverview=()=>{
   const rows=X.table(),t=s.table[s.userClub.abbr]||{},played=t.p||0,rank=rows.findIndex(row=>row.club.abbr===s.userClub.abbr)+1,ordinal=X.ordinal(rank),race=X.campaignRaceLabel(rows,(s.fullSchedule||[]).slice(s.round||0).flat(),s.userClub.abbr);
   const recent=s.results.slice(-5).map(r=>({round:r.round,noResult:r.status==='noResult',won:r.winner?.abbr===s.userClub.abbr,margin:r.marginText||''}));
-  return {played,position:played?ordinal:'–',race,wins:t.w||0,losses:t.l||0,ties:t.t||0,noResults:t.nr||0,nrr:played?(Number(t.nrr)||0).toFixed(2):'–',recent};
+  const decided=s.round>=14?window.GCC8?.read?.finalsQualification?.():null;
+  return {played,position:played?ordinal:'–',race:decided===true?'Finals qualified':decided===false?'Eliminated':race,wins:t.w||0,losses:t.l||0,ties:t.t||0,noResults:t.nr||0,nrr:played?(Number(t.nrr)||0).toFixed(2):'–',recent};
  };
  X.matchdayHub=(fx,c,problem)=>{
   const latest=s.results.at(-1),won=latest?.winner?.abbr===s.userClub.abbr;
@@ -8783,7 +8784,7 @@ window.GCC8 = (()=>{
    statistics:tab==='players'?X.clubStatTableData():tab==='leaguePlayers'?X.leaderTableData():null};
  }const latest=s.results.at(-1),latestOpp=latest?(latest.home.abbr===s.userClub.abbr?latest.away:latest.home):null;
   return {tab:'complete',year:s.year,club:s.userClub.name,icon:icon('trophy'),
-   qualified:s.regularSeasonPosition<=4,overview:X.campaignOverview(),
+   qualified:(()=>{try{const d=window.GCC8?.read?.finalsQualification?.();if(typeof d==="boolean")return d}catch{}return s.regularSeasonPosition<=4})(),overview:X.campaignOverview(),
    latest:latest?{round:latest.round,opponent:latestOpp?.name||'',result:latest.status==='noResult'?'No result · Rain':(latest.winner.abbr===s.userClub.abbr?'Won':'Lost')+(latestOpp?\` vs \${latestOpp.name}\`:'')+' '+latest.marginText,scores:latest.status==='noResult'?[]:[[latest.home,latest.homeInnings],[latest.away,latest.awayInnings]].map(([club,inning])=>({name:club.name,abbr:club.abbr,colour:club.c,score:X.inningsDisplay(latest,{...inning,club}).score}))}:null,
    format:true,
    analysis:s.results.length?X.seasonAnalysisData():null,
