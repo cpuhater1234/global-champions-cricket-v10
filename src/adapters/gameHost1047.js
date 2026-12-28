@@ -15,6 +15,24 @@
       try { fn(event); } catch (_) { /* listener faults stay local */ }
     });
   }
+  /* Supplied-state representation: getViewModel takes a raw state
+     snapshot; screen dispatchers take an engine bundle whose
+     .state is that snapshot (plus optional GCC/GCC8/apply* hooks).
+     Accept either form here and normalise a raw snapshot to the
+     bundle shape, so dispatching against a snapshot can never
+     fall back to the live career. */
+  function dispatchContext(supplied) {
+    if (supplied == null) return supplied;
+    if (typeof supplied === 'object' && !Array.isArray(supplied)) {
+      var keys = Object.keys(supplied);
+      var isBundle = keys.some(function (k) {
+        return k === 'state' || k === 'GCC' || k === 'GCC8' ||
+          /^apply.+Action$/.test(k);
+      });
+      if (isBundle) return supplied;
+    }
+    return { state: supplied };
+  }
   var api = {
     routes: function () {
       var b = bridge();
@@ -45,8 +63,8 @@
       var act = action;
       var suppliedState = state;
       if (routeOrAction && typeof routeOrAction === 'object') {
-        /* Object form is dispatch(action, state?): the second
-           argument is the supplied state/engine override, not an
+        /* Object form is dispatch(action, context?): the second
+           argument is the supplied snapshot/engine bundle, not an
            action. Dropping it would mutate the live career. */
         act = routeOrAction;
         suppliedState = action;
@@ -69,7 +87,7 @@
       if (route == null) return fail('No route for action');
       var raw;
       try {
-        raw = b.dispatch(route, act, suppliedState);
+        raw = b.dispatch(route, act, dispatchContext(suppliedState));
       } catch (err) {
         return fail(err && err.message ? String(err.message) : String(err));
       }
