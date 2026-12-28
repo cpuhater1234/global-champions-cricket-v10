@@ -23,9 +23,13 @@ Fix (`scripts/build1046.py`, exact-once anchors on 10.45):
   position returns `null` — no invented decision.
 - UI `qualifiedForFinals()` delegates to the engine read first;
   fallback is strict-boolean recorded, then legacy position compare.
-- `finishRegularSeason()` deletes any stale snapshot, then records
-  the engine decision; position comparison only if the engine
-  returns null (position unknown, legacy behaviour preserved).
+- `finishRegularSeason()` deletes any stale snapshot (both
+  `state.qualifiedTopFour` and `state.finals.qualifiedTopFour`),
+  then records the engine decision; position comparison only if
+  the engine returns null (position unknown, legacy behaviour
+  preserved). Stale-boolean replays in both directions are
+  asserted live: stale false finishing 1st records true; stale
+  true in both snapshot places finishing 6th records false.
 - Season Hub fallback: strict boolean or `null`.
 
 No save-format change: legitimate saves already store a boolean
@@ -51,6 +55,20 @@ for non-qualifiers. Fix in `build1046.py`: resolve the CPU finals
 view/route `review`, finals stage `done` with a champion, review
 copy present and no "Finals Bracket" heading.
 
+PR #46 final findings then caught the mirror case: that wrapper
+keyed off `regularSeasonPosition > 4`, so a restored engine
+decision of qualified=true at 6th -- hub adapter label "Enter
+Finals" (@09) -- was routed to Season Review and archived, and
+the matchday hub view-model / season-complete banner / review
+title / campaign race label all derived qualification from
+position <= 4 ("Eliminated" / "Season Review"). Routing and all
+those displays now read `GCC8.read.finalsQualification()`; the
+live test asserts restored qualified=true at 6th shows FINALS
+QUALIFIED / Enter Finals, the click enters the Finals (stage
+`ready`, view/route `finals`) and no archive/history change
+runs. The Greptile supplied-state-only thread is stale against
+these live checks.
+
 ## Actions storage guard
 
 Account Actions storage hit 100% of the Free 0.5 GB allowance on
@@ -64,20 +82,28 @@ stays that way:
   (pushes never cancelled), saving full ~11-minute verifies.
 - `tests/actions_guard.py` in `check.sh` (PR #46 review: parse, don't
   regex): the workflow is parsed as YAML (`pyyaml` pinned in CI) and
-  *effective* per-job settings are validated — job permissions /
-  concurrency replace workflow-level ones, so effective permissions
-  must be exactly `contents: read`, `timeout-minutes` an int in
-  1..25, concurrency group exactly the whitelisted template
+  permissions/concurrency are validated at *both* scopes --
+  workflow-level and job-level -- because job blocks replace
+  workflow blocks, so validating only the effective block would let
+  a bad block hide behind a good override. Permissions wherever
+  declared must be exactly `contents: read`, `timeout-minutes` an
+  int in 1..25, concurrency group exactly the whitelisted template
   `verify-${{ github.event.pull_request.number || github.ref }}`
-  (whitespace-insensitive; a `github.run_id`/`run_attempt` group is
-  unique per run and would silently defeat cancellation) cancelling
-  PR runs only, and every `upload-artifact` step must carry its own
-  `with` block with integer `retention-days` in 1..7. Negative
-  mutations of the parsed workflow (write override,
-  missing/oversized timeout, cancel-pushes, non-whitelisted group
-  at workflow and job level, borrowed/missing/out-of-range
-  retention) are asserted to fail. README local setup pins
-  `pyyaml==6.0.2` alongside Playwright, matching CI.
+  (a `github.run_id`/`run_attempt` group is unique per run and
+  would silently defeat cancellation) cancelling PR runs only, and
+  every `upload-artifact` step must carry its own `with` block with
+  integer `retention-days` in 1..7. Expression layouts are
+  normalised before comparison (whitespace, quote style, either
+  side of the `github.event_name == 'pull_request'` comparison,
+  redundant parentheses); boolean cancel values, the concurrency
+  string shorthand and `!= 'push'` are rejected. Guard self-tests
+  run against a controlled synthetic fixture workflow (positive
+  layouts and negative mutations: write override, masked bad
+  blocks, missing/oversized timeout, cancel-pushes,
+  non-whitelisted group at either scope, borrowed/missing/
+  out-of-range retention), then the real workflow is validated
+  as-is. README local setup pins `pyyaml==6.0.2` alongside
+  Playwright, matching CI.
 
 ## Phase 6 remainder
 
