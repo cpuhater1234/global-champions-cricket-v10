@@ -18,11 +18,16 @@ other scope:
   template below (a group embedding e.g. ``github.run_id`` is unique
   per run and would silently defeat cancellation) and cancels only
   superseded pull-request runs (never pushes to develop/main).
-  Expression layouts are normalised before comparison: whitespace
-  anywhere, single or double quotes, either side of the event
-  comparison, and redundant parentheses around it are equivalent;
-  anything else (``!= 'push'``, boolean true/false, the string
-  shorthand which cannot express PR-only cancellation) is rejected;
+  The job-level group must differ from the workflow-level group:
+  GitHub shares one concurrency namespace, so identical groups
+  deadlock-cancel the job and verification never runs -- the job
+  template is therefore ``verify-job-...``. Expression layouts are
+  normalised before comparison: whitespace anywhere, either side
+  of the event comparison, and redundant parentheses around it are
+  equivalent; anything else (double-quoted expression strings,
+  which GitHub rejects outright, ``!= 'push'``, boolean true/false,
+  the string shorthand which cannot express PR-only cancellation)
+  is rejected;
 - every ``actions/upload-artifact`` step carries its own ``with``
   block with integer ``retention-days`` in 1..7 (a retention key on
   a neighbouring step does not count).
@@ -45,6 +50,10 @@ READ_ONLY = {'contents': 'read'}
 # cancelled.
 GROUP_TEMPLATE = \
     "verify-${{github.event.pull_request.number||github.ref}}"
+# Job scope must use a distinct group (shared namespace: identical
+# workflow/job groups deadlock-cancel the job, PR #46 minor).
+JOB_GROUP_TEMPLATE = \
+    "verify-job-${{github.event.pull_request.number||github.ref}}"
 # PR-only cancellation, either comparison order.
 CANCEL_PR_ONLY = {
     "${{github.event_name=='pull_request'}}",
@@ -60,7 +69,9 @@ def _normalise_expr(value):
     """Layout-insensitive form of a ${{ }} expression string."""
     if not isinstance(value, str):
         return None
-    expr = ''.join(value.split()).replace('"', "'")
+    # No quote conversion: GitHub expression strings must use
+    # single quotes; double quotes throw (PR #46 minor).
+    expr = ''.join(value.split())
     if expr.startswith('${{') and expr.endswith('}}'):
         inner = expr[3:-2]
         # Strip redundant parentheses wrapping the whole comparison.
@@ -70,16 +81,17 @@ def _normalise_expr(value):
     return expr
 
 
-def _validate_concurrency(conc, label):
+def _validate_concurrency(conc, label, template=GROUP_TEMPLATE):
     assert isinstance(conc, dict), \
         f'{label} concurrency must be a mapping with group and ' \
         'cancel-in-progress (string shorthand cannot express ' \
         'PR-only cancellation)'
     group = conc.get('group')
     assert isinstance(group, str) and \
-        ''.join(group.split()) == GROUP_TEMPLATE, \
+        ''.join(group.split()) == template, \
         f'{label} concurrency group {group!r} must be exactly ' \
-        'the whitelisted PR-number/ref template (no run_id etc.)'
+        'the whitelisted PR-number/ref template for its scope ' \
+        '(no run_id etc.; job group must differ from workflow)'
     cancel = conc.get('cancel-in-progress')
     assert _normalise_expr(cancel) in CANCEL_PR_ONLY, \
         f'{label} cancel-in-progress {cancel!r} must cancel ' \
@@ -104,7 +116,19 @@ def validate(wf):
                 f"job {name} permissions {job['permissions']!r} " \
                 '!= contents: read'
         if 'concurrency' in job:
-            _validate_concurrency(job['concurrency'], f'job {name}')
+            _validate_concurrency(job['concurrency'], f'job {name}',
+                                  JOB_GROUP_TEMPLATE)
+            if 'concurrency' in wf and isinstance(
+                    wf['concurrency'], dict) and isinstance(
+                    job['concurrency'], dict):
+                wf_group = wf['concurrency'].get('group')
+                job_group = job['concurrency'].get('group')
+                assert not (isinstance(wf_group, str) and
+                            isinstance(job_group, str) and
+                            ''.join(wf_group.split()) ==
+                            ''.join(job_group.split())), \
+                    f'job {name} concurrency group identical to ' \
+                    'workflow group (shared namespace deadlock)'
         # Effective permissions (job replaces workflow wholesale);
         # concurrency: each declared scope validated above, and
         # every job must have an applicable control (its own or
@@ -118,7 +142,9 @@ def validate(wf):
         conc = job.get('concurrency', wf.get('concurrency'))
         assert conc is not None, \
             f'job {name} effective concurrency missing'
-        _validate_concurrency(conc, f'job {name} effective')
+        # Each declared scope was validated above against its own
+        # template; no separate effective check (the two scopes
+        # apply independently, neither replaces the other).
         steps = job.get('steps')
         assert isinstance(steps, list) and steps, f'job {name} steps missing'
         for step in steps:
@@ -210,6 +236,11 @@ GOOD_CONC = {
              '|| github.ref }}',
     'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
 }
+JOB_CONC = {
+    'group': 'verify-job-${{ github.event.pull_request.number '
+             '|| github.ref }}',
+    'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
+}
 for cancel in (True, False,
                "${{ github.event_name != 'push' }}",
                "${{ github.event_name == 'push' }}",
@@ -219,11 +250,11 @@ for cancel in (True, False,
         **{'cancel-in-progress': cancel}),
         f'workflow cancel-in-progress {cancel!r}')
     rejected(lambda w, cancel=cancel: fixture_job(w).update(
-        concurrency={**GOOD_CONC, 'cancel-in-progress': cancel}),
+        concurrency={**JOB_CONC, 'cancel-in-progress': cancel}),
         f'job cancel-in-progress {cancel!r}')
 rejected(lambda w: (w['concurrency'].update(
                         **{'cancel-in-progress': True}),
-                    fixture_job(w).update(concurrency=dict(GOOD_CONC))),
+                    fixture_job(w).update(concurrency=dict(JOB_CONC))),
          'bad workflow concurrency masked by good job override')
 rejected(lambda w: w.pop('concurrency'), 'no concurrency anywhere')
 rejected(lambda w: w.update(concurrency=GOOD_CONC['group']),
@@ -232,19 +263,34 @@ rejected(lambda w: fixture_job(w).update(
     concurrency=GOOD_CONC['group']),
     'job concurrency string shorthand')
 # Equivalent layouts of the same PR-only comparison are accepted at
-# either scope: quote style, comparison order, parentheses, spacing.
-for cancel in ('${{github.event_name=="pull_request"}}',
-               "${{ 'pull_request' == github.event_name }}",
-               '${{ ( github.event_name == "pull_request" ) }}',
+# either scope: comparison order, parentheses, spacing. Double
+# quotes are NOT equivalent: GitHub expression strings must use
+# single quotes, so double-quoted forms are rejected below.
+for cancel in ("${{ 'pull_request' == github.event_name }}",
+               "${{ ( github.event_name == 'pull_request' ) }}",
                "${{\n  github.event_name\t==\n  'pull_request'\n}}"):
     accepted(lambda w, cancel=cancel: w['concurrency'].update(
         **{'cancel-in-progress': cancel}),
         f'workflow cancel layout {cancel!r}')
     accepted(lambda w, cancel=cancel: fixture_job(w).update(
-        concurrency={**GOOD_CONC, 'cancel-in-progress': cancel}),
+        concurrency={**JOB_CONC, 'cancel-in-progress': cancel}),
         f'job cancel layout {cancel!r}')
-accepted(lambda w: fixture_job(w).update(concurrency=dict(GOOD_CONC)),
-         'job concurrency override, both scopes valid')
+accepted(lambda w: fixture_job(w).update(concurrency=dict(JOB_CONC)),
+         'job concurrency override, distinct group, both scopes valid')
+# Identical workflow/job groups deadlock-cancel the job (shared
+# namespace): the workflow template at job scope is rejected.
+rejected(lambda w: fixture_job(w).update(concurrency=dict(GOOD_CONC)),
+         'job concurrency group identical to workflow group')
+# Double-quoted expression strings throw in GitHub: rejected at
+# both scopes.
+for cancel in ('${{github.event_name=="pull_request"}}',
+               '${{ ( github.event_name == "pull_request" ) }}'):
+    rejected(lambda w, cancel=cancel: w['concurrency'].update(
+        **{'cancel-in-progress': cancel}),
+        f'workflow double-quoted cancel {cancel!r}')
+    rejected(lambda w, cancel=cancel: fixture_job(w).update(
+        concurrency={**JOB_CONC, 'cancel-in-progress': cancel}),
+        f'job double-quoted cancel {cancel!r}')
 accepted(lambda w: w['concurrency'].update(
     group='verify-${{\n github.event.pull_request.number\n'
           '|| github.ref }}'),
@@ -264,11 +310,11 @@ for group in (
     rejected(lambda w, group=group: w['concurrency'].update(group=group),
              f'workflow concurrency group not whitelisted: {group}')
     rejected(lambda w, group=group: fixture_job(w).update(
-        concurrency={**GOOD_CONC, 'group': group}),
+        concurrency={**JOB_CONC, 'group': group}),
         f'job concurrency group not whitelisted: {group}')
     rejected(lambda w, group=group: (
         w['concurrency'].update(group=group),
-        fixture_job(w).update(concurrency=dict(GOOD_CONC))),
+        fixture_job(w).update(concurrency=dict(JOB_CONC))),
         f'bad workflow group masked by good job override: {group}')
 
 for retention in (None, 0, 8, '7', True):
