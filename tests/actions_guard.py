@@ -10,7 +10,9 @@ could be bypassed by a job override):
 
 - effective permissions per job are exactly ``contents: read``;
 - every job has an integer ``timeout-minutes`` in 1..25;
-- effective concurrency groups by PR number / ref and cancels only
+- effective concurrency group is exactly the whitelisted template
+  below (a group embedding e.g. ``github.run_id`` is unique per run
+  and would silently defeat cancellation) and cancels only
   superseded pull-request runs (never pushes to develop/main);
 - every ``actions/upload-artifact`` step carries its own ``with``
   block with integer ``retention-days`` in 1..7 (a retention key on
@@ -27,6 +29,12 @@ import yaml
 WF_PATH = Path('.github/workflows/verify.yml')
 READ_ONLY = {'contents': 'read'}
 CANCEL_PR_ONLY = "${{github.event_name=='pull_request'}}"
+# Exact whitelist (whitespace-insensitive): PR runs group by PR
+# number, pushes by ref. Anything else -- github.run_id,
+# github.run_attempt, extra suffixes -- makes each run its own
+# group so nothing is ever cancelled.
+GROUP_TEMPLATE = \
+    "verify-${{github.event.pull_request.number||github.ref}}"
 
 
 def _is_int(v):
@@ -52,9 +60,9 @@ def validate(wf):
             f'job {name} effective concurrency missing'
         group = conc.get('group')
         assert isinstance(group, str) and \
-            'github.event.pull_request.number' in group and \
-            'github.ref' in group, \
-            f'job {name} concurrency group {group!r} must key on PR/ref'
+            ''.join(group.split()) == GROUP_TEMPLATE, \
+            f'job {name} concurrency group {group!r} must be exactly ' \
+            'the whitelisted PR-number/ref template (no run_id etc.)'
         cancel = conc.get('cancel-in-progress')
         assert isinstance(cancel, str) and \
             ''.join(cancel.split()) == CANCEL_PR_ONLY, \
@@ -113,6 +121,23 @@ rejected(lambda w: w['concurrency'].update(
 rejected(lambda w: first_job(w).update(concurrency={
     'group': 'verify-${{ github.ref }}', 'cancel-in-progress': True}),
     'job concurrency override cancelling pushes')
+# Whitelist: per-run uniqueness defeats cancellation even when the
+# PR-number/ref substrings are present.
+for group in (
+        'verify-${{ github.run_id }}',
+        'verify-${{ github.event.pull_request.number || github.ref }}'
+        '-${{ github.run_id }}',
+        'verify-${{ github.event.pull_request.number || github.ref }}'
+        '-${{ github.run_attempt }}',
+        'verify-${{ github.ref || github.event.pull_request.number }}',
+        'verify-${{ github.event.pull_request.number }}',
+        'other-${{ github.event.pull_request.number || github.ref }}'):
+    rejected(lambda w, group=group: w['concurrency'].update(group=group),
+             f'concurrency group not whitelisted: {group}')
+    rejected(lambda w, group=group: first_job(w).update(concurrency={
+        'group': group,
+        'cancel-in-progress': "${{ github.event_name == 'pull_request' }}"}),
+        f'job concurrency group not whitelisted: {group}')
 for retention in (None, 0, 8, '7', True):
     def add_upload(w, retention=retention):
         step = {'uses': 'actions/upload-artifact@v4'}
