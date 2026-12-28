@@ -63,6 +63,13 @@ unversioned `GCC-Unified.html` to the current
 `GCC-Unified-10.45.html` with result-validity and zero-page-error
 asserts (passes standalone, ~12s).
 
+## PR #34 trivial architecture note + Actions guard (v10.46)
+
+| Finding | Disposition |
+| --- | --- |
+| CodeRabbit trivial (PR #34): engine qualification snapshot authority over Season Hub recommendation leaves a gap | Closed in v10.46: engine `finalsQualification()` strict-boolean recorded decision (crafted `"false"`/`1`/`{}` fall through to position vs qualifier count, unknown position null); UI `qualifiedForFinals()` delegates to engine; `finishRegularSeason()` clears stale snapshot and records the engine decision; Season Hub fallback strict-boolean/null. `tests/phase6_1046.py` asserts all shapes, zero page errors. Evidence `docs/phase6-10.46/`. |
+| Actions storage 100% of Free 0.5 GB (2026-12-28) | This repo's verify workflow uploads no artifacts, so it is not the source today. Guard: concurrency cancels superseded PR verifies; `tests/actions_guard.py` caps any future artifact retention at 7 days and locks read-only permissions/timeout. Account cleanup/reset remains Tom/account action. |
+
 ## Gates still standing
 
 - No push to `main`, no tag, no release without Tom's explicit approval.
