@@ -18,7 +18,7 @@ Use Node 22, Python 3.12 and Chromium. From the repository root run
 
 ```sh
 npm ci --ignore-scripts
-python -m pip install playwright==1.55.0
+python -m pip install playwright==1.55.0 pyyaml==6.0.2
 python -m playwright install chromium
 bash scripts/check.sh
 ```
