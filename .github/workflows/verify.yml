@@ -2,6 +2,12 @@ name: Verify playable builds
 on: [push, pull_request]
 permissions:
   contents: read
+# Cancel superseded PR runs: every push used to run the full
+# ~11-minute verify to completion, burning Actions minutes/logs.
+# Pushes to develop/main are never cancelled mid-verify.
+concurrency:
+  group: verify-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   verify:
     runs-on: ubuntu-24.04
@@ -15,7 +21,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci --ignore-scripts
-      - run: python -m pip install playwright==1.55.0
+      - run: python -m pip install playwright==1.55.0 pyyaml==6.0.2
       - run: python -m playwright install --with-deps chromium firefox webkit
       - run: bash scripts/check.sh
         env:

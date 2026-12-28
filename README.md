@@ -2,14 +2,14 @@
 
 Cricket management game built around drafting, trades, team selection and seasons from 2008 to 2026. A fan project with real player and club names.
 
-**Play now:** [Unified 10.45](releases/playable/GCC-Unified-10.45.html) on `develop` is the current build. Download the raw HTML to play. For local HTTP testing run `python -m http.server 3000 --bind 127.0.0.1 --directory releases/playable` and open http://127.0.0.1:3000/GCC-Unified-10.45.html. Use a separate browser profile for experiments. Builds on the same origin share career storage (`gcc-save-v10`).
+**Play now:** [Unified 10.46](releases/playable/GCC-Unified-10.46.html) on `develop` is the current build. Download the raw HTML to play. For local HTTP testing run `python -m http.server 3000 --bind 127.0.0.1 --directory releases/playable` and open http://127.0.0.1:3000/GCC-Unified-10.46.html. Use a separate browser profile for experiments. Builds on the same origin share career storage (`gcc-save-v10`).
 
-**Release state:** `main` holds v1.0 (the 10.34 build). Versions 10.35-10.45 are on `develop` (10.43 was parked; Phase 6 began in 10.45) and not yet released; they will be promoted to `main` at a milestone worth sharing. Playable builds are pinned in `SHA256SUMS`.
+**Release state:** `main` holds v1.0 (the 10.34 build). Versions 10.35-10.46 are on `develop` (10.43 was parked; Phase 6 began in 10.45) and not yet released; they will be promoted to `main` at a milestone worth sharing. Playable builds are pinned in `SHA256SUMS`.
 
 ## Branches
 
 - `main` - released baseline (v1.0, the 10.34 build).
-- `develop` - tested features collect here before release; current version 10.45.
+- `develop` - tested features collect here before release; current version 10.46.
 - Short-lived feature/fix branches are reviewed by pull request against `develop` and squash-merged.
 
 ## Build and verify
@@ -18,7 +18,7 @@ Use Node 22, Python 3.12 and Chromium. From the repository root run
 
 ```sh
 npm ci --ignore-scripts
-python -m pip install playwright==1.55.0
+python -m pip install playwright==1.55.0 pyyaml==6.0.2
 python -m playwright install chromium
 bash scripts/check.sh
 ```
@@ -30,6 +30,21 @@ Each version is built by a versioned builder (`scripts/build10XX.py`) that trans
 Read [the integration contract](contracts/integration.md), [the design system](docs/design-system.md) and [build reconciliation](docs/reconciliation.md) (historical). The text floor is 11px on shell screens; Playing XI labels stay at 10px per docs/design-system.md. The engine owns cricket calculations, eligibility, standings and progression; screens consume read-only view-models and named actions. Full GameHost conversion, a complete 19-season stress run and cross-browser testing remain open.
 
 ## Versions
+
+### Unified 10.46
+
+[Download the playable v10.46 HTML](releases/playable/GCC-Unified-10.46.html).
+
+Phase 6 slice 2: qualification snapshot authority (trivial PR #34
+architecture note). Engine `finalsQualification()` is the single
+authority; recorded decisions count only as real booleans, crafted
+truthy values fall through to position vs qualifier count; UI and
+Season Hub delegate/fallback strict-boolean only; post-season
+routing and hub displays follow the engine decision (restored
+qualified=true at 6th enters Finals, never archived). Actions
+guard: superseded PR verify runs cancelled, artifact retention
+capped by test. Evidence in `docs/phase6-10.46/`. No save format
+change.
 
 ### Unified 10.45
 
