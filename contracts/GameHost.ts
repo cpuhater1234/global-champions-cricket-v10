@@ -27,15 +27,43 @@ export type GameHostEvent =
 
 export type GameHostListener = (event: GameHostEvent) => void;
 
+/** Raw game-state snapshot, as read by getViewModel. */
+export type GameHostStateSnapshot = Record<string, unknown>;
+
+/**
+ * Engine bundle screen dispatchers accept: the snapshot under
+ * `state`, plus optional engine/host/apply hooks. Distinct from a
+ * raw snapshot — dispatch() accepts either form and wraps a raw
+ * snapshot as `{state: snapshot}` before delegating.
+ */
+export interface GameHostEngineOverride {
+  state?: GameHostStateSnapshot;
+  GCC?: unknown;
+  GCC8?: unknown;
+  [key: string]: unknown;
+}
+
+export type GameHostDispatchContext =
+  | GameHostStateSnapshot
+  | GameHostEngineOverride;
+
 export interface GameHost {
   routes(): GameHostRoute[];
   resolveRoute(route: string): GameHostRoute | null;
   hasRoute(route: string): boolean;
   currentRoute(): GameHostRoute | null;
-  /** View-model for a route (default: current route); null if unknown. */
-  getViewModel(route?: GameHostRoute, state?: unknown): unknown;
-  dispatch(route: GameHostRoute, action: GameAction, state?: unknown): GameHostDispatchResult;
-  dispatch(action: GameAction, state?: unknown): GameHostDispatchResult;
+  /**
+   * View-model for a route (default: current route); null if
+   * unknown. `state` is a raw snapshot, read directly.
+   */
+  getViewModel(route?: GameHostRoute, state?: GameHostStateSnapshot): unknown;
+  /**
+   * `context` is a raw snapshot (wrapped as `{state: snapshot}`)
+   * or an engine bundle forwarded as-is. Omitting it dispatches
+   * against the live career.
+   */
+  dispatch(route: GameHostRoute, action: GameAction, context?: GameHostDispatchContext): GameHostDispatchResult;
+  dispatch(action: GameAction, context?: GameHostDispatchContext): GameHostDispatchResult;
   /** Returns an idempotent unsubscribe function. */
   subscribe(listener: GameHostListener): () => void;
 }
