@@ -39,6 +39,18 @@ a crafted live `"false"` snapshot decides by position in engine and
 hub model, and replaying round 14 through `finishRegularSeason()`
 records a real boolean decision.
 
+CodeRabbit Verify (PR #46) then found a real bug in the same flow:
+an excluded club clicking "Season Review" was shown the Finals
+Bracket first. Reproduced live (fixture club forced to 6th, hub
+`primaryRoute` `@10` / label `Season Review`, click landed on view
+`finals`). Root cause: the Dynasty `proceedPostSeason` wrapper
+resolved the CPU finals offscreen and then `specialGo('finals')`
+for non-qualifiers. Fix in `build1046.py`: resolve the CPU finals
+(champion/archive still known) and open the Season Review directly.
+`tests/phase6_1046.py` now asserts the excluded click lands on
+view/route `review`, finals stage `done` with a champion, review
+copy present and no "Finals Bracket" heading.
+
 ## Actions storage guard
 
 Account Actions storage hit 100% of the Free 0.5 GB allowance on
@@ -55,12 +67,17 @@ stays that way:
   *effective* per-job settings are validated — job permissions /
   concurrency replace workflow-level ones, so effective permissions
   must be exactly `contents: read`, `timeout-minutes` an int in
-  1..25, concurrency keyed on PR number/ref cancelling PR runs only,
-  and every `upload-artifact` step must carry its own `with` block
-  with integer `retention-days` in 1..7. Negative mutations of the
-  parsed workflow (write override, missing/oversized timeout,
-  cancel-pushes, borrowed/missing/out-of-range retention) are
-  asserted to fail.
+  1..25, concurrency group exactly the whitelisted template
+  `verify-${{ github.event.pull_request.number || github.ref }}`
+  (whitespace-insensitive; a `github.run_id`/`run_attempt` group is
+  unique per run and would silently defeat cancellation) cancelling
+  PR runs only, and every `upload-artifact` step must carry its own
+  `with` block with integer `retention-days` in 1..7. Negative
+  mutations of the parsed workflow (write override,
+  missing/oversized timeout, cancel-pushes, non-whitelisted group
+  at workflow and job level, borrowed/missing/out-of-range
+  retention) are asserted to fail. README local setup pins
+  `pyyaml==6.0.2` alongside Playwright, matching CI.
 
 ## Phase 6 remainder
 
