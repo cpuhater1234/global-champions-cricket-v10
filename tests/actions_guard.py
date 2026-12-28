@@ -4,11 +4,12 @@ Account Actions storage hit 100% of the Free 0.5 GB allowance
 (2026-12-28). This repo's verify workflow uploads no artifacts, so
 the blowout cannot come from here today; this guard keeps it that
 way. The workflow is parsed as YAML and the settings are validated
-at *both* scopes (workflow-level and job-level): job-level
-permissions/concurrency replace the workflow-level ones in GitHub
-Actions, so validating only the effective block would let a bad
-workflow-level block hide behind a good job override (and vice
-versa) until someone deletes the override:
+at *both* scopes (workflow-level and job-level). Job-level
+permissions replace workflow-level permissions wholesale, while
+workflow-level and job-level concurrency controls both apply
+independently (neither replaces the other) -- so validating only
+one scope would let a bad block hide behind a good block at the
+other scope:
 
 - permissions, wherever declared, are exactly ``contents: read``,
   and every job's effective permissions are that too;
@@ -104,7 +105,10 @@ def validate(wf):
                 '!= contents: read'
         if 'concurrency' in job:
             _validate_concurrency(job['concurrency'], f'job {name}')
-        # Effective settings (job replaces workflow wholesale).
+        # Effective permissions (job replaces workflow wholesale);
+        # concurrency: each declared scope validated above, and
+        # every job must have an applicable control (its own or
+        # the workflow-level one).
         perms = job.get('permissions', wf.get('permissions'))
         assert perms == READ_ONLY, \
             f'job {name} effective permissions {perms!r} != contents: read'
