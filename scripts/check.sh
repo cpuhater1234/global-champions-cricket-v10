@@ -107,3 +107,4 @@ python tests/secondary_1039.py
 python tests/qa_1040.py
 python tests/remainders_1041.py
 python tests/audit_1042.py
+python tests/retirement_farewell_1042.py
