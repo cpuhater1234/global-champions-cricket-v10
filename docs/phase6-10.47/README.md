@@ -32,9 +32,13 @@ in `check.sh`):
 
 - `routes()` / `resolveRoute()` / `hasRoute()` / `currentRoute()`
 - `getViewModel(route?, state?)` — null for unknown routes
-- `dispatch(route, action, state?)` or `dispatch(action)` with
-  `action.route` defaulting to the current route; invalid actions
-  and unknown routes return `{ok:false, error}` instead of throwing
+- `dispatch(route, action, state?)` or `dispatch(action, state?)`
+  with `action.route` defaulting to the current route; the supplied
+  state/engine override is forwarded in both forms. Invalid actions,
+  unknown routes, a missing bridge, throwing dispatchers and
+  `false`/`undefined`/`{ok:false}` dispatcher results all return
+  `{ok:false, error}` (existing error messages preserved) and emit a
+  failed `action` event instead of throwing
 - `subscribe(listener)` — `route` events observed from
   `GCC8.render`/`GCC8.dispatch` after the slice-1 bridge syncs
   (wrap order enforced via the bridge flags), `action` events for
@@ -45,7 +49,10 @@ engine still owns truth; GameHost holds no state beyond listeners.
 
 Test: `tests/phase6_1047.py` — frozen/pinned host, 15 routes, alias
 resolution, prototype-route rejection, unknown/invalid dispatch
-shapes, real button navigation emitting a `chooseClub` route event
+shapes, object-form state forwarding to a fake engine (live route
+untouched), throwing/false/undefined/`{ok:false}` dispatcher
+normalisation, bridge-unavailable rejection, one action event per
+dispatch, real button navigation emitting a `chooseClub` route event
 with no manual sync, unsubscribe, zero page errors.
 
 ## Remainder
