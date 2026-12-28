@@ -8,6 +8,9 @@ first, then live state (PR #46): the fixture career resumes on the
 Season Hub route with hub/engine qualification matching, a crafted
 live recorded value decides by position, and replaying round 14
 through finishRegularSeason() records a real boolean decision.
+Excluded club (CodeRabbit Verify): forcing the fixture club to 6th
+and clicking "Season Review" opens the review directly (CPU finals
+resolved offscreen, champion known), not the Finals Bracket.
 No page errors.
 """
 import json
@@ -145,6 +148,53 @@ with sync_playwright() as p:
         "()=>window.GCCRoutes.lastRoute==='season' && "
         "window.GCCRoutes.lastViewModel?.postSeason?.qualifiedTopFour===true",
         timeout=15000)
+
+    # --- Excluded club: Season Review must not show Finals first. ---
+    excluded = page.evaluate("""() => {
+      const st = GCC.state;
+      st.round = 14;
+      st.regularSeasonPosition = 6;
+      st.qualifiedTopFour = false;
+      st.finals = null;
+      delete st.champion;
+      // Make the ladder agree: swap the user club's row with 6th.
+      const rows = GCC8.read.standings();
+      const me = st.userClub.abbr, sixth = rows[5].club.abbr;
+      const a = st.table[me], c = st.table[sixth];
+      for (const k of ['pts', 'w', 'l', 'nrr']) [a[k], c[k]] = [c[k], a[k]];
+      GCC8.render();
+      return {
+        standings: GCC8.read.standings().map(r => r.club.abbr),
+        engine: GCC8.read.finalsQualification(),
+        hub: GCCSeasonHub.model().postSeason,
+      };
+    }""")
+    assert excluded['standings'][5] == 'SIX', excluded
+    assert excluded['engine'] is False, excluded
+    assert excluded['hub']['qualifiedTopFour'] is False, excluded
+    assert excluded['hub']['primaryRoute'] == '@10', excluded
+    assert excluded['hub']['primaryLabel'] == 'Season Review', excluded
+    page.wait_for_function(
+        "()=>[...document.querySelectorAll('button')].some(x=>"
+        "x.offsetParent && /season review/i.test(x.innerText))",
+        timeout=15000)
+    page.evaluate(
+        "()=>[...document.querySelectorAll('button')].find(x=>"
+        "x.offsetParent && /season review/i.test(x.innerText)).click()")
+    page.wait_for_function("()=>GCC8.ui.view==='review'", timeout=15000)
+    review = page.evaluate("""() => ({
+      view: GCC8.ui.view,
+      route: window.GCCRoutes.lastRoute,
+      finalsStage: GCC.state.finals?.stage ?? null,
+      champion: GCC.state.champion?.abbr ?? null,
+      text: document.body.innerText,
+    })""")
+    assert review['view'] == 'review' and review['route'] == 'review', review
+    # CPU finals still resolved offscreen so the review/archive know
+    # the champion; the bracket screen is simply not shown first.
+    assert review['finalsStage'] == 'done' and review['champion'], review
+    assert 'Season 2008 Review' in review['text'], review['text'][:2000]
+    assert 'Finals Bracket' not in review['text'], review['text'][:2000]
     assert not errs, errs
     b.close()
 print('phase6_1046 OK', out, live, finished)
