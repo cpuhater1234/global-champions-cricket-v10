@@ -7,10 +7,20 @@ Unknown position returns null. Supplied-state shapes are checked
 first, then live state (PR #46): the fixture career resumes on the
 Season Hub route with hub/engine qualification matching, a crafted
 live recorded value decides by position, and replaying round 14
-through finishRegularSeason() records a real boolean decision.
+through finishRegularSeason() records a real boolean decision --
+including stale-boolean snapshots in both directions (stale false
+finishing 1st records true; stale true, in both
+state.qualifiedTopFour and state.finals.qualifiedTopFour, finishing
+6th records false).
+Restored decision routing (PR #46 final findings): a recorded
+qualified=true at 6th shows hub "Enter Finals" (@09) and clicking
+it enters the Finals Bracket without archiving the season; routing
+follows the engine decision, not the position.
 Excluded club (CodeRabbit Verify): forcing the fixture club to 6th
-and clicking "Season Review" opens the review directly (CPU finals
-resolved offscreen, champion known), not the Finals Bracket.
+with qualified=false and clicking "Season Review" opens the review
+directly (CPU finals resolved offscreen, champion known), not the
+Finals Bracket. The Greptile supplied-state-only thread is stale:
+these live checks are the verification.
 No page errors.
 """
 import json
@@ -67,21 +77,24 @@ with sync_playwright() as p:
     assert out['unknown'] is None and out['unknownCrafted'] is None, out
 
     # --- Live state: fixture career on the Season Hub route. ---
-    page.evaluate(
-        'v=>{localStorage.clear();for(const[k,x]of Object.entries(v))'
-        'if(k!=="gcc-active-tab")localStorage.setItem(k,x)}', SAVE)
-    page.reload(wait_until='domcontentloaded')
-    page.wait_for_function(
-        "()=>{const r=window.GCC8?.read;"
-        "if(r?.storageReady && !r.storageReady())return false;"
-        "const b=[...document.querySelectorAll('button')].find(x=>"
-        "x.innerText.trim().toLowerCase().startsWith('continue career'));"
-        "return !!b && !b.disabled}", timeout=15000)
-    page.evaluate(
-        "()=>[...document.querySelectorAll('button')].find(x=>"
-        "x.innerText.trim().toLowerCase().startsWith('continue career'))"
-        ".click()")
-    page.wait_for_function("()=>GCC8.ui.view==='season'", timeout=15000)
+    def continue_career(page, storage):
+        page.evaluate(
+            'v=>{localStorage.clear();for(const[k,x]of Object.entries(v))'
+            'if(k!=="gcc-active-tab")localStorage.setItem(k,x)}', storage)
+        page.reload(wait_until='domcontentloaded')
+        page.wait_for_function(
+            "()=>{const r=window.GCC8?.read;"
+            "if(r?.storageReady && !r.storageReady())return false;"
+            "const b=[...document.querySelectorAll('button')].find(x=>"
+            "x.innerText.trim().toLowerCase().startsWith('continue career'));"
+            "return !!b && !b.disabled}", timeout=15000)
+        page.evaluate(
+            "()=>[...document.querySelectorAll('button')].find(x=>"
+            "x.innerText.trim().toLowerCase().startsWith('continue career'))"
+            ".click()")
+        page.wait_for_function("()=>GCC8.ui.view==='season'", timeout=15000)
+
+    continue_career(page, SAVE)
     page.wait_for_function(
         "()=>window.GCCRoutes.lastRoute==='season' && "
         "window.GCCRoutes.lastViewModel?.postSeason", timeout=15000)
@@ -122,13 +135,14 @@ with sync_playwright() as p:
     }""")
     assert crafted == {'engine': False, 'hub': False}, crafted
 
-    # finishRegularSeason() recorded decision: replay round 14 from
-    # a stale crafted snapshot; the recorded value must become the
-    # engine's real boolean, matching hub and route view-model.
+    # finishRegularSeason() recorded decision, stale boolean false:
+    # replay round 14 finishing 1st; the stale false must not decide,
+    # the recorded value becomes the engine's real boolean true.
     finished = page.evaluate("""() => {
       const st = GCC.state;
       st.round = 13;
-      st.qualifiedTopFour = 'false';
+      st.qualifiedTopFour = false;
+      st.finals = {qualifiedTopFour: false};
       st.regularSeasonPosition = 6;
       GCC.playNextRound(false, false);
       return {
@@ -148,6 +162,104 @@ with sync_playwright() as p:
         "()=>window.GCCRoutes.lastRoute==='season' && "
         "window.GCCRoutes.lastViewModel?.postSeason?.qualifiedTopFour===true",
         timeout=15000)
+
+    # Stale boolean true, other outcome: replay round 14 with the
+    # ladder rigged so the user club finishes 6th whatever the last
+    # result; stale true in both snapshot places must not decide.
+    stale_true = page.evaluate("""() => {
+      const st = GCC.state;
+      const me = st.userClub.abbr;
+      const others = Object.keys(st.table).filter(a => a !== me);
+      others.forEach((abbr, i) => {
+        st.table[abbr].pts = i < 5 ? 40 - i : 0;
+      });
+      st.table[me].pts = 10;
+      st.round = 13;
+      st.qualifiedTopFour = true;
+      st.finals = {qualifiedTopFour: true};
+      st.regularSeasonPosition = 1;
+      GCC.playNextRound(false, false);
+      return {
+        round: st.round,
+        recorded: st.qualifiedTopFour,
+        recordedType: typeof st.qualifiedTopFour,
+        finalsRecorded: st.finals?.qualifiedTopFour ?? null,
+        position: st.regularSeasonPosition,
+        standings: GCC8.read.standings().map(r => r.club.abbr),
+        engine: GCC8.read.finalsQualification(),
+        hub: GCCSeasonHub.model().postSeason.qualifiedTopFour,
+      };
+    }""")
+    assert stale_true['round'] == 14, stale_true
+    assert stale_true['recordedType'] == 'boolean', stale_true
+    assert stale_true['recorded'] is False, stale_true
+    assert stale_true['finalsRecorded'] is None, stale_true
+    assert stale_true['position'] == 6, stale_true
+    assert stale_true['standings'][5] == 'SIX', stale_true
+    assert stale_true['engine'] is False and stale_true['hub'] is False, \
+        stale_true
+
+    # --- Restored qualified=true at 6th: Enter Finals, no archive. ---
+    restored = page.evaluate("""() => {
+      const st = GCC.state;
+      st.round = 14;
+      st.regularSeasonPosition = 6;
+      st.qualifiedTopFour = true;
+      st.finals = null;
+      delete st.champion;
+      GCC8.render();
+      return {
+        standings: GCC8.read.standings().map(r => r.club.abbr),
+        engine: GCC8.read.finalsQualification(),
+        hub: GCCSeasonHub.model().postSeason,
+        archived: !!(st.dynasty?.archivedYears?.[st.year]),
+        history: st.dynasty?.history?.length ?? 0,
+        text: document.body.innerText,
+      };
+    }""")
+    assert restored['standings'][5] == 'SIX', restored
+    # Hub display follows the decision too, not the 6th-place ladder.
+    assert 'FINALS QUALIFIED' in restored['text'].upper(), \
+        restored['text'][:2000]
+    assert 'ELIMINATED' not in restored['text'].upper(), \
+        restored['text'][:2000]
+    assert restored['engine'] is True, restored
+    assert restored['hub']['qualifiedTopFour'] is True, restored
+    assert restored['hub']['primaryRoute'] == '@09', restored
+    assert restored['hub']['primaryLabel'] == 'Enter Finals', restored
+    assert restored['archived'] is False, restored
+    page.wait_for_function(
+        "()=>[...document.querySelectorAll('button')].some(x=>"
+        "x.offsetParent && /enter finals/i.test(x.innerText))",
+        timeout=15000)
+    page.evaluate(
+        "()=>[...document.querySelectorAll('button')].find(x=>"
+        "x.offsetParent && /enter finals/i.test(x.innerText)).click()")
+    page.wait_for_function("()=>GCC8.ui.view==='finals'", timeout=15000)
+    entered = page.evaluate("""() => ({
+      view: GCC8.ui.view,
+      route: window.GCCRoutes.lastRoute,
+      finalsStage: GCC.state.finals?.stage ?? null,
+      archived: !!(GCC.state.dynasty?.archivedYears?.[GCC.state.year]),
+      history: GCC.state.dynasty?.history?.length ?? 0,
+      text: document.body.innerText,
+    })""")
+    assert entered['view'] == 'finals' and entered['route'] == 'finals', \
+        entered
+    assert entered['finalsStage'] == 'ready', entered
+    # Entering Finals must not archive the season on the way through.
+    assert entered['archived'] is False, entered
+    assert entered['history'] == restored['history'], entered
+    assert 'Finals' in entered['text'], entered['text'][:2000]
+    assert 'Season Review' not in entered['text'], entered['text'][:2000]
+
+    # Excluded case in a fresh context: the career save lives in
+    # IndexedDB, so a localStorage snapshot cannot rewind this page.
+    ctx2 = b.new_context(viewport={'width': 1280, 'height': 900})
+    page = ctx2.new_page()
+    page.on('pageerror', lambda e: errs.append(str(e)))
+    page.goto(URL, wait_until='domcontentloaded')
+    continue_career(page, SAVE)
 
     # --- Excluded club: Season Review must not show Finals first. ---
     excluded = page.evaluate("""() => {
@@ -197,4 +309,5 @@ with sync_playwright() as p:
     assert 'Finals Bracket' not in review['text'], review['text'][:2000]
     assert not errs, errs
     b.close()
-print('phase6_1046 OK', out, live, finished)
+print('phase6_1046 OK', out, live, finished, stale_true, restored,
+      entered['view'], entered['finalsStage'])
