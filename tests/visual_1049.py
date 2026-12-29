@@ -170,10 +170,10 @@ try:
                     assert metrics['top'] > metrics['headerBottom'], (
                         width, 'toast overlaps the header', metrics
                     )
-                    assert metrics['bottom'] <= 844 - 64, (
+                    assert metrics['bottom'] <= 844 - 96, (
                         width, 'toast overlaps the bottom navigation reserve', metrics
                     )
-                    assert metrics['cssBottom'].startswith('80px'), (
+                    assert metrics['cssBottom'].startswith('96px'), (
                         width, 'mobile toast does not respect the navigation/safe-area offset', metrics
                     )
                 else:
@@ -217,6 +217,28 @@ try:
                 print('FAIL', failures[-1])
             finally:
                 page.close()
+        # Safe-area term must exist in source CSS (computed style resolves env() away).
+        css = (ROOT / 'src' / 'styles' / 'shell1049.css').read_text(encoding='utf-8')
+        assert 'env(safe-area-inset-bottom, 0px)' in css, 'safe-area inset term missing from shell1049.css'
+        assert 'calc(96px + env(safe-area-inset-bottom, 0px))' in css, css
+        # Regression: scrolled How to play dialog footer must not sit under toast.
+        page = browser.new_page(viewport={'width': 390, 'height': 844})
+        try:
+            page.goto(f'http://127.0.0.1:{server.server_port}/', wait_until='domcontentloaded')
+            page.get_by_role('button', name='How to play', exact=True).click()
+            page.wait_for_timeout(300)
+            page.evaluate("() => { const d = document.querySelector('dialog[open]'); d.scrollTop = d.scrollHeight; }")
+            page.evaluate("() => GCC.toast('save warning')")
+            page.wait_for_timeout(150)
+            overlap = page.evaluate('''() => {
+              const t = document.querySelector('#toast').getBoundingClientRect();
+              const f = document.querySelector('dialog[open] footer').getBoundingClientRect();
+              return {toastBottom: t.bottom, footerTop: f.top, overlap: t.bottom - f.top};
+            }''')
+            assert overlap['overlap'] <= 0, ('toast overlaps dialog footer', overlap)
+            print('PASS v10.49 toast clears dialog footer', overlap)
+        finally:
+            page.close()
         browser.close()
 finally:
     server.shutdown()
