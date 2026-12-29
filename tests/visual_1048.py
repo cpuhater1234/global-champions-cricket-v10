@@ -13,7 +13,7 @@ Verifies at 1280x900, 390x844, and 320x700 against REAL computed backgrounds:
   (count derived dynamically from the DOM)
 - Explicit 11px shell floor classes compute >=11px (Playing XI shadow-root
   10px meta intentionally exempted)
-- Fixture Scorecard buttons right-align into a single x-coordinate column
+- Fixture Scorecard buttons right-align to each row's inner right edge
 - Locked 10.41 xiAdvisory() string appears verbatim on both the Season Hub
   brief and the Playing XI rail (single keeper advisory, no duplicate)
 - Real four-option XI bowling advisory reaches the Playing XI rail
@@ -255,13 +255,26 @@ with sync_playwright() as p:
 
         open_menu(page)
         assert click(page, 'fixtures'), (w, 'fixtures')
-        xs = page.evaluate(
+        alignments = page.evaluate(
             """()=>[...document.querySelectorAll('button')]
             .filter(e=>e.checkVisibility()&&e.innerText.trim()==='Scorecard')
-            .map(e=>Math.round(e.getBoundingClientRect().x))"""
+            .map(e=>{
+              const row=e.parentElement;
+              const rowStyle=getComputedStyle(row);
+              const buttonRight=e.getBoundingClientRect().right;
+              const rowRect=row.getBoundingClientRect();
+              const rowInnerRight=rowRect.right
+                -parseFloat(rowStyle.borderRightWidth)
+                -parseFloat(rowStyle.paddingRight);
+              return {buttonRight,rowInnerRight};
+            })"""
         )
-        assert len(xs) >= 10, (w, xs)
-        assert len(set(xs)) == 1, (w, 'scorecard x-column mismatch', xs)
+        assert len(alignments) >= 10, (w, alignments)
+        misaligned = [
+            item for item in alignments
+            if abs(item['buttonRight'] - item['rowInnerRight']) > 1
+        ]
+        assert not misaligned, (w, 'Scorecard buttons miss row inner right edge', misaligned)
         assert page.evaluate('()=>document.documentElement.scrollWidth') <= w, (w, 'fixtures overflow')
         if w in (1280, 320):
             maybe_shot(page, f'fixtures-{w}x{h}.png')
