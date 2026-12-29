@@ -233,6 +233,23 @@ try:
                     assert branches['problem'] == '', branches
                     assert 'only 5 bowling options covering 18 overs' in branches['advisory'], branches
                     assert branches['advisory'] in branches['warnings'], branches
+                    # Adapter pass-through: option count short (4 < 5) although
+                    # 20 overs are covered — unreachable via real workloads
+                    # (max 4 overs each), so stub the engine advisory and
+                    # assert the rail forwards it verbatim.
+                    adapter = page.evaluate("""() => {
+                      const original = GCC8.read.xiAdvisory;
+                      try {
+                        GCC8.read.xiAdvisory = () =>
+                          'Emergency XI advisory: only 4 bowling options covering 20 overs. The match can proceed.';
+                        return window.GCCPlayingXI
+                          .buildPlayingXIViewModel().pitchRail.advisoryWarnings;
+                      } finally {
+                        GCC8.read.xiAdvisory = original;
+                      }
+                    }""")
+                    assert any('4 bowling options covering 20 overs' in item
+                               for item in adapter), (width, adapter)
 
                 if SAVE_SHOTS and width <= 430:
                     SHOTS_DIR.mkdir(parents=True, exist_ok=True)
