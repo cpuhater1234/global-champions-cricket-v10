@@ -107,7 +107,7 @@ KEEPER_WALK = """()=>{const out=[];const walk=r=>{
 
 
 with sync_playwright() as p:
-    exe = os.environ.get('CHROMIUM') or '/usr/bin/chromium'
+    exe = os.environ.get('CHROMIUM')
     browser = p.chromium.launch(executable_path=exe, args=['--no-sandbox'])
 
     # 1) New-career pre-season screens
