@@ -1,0 +1,6 @@
+/* v10.35 detail defects: D8 geometric "In form" status dot.
+   Overrides playingXi1034.css without modifying frozen 10.34 files.
+   Replaces the text bullet glyph ("● ") with a 6px CSS circle centred
+   via inline-flex so it aligns optically with uppercase label text. */
+.gxi-form-positive,.gxi-tag.gxi-tone-positive{display:inline-flex;align-items:center;gap:5px}
+.gxi-form-positive::before,.gxi-tag.gxi-tone-positive::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--gcc-accent);font-size:0;vertical-align:0}

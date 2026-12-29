@@ -11,7 +11,7 @@ export type PlayerDossierTab = 'skills' | 'phases' | 'career' | 'management';
 
 export type PlayerRole = 'BAT' | 'WK' | 'AR' | 'BOWL';
 
-export type OvrTierBand = 'Elite' | 'Star' | 'Core' | 'Squad' | 'Fringe';
+export type OvrTierBand = 'Elite' | 'Good' | 'Fair' | 'Low';
 
 export interface PlayerIdentityHeader {
   playerId: number;

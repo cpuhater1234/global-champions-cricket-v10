@@ -1,0 +1,54 @@
+/* v10.38 live + hub density (Roadmap Phase 2+3).
+   Desktop: full worm collapsed by default behind its toggle; a compact
+   sparkline strip (recorded over totals only) sits above the fold.
+   Mobile (<=520px): compact live hero/panels, no overlap at 320/390,
+   44px targets preserved. Hub: manager-brief rows + denser metric strip. */
+
+/* --- Worm sparkline strip (collapsed state, all widths) --- */
+.gcc1038-spark{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:8px 12px;background:var(--gcc-surface-raised,var(--ink-2));
+  border:1px solid var(--gcc-border,var(--line));border-radius:var(--radius-md,8px)}
+.gcc1038-spark-label{font-family:var(--font-display);font-size:11px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--gcc-text-muted,var(--muted))}
+.gcc1038-spark svg{flex:1 1 160px;min-width:120px;height:36px;display:block}
+.gcc1038-spark-meta{font-size:12px;color:var(--gcc-text-muted,var(--muted));
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* --- Season Hub manager brief --- */
+.gcc1038-brief{list-style:none;margin:0;padding:0}
+.gcc1038-brief li{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;
+  padding:7px 12px;border-bottom:1px solid var(--pitch-divider);font-size:13px}
+.gcc1038-brief li:last-child{border-bottom:0}
+.gcc1038-brief b{flex:0 0 64px;font-family:var(--font-display);font-size:11px;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--gcc-semantic-interactive,#3ec6e0)}
+.gcc1038-brief span{min-width:0;overflow-wrap:anywhere}
+
+/* --- Hub metric strip: keep POSITION/RECORD/NRR on one row when narrow --- */
+@media (max-width:640px){
+  ._metricStrip_16eew_1767{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  ._metricCard_16eew_1773{padding:10px;min-width:0}
+  ._metricVal_16eew_1783{font-size:clamp(20px,7vw,30px)}
+}
+
+/* --- Mobile live compact (320/390): density without overlap --- */
+@media (max-width:520px){
+  header[class*="_hudBar_"]{padding:6px 10px;gap:6px}
+  ._broadcastHero_16eew_634{padding:10px}
+  ._broadcastHero_16eew_634 ._stack_klxu5_2{gap:6px}
+  ._cyanBanner_16eew_685{font-size:11px;padding:4px 8px;flex-wrap:wrap;max-width:100%}
+  ._liveSidesGrid_16eew_426{gap:8px}
+  ._liveSideRow_16eew_433{padding:8px 10px;gap:4px 8px}
+  ._liveSideName_16eew_461{font-size:15px}
+  ._scoreNumHero_16eew_411{font-size:clamp(26px,8.5vw,34px)}
+  ._contextLine_16eew_466{padding:5px 14px;font-size:12px;max-width:100%}
+  ._overRow_16eew_480{gap:4px}
+  ._termBar_16eew_592{gap:6px}
+  ._termBtn_16eew_598{min-height:44px;flex:1 1 auto}
+  ._listItem_16eew_388{padding:7px 10px;gap:4px 8px}
+  .gcc1038-spark{gap:8px;padding:7px 10px}
+  .gcc1038-spark svg{height:30px;flex-basis:110px}
+  .gcc1038-brief b{flex-basis:56px}
+}
+@media (prefers-reduced-motion:reduce){
+  .gcc1038-spark,.gcc1038-brief li{transition:none}
+}

@@ -2,14 +2,14 @@
 
 Cricket management game built around drafting, trades, team selection and seasons from 2008 to 2026. A fan project with real player and club names.
 
-**Play now:** [Unified 10.34](releases/playable/GCC-Unified-10.34.html) on `develop` is the current build. Download the raw HTML to play. For local HTTP testing run `python -m http.server 3000 --bind 127.0.0.1 --directory releases/playable` and open http://127.0.0.1:3000/GCC-Unified-10.34.html. Use a separate browser profile for experiments. Builds on the same origin share career storage (`gcc-save-v10`).
+**Play now:** [Unified 10.48](https://github.com/cpuhater1234/global-champions-cricket-v10/releases/latest) is the current release (v1.1). Download `GCC-Unified-10.48.html` from the release assets, or use the [repository copy](releases/playable/GCC-Unified-10.48.html). For local HTTP testing run `python -m http.server 3000 --bind 127.0.0.1 --directory releases/playable` and open http://127.0.0.1:3000/GCC-Unified-10.48.html. Use a separate browser profile for experiments. Builds on the same origin share career storage (`gcc-save-v10`).
 
-**Release state:** `main` holds v10.25, tagged and released. Versions 10.26-10.34 are merged on `develop` only and are not tagged or released; they will be promoted to `main` at a milestone worth sharing. Playable builds are pinned in `SHA256SUMS`.
+**Release state:** `main` holds v1.1 (the 10.48 build). Versions 10.35-10.48 are included (10.43 was parked; Phase 6 began in 10.45). The v1.1 GitHub Release ships `GCC-Unified-10.48.html` and `SHA256SUMS`; playable builds are pinned in `SHA256SUMS`.
 
 ## Branches
 
-- `main` - released baseline (v10.25).
-- `develop` - tested features collect here before release; current version 10.34.
+- `main` - released baseline (v1.1, the 10.48 build).
+- `develop` - tested features collect here before release; current version 10.48.
 - Short-lived feature/fix branches are reviewed by pull request against `develop` and squash-merged.
 
 ## Build and verify
@@ -18,7 +18,7 @@ Use Node 22, Python 3.12 and Chromium. From the repository root run
 
 ```sh
 npm ci --ignore-scripts
-python -m pip install playwright==1.55.0
+python -m pip install playwright==1.55.0 pyyaml==6.0.2
 python -m playwright install chromium
 bash scripts/check.sh
 ```
@@ -27,9 +27,59 @@ Set CHROMIUM to a local browser executable to use an existing Chromium installat
 
 Each version is built by a versioned builder (`scripts/build10XX.py`) that transforms the previous playable HTML with exact, asserted string replacements and swaps in new versioned adapter/style sources (`src/adapters/*10XX.js`, `src/styles/*10XX.css`); earlier releases stay byte-identical and frozen. `scripts/check.sh` rebuilds every version, verifies `SHA256SUMS`, typechecks `contracts/` and runs the browser tests. Generated 10.6-10.16 rebuilds are gitignored and unpinned by design. Original modular JSX sources are unavailable; the engine is the minified `src/engine/build8.js` lineage embedded in the playable HTML.
 
-Read [the integration contract](contracts/integration.md), [the design system](docs/design-system.md) and [build reconciliation](docs/reconciliation.md) (historical). The engine owns cricket calculations, eligibility, standings and progression; screens consume read-only view-models and named actions. Full GameHost conversion, a complete 19-season stress run and cross-browser testing remain open.
+Read [the integration contract](contracts/integration.md), [the design system](docs/design-system.md) and [build reconciliation](docs/reconciliation.md) (historical). The text floor is 11px on shell screens; Playing XI labels stay at 10px per docs/design-system.md. The engine owns cricket calculations, eligibility, standings and progression; screens consume read-only view-models and named actions. GameHost boundary landed in 10.47 (screen conversion and monolith split remain); a complete 19-season stress run and cross-browser testing remain open.
 
 ## Versions
+
+### Unified 10.48
+
+[Download the playable v10.48 HTML](https://github.com/cpuhater1234/global-champions-cricket-v10/releases/latest/download/GCC-Unified-10.48.html).
+
+Bolt visual pass: AA contrast fixes on Signing Window DECLINED count (`--gcc-alert-on-paper: #9e331f`) and Draft Room `0/15` Squad Balance badge (`Wn()` contrast solver); 44px minimum height on all Draft Room player-name buttons; right-aligned fixture Scorecard column across 320/390/1280; single Playing XI keeper advisory preserving the locked `10.41` `Emergency XI advisory:` sentence (including `oversCapacity < 20` cover); restored Next match callout; removed literal `+` suffix on the KEEPER row. Evidence in `docs/bolt-10.48/`.
+
+### Unified 10.47
+
+[Download the playable v10.47 HTML](releases/playable/GCC-Unified-10.47.html).
+
+Phase 6 slice 3: GameHost boundary inventory + first safe extraction. Frozen `window.GCCGameHost` (`contracts/GameHost.ts`) delegates routes, view-models and actions to the route registry bridge and emits route/action events. No game rules, save format or screen behaviour changed. Evidence in `docs/phase6-10.47/`.
+
+### Unified 10.46
+
+[Download the playable v10.46 HTML](releases/playable/GCC-Unified-10.46.html).
+
+Phase 6 slice 2: qualification snapshot authority (trivial PR #34
+architecture note). Engine `finalsQualification()` is the single
+authority; recorded decisions count only as real booleans, crafted
+truthy values fall through to position vs qualifier count; UI and
+Season Hub delegate/fallback strict-boolean only; post-season
+routing and hub displays follow the engine decision (restored
+qualified=true at 6th enters Finals, never archived). Actions
+guard: superseded PR verify runs cancelled, artifact retention
+capped by test. Evidence in `docs/phase6-10.46/`. No save format
+change.
+
+### Unified 10.45
+
+[Download the playable v10.45 HTML](releases/playable/GCC-Unified-10.45.html).
+
+Phase 6 slice 1: route registry as data (15 routes + 6 aliases, frozen),
+route bridge consumes it; PR #25 desktop form-pill remainder fixed and
+test-asserted. Evidence in `docs/phase6-10.45/`; limited master-gate smoke
+(title/hub/stats/leaders/ladder/fixtures/Playing XI) in `docs/master-gate-10.45/`. No save format or game rules changed.
+
+### Unified 10.44
+
+[Download the playable v10.44 HTML](releases/playable/GCC-Unified-10.44.html).
+
+Season Hub density: deduped brief/fixtures/results/ladder from recorded
+engine state. Evidence in `docs/hub-density-10.44/`.
+
+### Unified 10.42
+
+[Download the playable v10.42 HTML](releases/playable/GCC-Unified-10.42.html).
+
+Every-screen audit polish, retirement-farewell crash fix, 10.34 save
+migration and stress tests. Audit screenshots are regenerated locally by `tests/audit_1042.py` (not committed).
 
 ### Unified 10.34
 

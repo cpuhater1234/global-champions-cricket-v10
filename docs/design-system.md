@@ -35,7 +35,7 @@ only with a migration note here.
 | Text muted | `--gcc-text-muted` | `#9aadc2` | Meta/descriptors on dark (≥4.5:1 on base). |
 | Accent (league) | `--gcc-accent` | `#3ec6e0` | Eyebrows, links, positive emphasis, selection. |
 | Accent soft | `--gcc-accent-soft` | `#7ad7e8` | Accent text on dark (≥4.5:1). |
-| Focus | `--gcc-focus-ring-dark/-light` | `#0c151c` + `#e7a842` | **Two-colour ring, 3px dark outline + gold halo, everywhere.** Cyan/gold alone are ~1.8–2:1 on paper (fail 3:1 non-text); dark band contrasts paper, gold band contrasts indigo. Fixes a v10.27 fault (cyan focus on paper rail). |
+| Focus | `--gcc-focus-ring-dark/-light` | `#0c151c` + `#e7a842` | **Two-colour ring everywhere: 3px solid dark (`#0c151c`) outline at 0 offset, gold (`#e7a842`) halo via `box-shadow: 0 0 0 5px`.** Dark outline contrasts paper, gold halo contrasts indigo. Cyan/gold alone are ~1.8-2:1 on paper (fail 3:1 non-text); the dark outline fixes a v10.27 fault (cyan focus on paper rail). Canonical implementation: `src/styles/shell1041.css`; mirrored in the Playing XI shadow root. |
 | Primary CTA (league) | `--gcc-cta-bg` | `#e7a842` | Gold when no club context. |
 | Primary CTA (club) | `--gcc-club` | club `c` | Club fill with contrast-solved `--gcc-on-club` text (≥4.5:1, all clubs incl. Stars). |
 | Advisory/blocker | `--gcc-alert` | `#c75649` | Clay, advisories and blockers only. Text form `--gcc-alert-text #e07a6e` on dark. |
@@ -78,7 +78,8 @@ not per-screen values. Touch targets ≥44×44px, always.
 
 ## Components (inventory + states)
 
-Button (primary/ghost/secondary/icon; hover, focus-visible gold 3px,
+Button (primary/ghost/secondary/icon; hover, focus-visible two-colour
+ring — 3px dark outline at 0 offset + 5px gold halo, see Colour roles —
 disabled token), Pill (ready/incomplete/info), Tag (positive/neutral/alert,
 WK), Table row (hover raised, selected club stripe, out-of-role clay),
 Paper rail (header, balance well, callout advisory/blocker, bench rows,
@@ -128,6 +129,15 @@ Playing XI sheet had no tier-coloured elements in v10.32; v10.34 adds row OVR (d
 
 Team Analysis and draft analysis bars carry ticks at 65, 80 and 90, drawn above the fill.
 Bars are `value / 99` wide (engine meter default `max=99`), so ticks sit at 65/99, 80/99 and 90/99.
+
+### One-job-per-hue contract (v10.37)
+
+Cyan/teal = interactive selection, active tab, WK pill, elite tier. Green =
+positive/win/In-form dot/ready. Gold = primary CTA, silverware, current-user
+highlight, focus halo. Clay/red = loss, wicket, unavailable/injury,
+destructive. Muted slate = secondary metadata/inactive. Semantic tokens
+`--gcc-semantic-*` in `shell1037.css` name these roles; screens must not
+reassign a hue to a second job.
 
 ### Cyan
 
@@ -188,3 +198,34 @@ Deferred from v10.31, resolved in v10.33 (engine ownership):
 - [ ] Reduced-motion: transitions removed.
 - [ ] Dialogs scoped by `data-dialog`; neighbouring dialogs unaffected.
 - [ ] Screenshots (desktop/320/dialog/hover) reviewed before merge.
+
+### Live + hub density (v10.38)
+
+Full worm collapsed by default; sparkline of recorded over totals above
+the fold, Show/Hide Worm toggle with `aria-expanded`. Season Hub rail:
+Manager Brief / Next Fixtures / Recent Results / Ladder Mini from recorded
+state only (`hubBrief`), no duplicated headings or latest-result repeats.
+Mobile live compact at 320/390 with no overlap; hub metric strip one row.
+
+## v10.39 secondary screens
+One Selector's Sheet table language (rank, tabular-nums, sticky header,
+top-four cut), canonical rating tiers elite/good/fair/low — gold stays
+CTA/silverware only. Empty states are designed, never bare grids.
+
+## v10.40 QA + accessibility
+Bowling cover (20 legal overs, ≥5 options) and recognised keeper
+(keeping ≥65) enforced in engine, with emergency routes when the
+available squad itself cannot comply (injury softlock guard),
+`xiProblem`. One tier scale 90/80/65 and one naming scheme: engine
+`elite/strong/sound/weak` maps 1:1 to UI `elite/good/fair/low`; no
+letter tiers. One form vocabulary
+(In form / Finding rhythm / Steady / Quiet spell / Searching for form).
+Skip link, heading guarantee, two-colour focus ring (3px dark outline at
+0 offset + 5px gold halo — Colour roles; mirrored in the Playing XI
+shadow root), 44px table targets, global error banner, save-size
+warning, forced-colours. Firefox/WebKit smoke (`qa_1040.py`) and
+`remainders_1041.py`'s CSP, icon fallback, focus-ring, shadow-parity and
+Hampshire `#f3d400` relative-OKLCH clamp / `color-mix` fallback checks
+run across Chromium, Firefox and WebKit; CI installs all three engines
+and sets `GCC_REQUIRE_BROWSERS=1` so a missing browser fails the run
+instead of skipping.

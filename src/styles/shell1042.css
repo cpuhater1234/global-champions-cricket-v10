@@ -1,0 +1,9 @@
+/* v10.42 every-screen audit fixes: no clipped stats columns at 320px,
+   consistent fixture actions, minimum readable microcopy. */
+@media (max-width:520px){
+  table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table th,table td{white-space:nowrap}
+  table td:first-child,table th:first-child{white-space:normal;min-width:104px}
+}
+/* The one class under the 11px floor. The span prefix outranks the module class, which loads later. */
+span[class*=_wireBadge_]{font-size:11px}

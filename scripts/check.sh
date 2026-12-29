@@ -33,6 +33,19 @@ python scripts/build1031.py
 python scripts/build1032.py
 python scripts/build1033.py
 python scripts/build1034.py
+python scripts/build1035.py
+python scripts/build1036.py
+python scripts/build1037.py
+python scripts/build1038.py
+python scripts/build1039.py
+python scripts/build1040.py
+python scripts/build1041.py
+python scripts/build1042.py
+python scripts/build1044.py
+python scripts/build1045.py
+python scripts/build1046.py
+python scripts/build1047.py
+python scripts/build1048.py
 sha256sum -c SHA256SUMS
 node_modules/.bin/tsc --strict --noEmit tests/verify.ts
 for c in \
@@ -49,7 +62,9 @@ for c in \
   contracts/ConfirmationsGuidesViewModel.ts \
   contracts/TitleViewModel.ts \
   contracts/ChooseClubViewModel.ts \
-  contracts/SigningWindowViewModel.ts
+  contracts/SigningWindowViewModel.ts \
+  contracts/FinalsViewModel.ts \
+  contracts/GameHost.ts
 do
   node_modules/.bin/tsc --strict --noEmit "$c"
 done
@@ -91,3 +106,22 @@ done
 
 python tests/toast_visible.py
 python tests/rain_shortened.py
+python tests/defects_1035.py releases/playable/GCC-Unified-10.35.html
+python tests/defects_1035.py releases/playable/GCC-Unified-10.36.html
+python tests/quick_1037.py
+python tests/density_1038.py
+python tests/secondary_1039.py
+python tests/qa_1040.py
+python tests/remainders_1041.py
+python tests/audit_1042.py
+python tests/retirement_farewell_1042.py
+python tests/migration_1034_1042.py
+python tests/hub_density_1044.py
+python tests/phase6_1045.py
+python tests/master_gate_1045.py
+python tests/phase6_1046.py
+python tests/phase6_1047.py
+python tests/visual_1048.py
+python tests/actions_guard.py
+python tests/full.py
+# stress_migration_1042.py standalone (seed-variable duration)
