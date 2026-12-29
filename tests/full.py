@@ -12,24 +12,34 @@ url='http://127.0.0.1:'+str(server.server_port)
 # Full-loop smoke on the current playable: new career, draft, XI,
 # 14 rounds, save, reload, Continue. Wired into scripts/check.sh.
 # Retarget `game` when the current version moves.
-game=Path('releases/playable/GCC-Unified-10.47.html')
+game=Path('releases/playable/GCC-Unified-10.48.html')
 def click(t):
  page.get_by_role('button',name=t).first.click(timeout=10000)
  page.wait_for_timeout(240)
+def wait_for_ready_button(name):
+ page.wait_for_function(
+  """n=>{const ready=window.GCC8?.read?.storageReady;
+  if(typeof ready!=='function'||!ready())return false;
+  return [...document.querySelectorAll('button')].some(b=>
+   b.checkVisibility()&&b.innerText.trim().toLowerCase().startsWith(n)&&!b.disabled)}""",
+  arg=name.lower(),timeout=15000)
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=__import__('os').environ.get('CHROMIUM'),args=['--no-sandbox'])
  page=b.new_page()
  errors=[]
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.on('console',lambda m:print(m.text[:230]) if m.type=='error' else None)
- file=game;page.goto(url)
+ file=game;page.goto(url);wait_for_ready_button('new career')
  for t in ['New career','Meet the franchises','Reveal All','Choose your club']:click(t)
  def info():
   print([s[:35] for s in page.locator('button:visible').all_text_contents()][-12:])
  print(page.evaluate("""()=>{let g=GCC,s=g.state;g.selectClub(0);g.confirmClub();g.skipRecruitment();g.setupDraft();g.skipDraftReveal();g.beginDraft();
  for(let k=0;k<16;k++){g.skipToMyPick();if(s.pickIndex>=120)break;const p=s.pool.filter(p=>p.available&&!p.draftedBy&&!p.dynastyRetired).sort((a,b)=>b.overall-a.overall)[0];g.userDraft(p.id)}
  g.enterTeamRoom();return [s.pickIndex,s.xi.length,Object.keys(g).filter(k=>/xi|pick|best|round/i.test(k))]}"""))
- print(page.evaluate("""()=>{let g=GCC,s=g.state;g.selectRecommendedXI();g.startSeason();for(let n=0;n<14;n++)g.playNextRound(false,false);return [s.round,s.xi.length,s.results.length,Object.keys(GCC8).filter(k=>/save/i.test(k))]}"""))
+ print(page.evaluate("""()=>{let g=GCC,s=g.state;g.selectRecommendedXI();g.startSeason();return [s.round,s.xi.length,s.results.length,s.fullSchedule.length]}"""))
+ page.wait_for_function("()=>GCC.state.fullSchedule.length===14")
+ print(page.evaluate("""()=>{let g=GCC,s=g.state;for(let n=0;n<14;n++)g.playNextRound(false,false);return [s.round,s.xi.length,s.results.length,Object.keys(GCC8).filter(k=>/save/i.test(k))]}"""))
+ page.wait_for_function("()=>GCC.state.round===14&&GCC.state.results.length===14")
  # Bounded wait for autosave to finish (not a fixed sleep): save not
  # pending, save succeeded, stored value present and stable, so the
  # storage read and reload below cannot outrun the final save.
@@ -44,7 +54,8 @@ with sync_playwright() as p:
   "return Date.now()-window.__gccSaveStableAt>1000}",
   timeout=15000)
  print(page.evaluate("""()=>{let s=GCC8_SAVE_CODEC.parse(localStorage.getItem('gcc-save-v10'));return [s.currentScreen,s.state.round,s.state.results.map(r=>r.homeInnings?.deliveries?.length)]}"""))
- page.reload();click('Continue career');page.wait_for_timeout(500)
+ page.reload();wait_for_ready_button('continue career');click('Continue career')
+ page.wait_for_function("()=>GCC.state.round===14")
  print(page.evaluate("GCC.state.round"),page.locator('body').inner_text()[:130])
  assert page.evaluate("GCC.state.round") == 14
  final=page.evaluate("""()=>{let g=GCC,s=g.state;return [s.results.length,localStorage.getItem('gcc-save-v10').length,s.results.every(r=>r.status==='noResult'||GCC8_DELIVERY.validResult(r,new Set(s.pool.map(p=>p.id))))]}""")

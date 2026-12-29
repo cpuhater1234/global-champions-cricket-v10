@@ -72,5 +72,6 @@ rate-limited/skipped review never clears a finding by itself.
 - Phase 6 remainder: GameHost conversion, monolith split.
 - Trivial PR #34 architecture note (engine qualification snapshot
   authority over Season Hub recommendation) still open.
-- Parked PR #37 (`feat/v10.43-audit-remainders`, head `408ab24`)
-  untouched until Tom lifts the park; v10.43 reserved for Phase 6.
+- PR #37 (`feat/v10.43-audit-remainders`, head `408ab24`) closed unmerged;
+  its carry-overs (Scorecard alignment, single keeper advisory preserving
+  locked `10.41` `xiAdvisory()`, and `Next match` restore) are reimplemented in v10.48.

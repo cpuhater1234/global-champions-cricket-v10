@@ -1,0 +1,41 @@
+/* v10.48 Bolt visual pass: shell/screen consistency.
+   Leaves src/styles/shell1044.css and src/styles/tokens.css untouched so
+   10.44-10.47 rebuild byte-identical and SHA256SUMS stays intact. */
+
+:root {
+  /* On-paper alert token: #e56f46 on #f3efe5 was 2.73:1; #9e331f is 6.21:1
+     (clears AA 4.5:1 for normal text and 3:1 for large text). The inline
+     DECLINED style is rewritten in scripts/build1048.py so no !important
+     is needed. */
+  --gcc-alert-on-paper: #9e331f;
+}
+
+/* Choose Club home-ground blurb inside the cream paper aside ONLY
+   (aside._franchiseDetail_ is rgb(243, 239, 229); #acb6b6 was 1.81:1).
+   Dark _franchiseCard_ (#121f29) and _franchiseHead_ (#0c151c) muted text
+   stays untouched at 8.07:1+. */
+aside[class*=_franchiseDetail_] p[class*=_muted_] {
+  color: var(--gcc-on-paper-muted);
+}
+
+/* Draft Room player-name buttons: desktop was 20px tall (44px only <=768px). */
+button[class*=_inspectBtn_] {
+  min-height: 44px;
+}
+
+/* Fixture Scorecard buttons right-align into one column across widths
+   (reimplemented from closed PR #37 / feat/v10.43-audit-remainders). */
+[class*=_listItem_] > button[class*=_btn_] {
+  margin-left: auto;
+}
+
+/* Explicit 11px floor for verified sub-11px shell metadata labels.
+   Playing XI shadow-root 10px meta is intentionally untouched. */
+div[class*=_careerStatus_],
+span[class*=_mastheadSub_],
+span[class*=_traitPill_],
+span[class*=_condBand_],
+span[class*=_statBoxLabel_],
+span[class*=_coverageLabel_] {
+  font-size: 11px;
+}
