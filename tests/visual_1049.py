@@ -185,28 +185,54 @@ try:
                 assert not errors, (width, 'unexpected page errors', errors)
 
                 if width == 1280:
-                    # The historic rail test covered this pass-through branch,
-                    # where option count is short although 20 overs are covered.
+                    # Real-engine advisory: construct an XI with exactly five
+                    # bowling options whose workloads total 18 overs, and make
+                    # it the whole squad so the emergency route lodges it.
                     branches = page.evaluate("""() => {
-                      const original = GCC8.read.xiAdvisory;
+                      const abbr = GCC.state.userClub.abbr;
+                      const originalTeam = [...GCC.state.teams[abbr]];
+                      const originalXI = [...GCC.state.xi];
+                      const originalOrder = [...(GCC.state.battingOrder || [])];
                       try {
-                        GCC8.read.xiAdvisory = () =>
-                          'Emergency XI advisory: only 5 bowling options covering 18 overs. The match can proceed.';
-                        const a = window.GCCPlayingXI
-                          .buildPlayingXIViewModel().pitchRail.advisoryWarnings;
-                        GCC8.read.xiAdvisory = () =>
-                          'Emergency XI advisory: only 4 bowling options covering 20 overs. The match can proceed.';
-                        const b = window.GCCPlayingXI
-                          .buildPlayingXIViewModel().pitchRail.advisoryWarnings;
-                        return {a, b};
+                        const pool = GCC.state.pool;
+                        const workload = p => GCC_RATINGS.bowlingWorkload(p);
+                        // Workloads are 0 or 4 in the pool, so cap one bowler
+                        // at 2 overs (restored below) for a real 5-option,
+                        // 18-over XI through the engine, not a stubbed advisory.
+                        const five = pool.filter(p => workload(p) > 0).slice(0, 5);
+                        if (five.length !== 5) throw new Error('Fewer than five bowlers in pool');
+                        var capped = five[4];
+                        var originalMaxOvers = capped.maxOvers;
+                        capped.maxOvers = 2;
+                        const rest = pool.filter(p => workload(p) === 0 && !five.includes(p))
+                          .sort((x, y) => (y.keeping || 0) - (x.keeping || 0));
+                        if (!rest.length || Number(rest[0].keeping || 0) < 65) {
+                          throw new Error('No recognised keeper among non-bowlers');
+                        }
+                        const testXI = [...five, ...rest.slice(0, 6)].map(p => p.id);
+                        if (new Set(testXI).size !== 11) throw new Error('Test XI not 11 unique');
+                        GCC.state.teams[abbr] = testXI;
+                        GCC.state.xi = testXI;
+                        GCC.state.battingOrder = [...testXI];
+                        return {
+                          problem: GCC8.read.xiProblem(),
+                          advisory: GCC8.read.xiAdvisory(),
+                          warnings: window.GCCPlayingXI
+                            .buildPlayingXIViewModel().pitchRail.advisoryWarnings,
+                          options: five.length,
+                          cover: five.reduce((sum, p) => sum + workload(p), 0),
+                        };
                       } finally {
-                        GCC8.read.xiAdvisory = original;
+                        if (typeof capped !== 'undefined') capped.maxOvers = originalMaxOvers;
+                        GCC.state.teams[abbr] = originalTeam;
+                        GCC.state.xi = originalXI;
+                        GCC.state.battingOrder = originalOrder;
                       }
                     }""")
-                    assert any('5 bowling options covering 18 overs' in item
-                               for item in branches['a']), (width, branches)
-                    assert any('4 bowling options covering 20 overs' in item
-                               for item in branches['b']), (width, branches)
+                    assert branches['options'] == 5 and branches['cover'] == 18, branches
+                    assert branches['problem'] == '', branches
+                    assert 'only 5 bowling options covering 18 overs' in branches['advisory'], branches
+                    assert branches['advisory'] in branches['warnings'], branches
 
                 if SAVE_SHOTS and width <= 430:
                     SHOTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -232,7 +258,13 @@ try:
             toast = page.locator('#toast')
             expect(toast).to_have_text('save warning')
             expect(toast).to_be_visible()
-            page.wait_for_timeout(150)
+            page.wait_for_function('''() => new Promise(resolve => {
+              requestAnimationFrame(() => requestAnimationFrame(() => {
+                const t = document.querySelector('#toast')?.getBoundingClientRect();
+                const f = document.querySelector('dialog[open] footer')?.getBoundingClientRect();
+                resolve(Boolean(t && f && t.width > 0 && t.height > 0 && f.height > 0));
+              }));
+            })''')
             overlap = page.evaluate('''() => {
               const t = document.querySelector('#toast').getBoundingClientRect();
               const f = document.querySelector('dialog[open] footer').getBoundingClientRect();
