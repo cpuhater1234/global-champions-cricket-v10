@@ -7,6 +7,8 @@
   }
 }
 
+/* 80px reserve: there is no fixed bottom navigation; this keeps the toast
+   clear of bottom-edge controls/content on phones. */
 @media (max-width: 560px) {
   #toast {
     inset: auto 16px calc(80px + env(safe-area-inset-bottom, 0px));
