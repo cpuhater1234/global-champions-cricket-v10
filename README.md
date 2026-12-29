@@ -33,7 +33,7 @@ Read [the integration contract](contracts/integration.md), [the design system](d
 
 ### Unified 10.48
 
-[Download the playable v10.48 HTML](https://github.com/cpuhater1234/global-champions-cricket-v10/releases/latest/download/GCC-Unified-10.48.html).
+[Download the playable v10.48 HTML](https://github.com/cpuhater1234/global-champions-cricket-v10/releases/download/v1.1/GCC-Unified-10.48.html).
 
 Bolt visual pass: AA contrast fixes on Signing Window DECLINED count (`--gcc-alert-on-paper: #9e331f`) and Draft Room `0/15` Squad Balance badge (`Wn()` contrast solver); 44px minimum height on all Draft Room player-name buttons; right-aligned fixture Scorecard column across 320/390/1280; single Playing XI keeper advisory preserving the locked `10.41` `Emergency XI advisory:` sentence (including `oversCapacity < 20` cover); restored Next match callout; removed literal `+` suffix on the KEEPER row. Evidence in `docs/bolt-10.48/`.
 
