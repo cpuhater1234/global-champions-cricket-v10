@@ -1,0 +1,14 @@
+/* v10.49 phone fixture labels and toast placement. */
+@media (max-width: 390px) {
+  span[class*="_wireBadge_"] {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 560px) {
+  #toast {
+    inset: auto 16px calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+}
