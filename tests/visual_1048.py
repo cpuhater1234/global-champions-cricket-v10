@@ -16,8 +16,7 @@ Verifies at 1280x900, 390x844, and 320x700 against REAL computed backgrounds:
 - Fixture Scorecard buttons right-align into a single x-coordinate column
 - Locked 10.41 xiAdvisory() string appears verbatim on both the Season Hub
   brief and the Playing XI rail (single keeper advisory, no duplicate)
-- Both engine bowling-cover advisory branches tested (5 opts / 18 overs AND
-  options short with >=20 overs)
+- Real four-option XI bowling advisory reaches the Playing XI rail
 - Literal ' +' suffix removed from Match Sheet KEEPER row; Next match callout
   restored showing GCC8.nextCommitment()
 - Optional: set SAVE_SHOTS=1 to write screenshots to docs/visual-10.48/
@@ -82,6 +81,32 @@ def click(page, prefix):
     return ok
 
 
+def wait_for_ready_button(page, prefix):
+    page.wait_for_function(
+        """n => {
+          const ready = window.GCC8?.read?.storageReady;
+          if (typeof ready !== 'function' || !ready()) return false;
+          return [...document.querySelectorAll('button')].some(b =>
+            b.checkVisibility() &&
+            b.innerText.trim().toLowerCase().startsWith(n) &&
+            !b.disabled);
+        }""",
+        arg=prefix.lower(),
+        timeout=15000,
+    )
+
+
+def assert_font_floor(page, selector, width, screen):
+    sizes = page.evaluate(
+        """s => [...document.querySelectorAll(s)]
+          .filter(e => e.checkVisibility())
+          .map(e => parseFloat(getComputedStyle(e).fontSize))""",
+        selector,
+    )
+    assert sizes, (width, screen, selector, 'no visible elements')
+    assert min(sizes) >= 11, (width, screen, selector, sizes)
+
+
 def open_menu(page):
     page.evaluate(
         """()=>{const b=document.querySelector('[class*=_hudMenuToggle_]');
@@ -116,16 +141,11 @@ with sync_playwright() as p:
         errs = []
         page.on('pageerror', lambda e: errs.append(str(e)))
         page.goto(URL, wait_until='domcontentloaded')
-        page.wait_for_timeout(400)
+        wait_for_ready_button(page, 'new career')
 
         # Title 11px floor checks
         for sel in ['div[class*=_careerStatus_]', 'span[class*=_mastheadSub_]']:
-            sz = page.evaluate(f"""()=>{{
-              const e=document.querySelector('{sel}');
-              return e&&e.checkVisibility()?parseFloat(getComputedStyle(e).fontSize):null;
-            }}""")
-            if sz is not None:
-                assert sz >= 11, (w, sel, sz)
+            assert_font_floor(page, sel, w, 'title')
         maybe_shot(page, f'title-{w}x{h}.png')
 
         # Choose Club
@@ -158,10 +178,7 @@ with sync_playwright() as p:
             assert contrast(item['fg'], item['bg']) >= 4.5, (w, 'dark muted contrast', item)
 
         for sel in ['span[class*=_traitPill_]', 'span[class*=_condBand_]']:
-            sizes = page.evaluate(f"""()=>[...document.querySelectorAll('{sel}')]
-              .filter(e=>e.checkVisibility()).map(e=>parseFloat(getComputedStyle(e).fontSize))""")
-            for sz in sizes:
-                assert sz >= 11, (w, sel, sz)
+            assert_font_floor(page, sel, w, 'choose club')
         maybe_shot(page, f'choose-club-{w}x{h}.png')
 
         # Signing Window
@@ -180,9 +197,9 @@ with sync_playwright() as p:
         assert declined, (w, 'DECLINED statBoxValue with --gcc-alert-on-paper not found')
         assert contrast(declined['fg'], declined['bg']) >= 4.5, (w, 'DECLINED contrast', declined)
 
-        for sz in page.evaluate("""()=>[...document.querySelectorAll('span[class*=_statBoxLabel_]')]
-          .filter(e=>e.checkVisibility()).map(e=>parseFloat(getComputedStyle(e).fontSize))"""):
-            assert sz >= 11, (w, 'statBoxLabel', sz)
+        assert_font_floor(
+            page, 'span[class*=_statBoxLabel_]', w, 'signing window'
+        )
         maybe_shot(page, f'signing-window-{w}x{h}.png')
 
         # Draft Room
@@ -206,9 +223,7 @@ with sync_playwright() as p:
         if w == 1280:
             assert any('/15' in c['text'] for c in crests), ('0/15 badge not checked', crests)
 
-        for sz in page.evaluate("""()=>[...document.querySelectorAll('span[class*=_coverageLabel_]')]
-          .filter(e=>e.checkVisibility()).map(e=>parseFloat(getComputedStyle(e).fontSize))"""):
-            assert sz >= 11, (w, 'coverageLabel', sz)
+        assert_font_floor(page, 'span[class*=_coverageLabel_]', w, 'draft room')
 
         rows = page.evaluate("""()=>[...document.querySelectorAll('button[class*=_inspectBtn_]')]
           .filter(e=>e.checkVisibility())
@@ -231,7 +246,7 @@ with sync_playwright() as p:
             SAVE,
         )
         page.reload(wait_until='domcontentloaded')
-        page.wait_for_timeout(600)
+        wait_for_ready_button(page, 'continue career')
         assert click(page, 'continue career'), (w, 'continue career')
         page.wait_for_function("()=>GCC8.ui.view==='season'")
         expected_adv = page.evaluate('()=>GCC8.read.xiAdvisory()')
@@ -279,24 +294,48 @@ with sync_playwright() as p:
         assert 'Next match' in leaves, (w, 'Next match heading missing')
         assert commitment in leaves, (w, 'nextCommitment missing from Next match callout', commitment)
 
-        # Verify BOTH bowling-cover branches of engine xiAdvisory() flow
-        # cleanly through buildPlayingXIViewModel without dropping or duplicating:
-        # Branch A: 5 bowling options, 18 overs cover (< 20)
-        # Branch B: 4 bowling options (< minBowlingOptions=5), 20+ overs cover
-        branches = page.evaluate("""()=>{
-          const origAdv = GCC8.read.xiAdvisory;
-          try {
-            GCC8.read.xiAdvisory = () => 'Emergency XI advisory: only 5 bowling options covering 18 overs. The match can proceed.';
-            const a = window.GCCPlayingXI.buildPlayingXIViewModel().pitchRail.advisoryWarnings;
-            GCC8.read.xiAdvisory = () => 'Emergency XI advisory: only 4 bowling options covering 20 overs. The match can proceed.';
-            const b = window.GCCPlayingXI.buildPlayingXIViewModel().pitchRail.advisoryWarnings;
-            return { a, b };
-          } finally {
-            GCC8.read.xiAdvisory = origAdv;
+        # Each bowling option is capped at four overs, so four options cannot
+        # cover 20 overs. Exercise the reachable four-option engine advisory.
+        engine_case = page.evaluate("""()=>{
+          const abbr = GCC.state.userClub.abbr;
+          const originalTeam = [...GCC.state.teams[abbr]];
+          const originalXI = [...GCC.state.xi];
+          const players = originalTeam.map(id => GCC8.read.fitPlayer(id));
+          const options = players.filter(p => ['BOWL', 'AR'].includes(p.role)).slice(0, 4);
+          const batters = players.filter(p =>
+            p.role === 'BAT' && Number(p.maxOvers || 0) === 0).slice(0, 7);
+          const testXI = [...options, ...batters].map(p => p.id);
+          if (options.length !== 4 || batters.length !== 7 ||
+              new Set(testXI).size !== 11) {
+            throw new Error('Could not construct the four-option test XI');
           }
+          window.__visual1048OriginalXI = {abbr, originalTeam, originalXI};
+          GCC.state.teams[abbr] = testXI;
+          GCC.state.xi = testXI;
+          const problem = GCC8.read.xiProblem();
+          const advisory = GCC8.read.xiAdvisory();
+          const warnings = window.GCCPlayingXI
+            .buildPlayingXIViewModel().pitchRail.advisoryWarnings;
+          GCC8.dispatch('editXI');
+          return {problem, advisory, warnings};
         }""")
-        assert any('5 bowling options covering 18 overs' in m for m in branches['a']), (w, branches['a'])
-        assert any('4 bowling options covering 20 overs' in m for m in branches['b']), (w, branches['b'])
+        try:
+            assert engine_case['problem'] == '', (w, engine_case)
+            assert 'only 4 bowling options covering 16 overs' in engine_case['advisory'], (
+                w, engine_case['advisory']
+            )
+            assert engine_case['advisory'] in engine_case['warnings'], (
+                w, engine_case
+            )
+        finally:
+            page.evaluate("""()=>{
+              const original = window.__visual1048OriginalXI;
+              if (!original) return;
+              GCC.state.teams[original.abbr] = original.originalTeam;
+              GCC.state.xi = original.originalXI;
+              delete window.__visual1048OriginalXI;
+              GCC8.dispatch('editXI');
+            }""")
 
         if w in (1280, 320):
             maybe_shot(page, f'playing-xi-{w}x{h}.png')
