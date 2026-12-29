@@ -229,12 +229,18 @@ try:
             page.wait_for_timeout(300)
             page.evaluate("() => { const d = document.querySelector('dialog[open]'); d.scrollTop = d.scrollHeight; }")
             page.evaluate("() => GCC.toast('save warning')")
+            toast = page.locator('#toast')
+            expect(toast).to_have_text('save warning')
+            expect(toast).to_be_visible()
             page.wait_for_timeout(150)
             overlap = page.evaluate('''() => {
               const t = document.querySelector('#toast').getBoundingClientRect();
               const f = document.querySelector('dialog[open] footer').getBoundingClientRect();
-              return {toastBottom: t.bottom, footerTop: f.top, overlap: t.bottom - f.top};
+              return {toastBottom: t.bottom, toastWidth: t.width, toastHeight: t.height,
+                      footerTop: f.top, overlap: t.bottom - f.top};
             }''')
+            assert overlap['toastWidth'] > 0 and overlap['toastHeight'] > 0, (
+                'toast not rendered before dialog clearance check', overlap)
             assert overlap['overlap'] <= 0, ('toast overlaps dialog footer', overlap)
             print('PASS v10.49 toast clears dialog footer', overlap)
         finally:
