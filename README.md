@@ -2,13 +2,13 @@
 
 Cricket management game built around drafting, trades, team selection and seasons from 2008 to 2026. A fan project with real player and club names.
 
-**Play now:** [Unified 10.48](releases/playable/GCC-Unified-10.48.html) on `develop` is the current build. Download the raw HTML to play. For local HTTP testing run `python -m http.server 3000 --bind 127.0.0.1 --directory releases/playable` and open http://127.0.0.1:3000/GCC-Unified-10.48.html. Use a separate browser profile for experiments. Builds on the same origin share career storage (`gcc-save-v10`).
+**Play now:** [Unified 10.48](https://github.com/cpuhater1234/global-champions-cricket-v10/releases/latest) is the current release (v1.1). Download `GCC-Unified-10.48.html` from the release assets, or use the [repository copy](releases/playable/GCC-Unified-10.48.html). For local HTTP testing run `python -m http.server 3000 --bind 127.0.0.1 --directory releases/playable` and open http://127.0.0.1:3000/GCC-Unified-10.48.html. Use a separate browser profile for experiments. Builds on the same origin share career storage (`gcc-save-v10`).
 
-**Release state:** `main` holds v1.0 (the 10.34 build). Versions 10.35-10.48 are on `develop` (10.43 was parked; Phase 6 began in 10.45) and not yet released; they will be promoted to `main` at a milestone worth sharing. Playable builds are pinned in `SHA256SUMS`.
+**Release state:** `main` holds v1.1 (the 10.48 build). Versions 10.35-10.48 are included (10.43 was parked; Phase 6 began in 10.45). The v1.1 GitHub Release ships `GCC-Unified-10.48.html` and `SHA256SUMS`; playable builds are pinned in `SHA256SUMS`.
 
 ## Branches
 
-- `main` - released baseline (v1.0, the 10.34 build).
+- `main` - released baseline (v1.1, the 10.48 build).
 - `develop` - tested features collect here before release; current version 10.48.
 - Short-lived feature/fix branches are reviewed by pull request against `develop` and squash-merged.
 
@@ -33,7 +33,7 @@ Read [the integration contract](contracts/integration.md), [the design system](d
 
 ### Unified 10.48
 
-[Download the playable v10.48 HTML](releases/playable/GCC-Unified-10.48.html).
+[Download the playable v10.48 HTML](https://github.com/cpuhater1234/global-champions-cricket-v10/releases/latest/download/GCC-Unified-10.48.html).
 
 Bolt visual pass: AA contrast fixes on Signing Window DECLINED count (`--gcc-alert-on-paper: #9e331f`) and Draft Room `0/15` Squad Balance badge (`Wn()` contrast solver); 44px minimum height on all Draft Room player-name buttons; right-aligned fixture Scorecard column across 320/390/1280; single Playing XI keeper advisory preserving the locked `10.41` `Emergency XI advisory:` sentence (including `oversCapacity < 20` cover); restored Next match callout; removed literal `+` suffix on the KEEPER row. Evidence in `docs/bolt-10.48/`.
 
