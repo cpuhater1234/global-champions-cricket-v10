@@ -1,5 +1,5 @@
 /* v10.49 phone fixture labels and toast placement. */
-@media (max-width: 390px) {
+@media (max-width: 429px) {
   span[class*="_wireBadge_"] {
     max-width: 100%;
     white-space: normal;

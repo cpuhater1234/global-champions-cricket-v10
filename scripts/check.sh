@@ -124,7 +124,7 @@ python tests/phase6_1046.py
 python tests/phase6_1047.py
 python tests/visual_1048.py
 python tests/toast_visible.py releases/playable/GCC-Unified-10.49.html
-SAVE_SHOTS=1 python tests/visual_1049.py
+python tests/visual_1049.py
 python tests/actions_guard.py
 python tests/full.py
 # stress_migration_1042.py standalone (seed-variable duration)

@@ -53,7 +53,7 @@ try:
             executable_path=os.environ.get('CHROMIUM'),
             args=['--no-sandbox'],
         )
-        for width in (320, 360, 390, 430, 1280):
+        for width in (320, 360, 390, 393, 412, 430, 1280):
             page = browser.new_page(viewport={'width': width, 'height': 844})
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
@@ -92,6 +92,19 @@ try:
                       .filter(item => item.checkVisibility())
                       .map(item => {
                         const rect = item.getBoundingClientRect();
+                        const clippingAncestors = [];
+                        for (let ancestor = item.parentElement; ancestor;
+                             ancestor = ancestor.parentElement) {
+                          const overflowX = getComputedStyle(ancestor).overflowX;
+                          if (overflowX === 'hidden' || overflowX === 'clip') {
+                            const bounds = ancestor.getBoundingClientRect();
+                            clippingAncestors.push({
+                              overflowX,
+                              left: bounds.left,
+                              right: bounds.right,
+                            });
+                          }
+                        }
                         return {
                           text: item.textContent.trim(),
                           whiteSpace: getComputedStyle(item).whiteSpace,
@@ -99,18 +112,24 @@ try:
                           right: rect.right,
                           scrollWidth: item.scrollWidth,
                           clientWidth: item.clientWidth,
+                          clippingAncestors,
                         };
                       })"""
                 )
                 assert badges, (width, 'no fixture result badges')
-                expected_white_space = 'normal' if width <= 390 else 'nowrap'
+                assert all(
+                    ancestor['left'] <= item['x'] + 1 and
+                    item['right'] <= ancestor['right'] + 1
+                    for item in badges for ancestor in item['clippingAncestors']
+                ), (width, 'fixture result badge extends past an overflow-clipping ancestor', badges)
+                expected_white_space = 'normal' if width <= 429 else 'nowrap'
                 assert all(item['whiteSpace'] == expected_white_space for item in badges), (
                     width, 'fixture badge wrapping changed unexpectedly', badges
                 )
                 assert all(item['x'] >= 0 and item['right'] <= width for item in badges), (
                     width, 'fixture result label clipped at viewport edge', badges
                 )
-                if width <= 390:
+                if width <= 429:
                     assert all(item['scrollWidth'] <= item['clientWidth'] + 1 for item in badges), (
                         width, 'fixture result text is clipped inside its badge', badges
                     )
