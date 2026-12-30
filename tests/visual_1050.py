@@ -2,9 +2,20 @@
 
 Covers the width matrix (320, 360, 390, 393, 412, 430, 1280):
 - Ladder/stats tables at scrollLeft 0: table.scrollWidth <= table.clientWidth;
-  every visible cell sits within the table's own bounds (the <table> is the
-  overflow-x clipping container at <=520px via shell1042.css); every row is
-  horizontally within the viewport.
+  every visible cell sits within the table's own bounds and every row is
+  horizontally within the viewport. Each table's parentElement is the expected
+  _wrap_ element.
+- At all widths: every visible cell sits inside the wrapper's content box
+  (1px rounding tolerance) and wrapper.scrollWidth <= wrapper.clientWidth.
+- At the six phone widths (320..430): the table fills its card. The wrapper's
+  contentLeft/contentRight are computed from
+  rect.left + wrapper.clientLeft + paddingLeft and
+  rect.left + wrapper.clientLeft + wrapper.clientWidth - paddingRight; every
+  visible row's last visible cell right edge must satisfy
+  abs(lastCell.right - contentRight) <= 2. Table computed display must be
+  'table' and table width must equal the wrapper content width. At each phone
+  width at least one ladder table and one stats table with a measured row
+  must be present, so the fill check cannot pass vacuously.
 - PTS/NRR/ECON cells fit (scrollWidth <= clientWidth). NRR is hidden by the
   existing hideNarrow rule below 641px, so visible widths are collected and
   reported; the check must actually exercise NRR at a width where it shows.
@@ -171,6 +182,14 @@ TABLE_MEASURE_JS = (
     if (!table.checkVisibility()) continue;
     table.scrollLeft = 0;
     const rect = table.getBoundingClientRect();
+    const wrapper = table.parentElement;
+    const wRect = wrapper.getBoundingClientRect();
+    const wCs = getComputedStyle(wrapper);
+    const contentLeft = wRect.left + wrapper.clientLeft +
+      parseFloat(wCs.paddingLeft);
+    const contentRight = wRect.left + wrapper.clientLeft +
+      wrapper.clientWidth - parseFloat(wCs.paddingRight);
+    const contentWidth = contentRight - contentLeft;
     const allThs = [...table.querySelectorAll('thead th')];
     const visibleThs = allThs.filter(th =>
       th.checkVisibility() && getComputedStyle(th).display !== 'none');
@@ -178,6 +197,22 @@ TABLE_MEASURE_JS = (
     const visibleCell = el => el && el.checkVisibility() &&
       getComputedStyle(el).display !== 'none';
     const cells = [...table.querySelectorAll('th,td')].filter(visibleCell);
+    const cellsOutsideContent = cells
+      .filter(cell => {
+        const r = cell.getBoundingClientRect();
+        return r.left < contentLeft - 1 || r.right > contentRight + 1;
+      })
+      .map(cell => {
+        const r = cell.getBoundingClientRect();
+        return {
+          text: cell.innerText.trim().slice(0, 30),
+          left: r.left,
+          right: r.right,
+          contentLeft,
+          contentRight,
+        };
+      })
+      .slice(0, 8);
     const cellsOutside = cells
       .filter(cell => {
         const r = cell.getBoundingClientRect();
@@ -193,6 +228,16 @@ TABLE_MEASURE_JS = (
       })
       .slice(0, 8);
     const rows = [...table.querySelectorAll('tbody tr')].filter(visibleCell);
+    const rowFill = rows.map(row => {
+      const visible = [...row.children].filter(visibleCell);
+      const lastCell = visible[visible.length - 1];
+      const lr = lastCell ? lastCell.getBoundingClientRect() : null;
+      return {
+        text: row.innerText.trim().slice(0, 40),
+        lastCellText: lastCell ? lastCell.innerText.trim().slice(0, 20) : null,
+        lastCellRight: lr ? lr.right : null,
+      };
+    });
     const rowsOutsideViewport = rows
       .map(row => ({row, r: row.getBoundingClientRect()}))
       .filter(item => item.r.left < -0.5 ||
@@ -249,10 +294,27 @@ TABLE_MEASURE_JS = (
     const firstTd = table.querySelector('tbody td');
     tables.push({
       headers,
+      display: getComputedStyle(table).display,
+      width: rect.width,
       scrollLeft: table.scrollLeft,
       scrollWidth: table.scrollWidth,
       clientWidth: table.clientWidth,
       rect: {left: rect.left, right: rect.right},
+      wrapper: {
+        tag: wrapper.tagName,
+        className: wrapper.className,
+        clientLeft: wrapper.clientLeft,
+        clientWidth: wrapper.clientWidth,
+        scrollWidth: wrapper.scrollWidth,
+        contentLeft,
+        contentRight,
+        contentWidth,
+        paddingLeft: wCs.paddingLeft,
+        paddingRight: wCs.paddingRight,
+        rect: {left: wRect.left, right: wRect.right},
+      },
+      rowFill,
+      cellsOutsideContent,
       cellsOutside,
       rowsOutsideViewport,
       targetHeaders,
@@ -357,12 +419,29 @@ def validate_tables(data, width, screen, failures, nrr_widths):
         return
     for index, table in enumerate(data['tables']):
         label = f'{width} {screen} table{index} headers={table["headers"]}'
+        wrapper = table['wrapper']
+        if (wrapper['tag'] != 'DIV'
+                or '_wrap_' not in (wrapper['className'] or '')):
+            failures.append(
+                f'{label}: table.parentElement is not the expected _wrap_ '
+                f'element (tag={wrapper["tag"]!r}, '
+                f'class={wrapper["className"]!r})')
         if table['scrollLeft'] != 0:
             failures.append(f'{label}: scrollLeft={table["scrollLeft"]}, expected 0')
         if table['scrollWidth'] > table['clientWidth']:
             failures.append(
                 f'{label}: overflow scrollWidth {table["scrollWidth"]} > '
                 f'clientWidth {table["clientWidth"]}')
+        if wrapper['scrollWidth'] > wrapper['clientWidth']:
+            failures.append(
+                f'{label}: wrapper overflow scrollWidth '
+                f'{wrapper["scrollWidth"]} > clientWidth '
+                f'{wrapper["clientWidth"]}')
+        if table['cellsOutsideContent']:
+            failures.append(
+                f'{label}: visible cells outside wrapper content box '
+                f'[{wrapper["contentLeft"]}, {wrapper["contentRight"]}] '
+                f'{table["cellsOutsideContent"]}')
         if table['cellsOutside']:
             failures.append(
                 f'{label}: visible cells outside table bounds '
@@ -371,6 +450,28 @@ def validate_tables(data, width, screen, failures, nrr_widths):
             failures.append(
                 f'{label}: row bbox outside viewport '
                 f'{table["rowsOutsideViewport"]}')
+        if width <= 430:
+            if not any(row['lastCellRight'] is not None
+                       for row in table['rowFill']):
+                failures.append(
+                    f'{label}: no measured rows; fill check would be vacuous')
+            if table['display'] != 'table':
+                failures.append(
+                    f'{label}: computed display {table["display"]!r}, '
+                    f'expected "table"')
+            if abs(table['width'] - wrapper['contentWidth']) > 0.5:
+                failures.append(
+                    f'{label}: table width {table["width"]} != wrapper '
+                    f'content width {wrapper["contentWidth"]}')
+            for row in table['rowFill']:
+                if row['lastCellRight'] is None:
+                    continue
+                gap = row['lastCellRight'] - wrapper['contentRight']
+                if abs(gap) > 2:
+                    failures.append(
+                        f'{label}: row last cell right {row["lastCellRight"]} '
+                        f'!= wrapper contentRight {wrapper["contentRight"]} '
+                        f'(gap {gap:+.2f}px) row={row["text"]!r}')
         if width == 320:
             if table['firstThMinWidth'] != '0px':
                 failures.append(
@@ -543,6 +644,26 @@ try:
                 leaders = page.evaluate(TABLE_MEASURE_JS)
                 validate_tables(leaders, width, 'stats-league-leaders',
                                 failures, nrr_widths)
+
+                if width <= 430:
+                    ladder_measured = sum(
+                        1 for table in ladder['tables']
+                        if any(row['lastCellRight'] is not None
+                               for row in table['rowFill']))
+                    stats_measured = sum(
+                        1 for table in (my_players['tables'] + leaders['tables'])
+                        if any(row['lastCellRight'] is not None
+                               for row in table['rowFill']))
+                    if ladder_measured < 1:
+                        failures.append(
+                            f'{width} ladder: expected at least one ladder '
+                            f'table with a measured row; visible tables='
+                            f'{len(ladder["tables"])}')
+                    if stats_measured < 1:
+                        failures.append(
+                            f'{width} stats: expected at least one stats '
+                            f'table with a measured row; visible tables='
+                            f'{len(my_players["tables"] + leaders["tables"])}')
 
                 for table in (ladder, my_players, leaders):
                     nrr_cells_checked += sum(
