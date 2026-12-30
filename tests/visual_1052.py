@@ -144,6 +144,12 @@ with sync_playwright() as p:
                             g['right'] > g['wrapRight'] + 0.5 or
                             g['textRight'] > g['wrapRight'] - 3):
                         failures.append(f'{tag}: ECON clipped {g}')
+                    # Phone tables reserve real slack so wider fonts in
+                    # other environments cannot push ECON over the edge.
+                    if width <= 520 and g['wrapRight'] - g['right'] < 8:
+                        failures.append(
+                            f'{tag}: ECON slack '
+                            f'{g["wrapRight"] - g["right"]:.1f}px < 8 {g}')
                 if data['overflow']:
                     failures.append(f'{tag}: page horizontal overflow')
                 if any(d > 1 for d in data['tableOverflow']):
@@ -163,6 +169,34 @@ with sync_playwright() as p:
                     failures.append(
                         f'{tag}: toast pointer-events '
                         f'{data["toastPointerEvents"]!r} != none')
+            if width == 320:
+                # Stress: wider (monospace) fonts + long names, the
+                # combination that overran ECON in CodeRabbit Verify.
+                for screen, label in (('my-players', 'my players'),
+                                      ('leaders', 'league leaders')):
+                    assert click(page, label), (width, label)
+                    page.evaluate(
+                        """() => { const st = document.createElement('style');
+                          st.textContent = 'table[class*="_table_"],' +
+                            'table[class*="_table_"] th,' +
+                            'table[class*="_table_"] td,' +
+                            'table[class*="_table_"] td button' +
+                            '{font-family:monospace!important}';
+                          document.head.appendChild(st);
+                          document.querySelectorAll(
+                            'table tbody td button').forEach((el, i) => {
+                            if (i < 3) el.textContent =
+                              'Northamptonshire Steelbacks Longname'; }); }""")
+                    page.wait_for_timeout(100)
+                    data = page.evaluate(MEASURE_JS)
+                    tag = f'{width} {screen} stress'
+                    if not data['econGeom']:
+                        failures.append(f'{tag}: no ECON geometry')
+                    for g in data['econGeom']:
+                        if g['wrapRight'] - g['right'] < 8:
+                            failures.append(
+                                f'{tag}: ECON slack '
+                                f'{g["wrapRight"] - g["right"]:.1f}px < 8 {g}')
             # Real pointer click-through: show toast, place probe under its
             # centre, click with mouse; probe must receive it.
             page.evaluate("""() => { GCC.toast('Tap-through probe');
