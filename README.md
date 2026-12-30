@@ -35,7 +35,7 @@ Read [the integration contract](contracts/integration.md), [the design system](d
 
 [Download the playable v10.49 HTML](https://github.com/cpuhater1234/global-champions-cricket-v10/releases/download/v1.2/GCC-Unified-10.49.html).
 
-Phone layout fixes: Fixtures result labels wrap in full at 320–429px (including 393px iPhone width) with no sideways scroll, 430px and wider unchanged; the toast sits above the bottom safe area on phones instead of covering the header and draft controls, clearing stacked dialog footers. Restored Playing XI advisory test coverage (4 bowling options covering 20 overs; 5 options covering 18 overs). Evidence in `docs/visual-10.49/`. No game rules or save format changed.
+Phone layout fixes: Fixtures result labels wrap in full at 320–429px (including 393px iPhone width) with no sideways scroll, 430px and wider unchanged; the toast sits above the bottom safe area on phones, clear of the header and stacked dialog footers (it can still briefly overlap draft controls). Restored Playing XI advisory test coverage (4 bowling options covering 20 overs; 5 options covering 18 overs). Evidence in `docs/visual-10.49/`. No game rules or save format changed.
 
 ### Unified 10.48
 
