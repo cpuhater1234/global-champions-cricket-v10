@@ -12,7 +12,7 @@ url='http://127.0.0.1:'+str(server.server_port)
 # Full-loop smoke on the current playable: new career, draft, XI,
 # 14 rounds, save, reload, Continue. Wired into scripts/check.sh.
 # Retarget `game` when the current version moves.
-game=Path('releases/playable/GCC-Unified-10.50.html')
+game=Path('releases/playable/GCC-Unified-10.51.html')
 def click(t):
  page.get_by_role('button',name=t).first.click(timeout=10000)
  page.wait_for_timeout(240)
