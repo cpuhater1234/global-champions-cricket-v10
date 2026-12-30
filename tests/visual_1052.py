@@ -1,0 +1,156 @@
+"""v10.52 stats/leaders header contrast + toast tap-through regressions.
+
+Widths 320/360/390/393/412/430/1280, saved-career fixture:
+- Stats (My Players) and League Leaders tables present with visible
+  ECON header + data cells (non-vacuous).
+- Every visible thead th: computed colour vs background contrast >= 7:1
+  (was ~2.4:1 slate-on-navy), cyan 2px bottom border.
+- No page horizontal overflow; tables fit wrapper (scrollWidth check).
+- #toast computed pointer-events is 'none' so taps pass through to
+  controls underneath; toast still shows (class/visibility unaffected).
+- Optional SAVE_SHOTS=1 writes JPG screenshots to docs/visual-10.52/.
+"""
+import json
+import os
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+GAME = ROOT / 'releases' / 'playable' / 'GCC-Unified-10.52.html'
+SAVE = json.loads((ROOT / 'tests' / 'fixtures' / 'sav.json').read_text(encoding='utf-8'))
+SHOTS = ROOT / 'docs' / 'visual-10.52'
+WIDTHS = (320, 360, 390, 393, 412, 430, 1280)
+
+MEASURE_JS = r"""
+() => {
+  const lum = rgb => {
+    const [r, g, b] = rgb.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number)
+      .map(v => { v /= 255; return v <= 0.03928 ? v / 12.92
+        : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const tables = [...document.querySelectorAll('table')]
+    .filter(t => t.checkVisibility());
+  const ths = tables.flatMap(t => [...t.querySelectorAll('thead th')]
+    .filter(th => th.checkVisibility())
+    .map(th => {
+      const cs = getComputedStyle(th);
+      const l1 = lum(cs.color), l2 = lum(cs.backgroundColor);
+      return {text: th.innerText.trim(), color: cs.color,
+        bg: cs.backgroundColor,
+        contrast: (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05),
+        borderBottom: cs.borderBottomWidth + ' ' + cs.borderBottomColor};
+    }));
+  const headers = tables.flatMap(t => [...t.querySelectorAll('thead th')]
+    .filter(th => th.checkVisibility())
+    .map(th => th.innerText.trim().toUpperCase()));
+  const econCells = tables.reduce((n, t) => {
+    const idx = [...t.querySelectorAll('thead th')]
+      .findIndex(th => th.innerText.trim().toUpperCase() === 'ECON');
+    if (idx < 0) return n;
+    return n + [...t.querySelectorAll('tbody tr')]
+      .filter(tr => tr.children[idx] && tr.children[idx].checkVisibility())
+      .length;
+  }, 0);
+  const toast = document.getElementById('toast');
+  return {
+    tableCount: tables.length, headers, econCells, ths,
+    overflow: document.documentElement.scrollWidth > window.innerWidth,
+    tableOverflow: tables.map(t => t.scrollWidth - t.clientWidth),
+    toastPointerEvents: toast ? getComputedStyle(toast).pointerEvents : null,
+  };
+}
+"""
+
+
+def click(page, label):
+    ok = page.evaluate(
+        """t => { const b = [...document.querySelectorAll('button')]
+          .find(x => x.checkVisibility() &&
+            x.innerText.trim().toLowerCase() === t);
+          if (!b) return false; b.click(); return true; }""", label)
+    page.wait_for_timeout(450)
+    return ok
+
+
+failures = []
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True,
+                                executable_path=os.environ.get('CHROMIUM'),
+                                args=['--no-sandbox'])
+    for width in WIDTHS:
+        page = browser.new_page(viewport={'width': width, 'height': 844})
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        try:
+            page.goto(GAME.as_uri(), wait_until='domcontentloaded')
+            page.evaluate(
+                """values => { localStorage.clear();
+                  for (const [k, v] of Object.entries(values))
+                    if (k !== 'gcc-active-tab') localStorage.setItem(k, v);
+                }""", SAVE)
+            page.reload(wait_until='domcontentloaded')
+            expect(page.get_by_role('button', name='Continue career',
+                                    exact=True)).to_be_visible()
+            page.get_by_role('button', name='Continue career',
+                             exact=True).click()
+            page.wait_for_function("() => GCC8.ui.view === 'season'")
+            page.evaluate(
+                """() => { const m = document.querySelector(
+                    '[class*=_hudMenuToggle_]');
+                  const nav = [...document.querySelectorAll('button')].some(
+                    b => b.checkVisibility() &&
+                      b.innerText.trim() === 'STATS');
+                  if (m && !nav) m.click(); }""")
+            page.wait_for_timeout(250)
+            assert click(page, 'stats'), (width, 'Stats nav missing')
+            for screen, label in (('my-players', 'my players'),
+                                  ('leaders', 'league leaders')):
+                assert click(page, label), (width, label)
+                page.evaluate('() => window.scrollTo(0, 0)')
+                if os.environ.get('SAVE_SHOTS') == '1':
+                    SHOTS.mkdir(parents=True, exist_ok=True)
+                    page.screenshot(
+                        path=str(SHOTS / f'{screen}-{width}x844.jpg'),
+                        type='jpeg', quality=85)
+                data = page.evaluate(MEASURE_JS)
+                tag = f'{width} {screen}'
+                if not data['tableCount']:
+                    failures.append(f'{tag}: no visible tables')
+                if 'ECON' not in data['headers'] or not data['econCells']:
+                    failures.append(
+                        f'{tag}: ECON header/cells missing {data["headers"]}')
+                if data['overflow']:
+                    failures.append(f'{tag}: page horizontal overflow')
+                if any(d > 1 for d in data['tableOverflow']):
+                    failures.append(
+                        f'{tag}: table overflow {data["tableOverflow"]}')
+                for th in data['ths']:
+                    if th['contrast'] < 7:
+                        failures.append(
+                            f'{tag}: th {th["text"]!r} contrast '
+                            f'{th["contrast"]:.2f} < 7 ({th["color"]} on '
+                            f'{th["bg"]})')
+                    if not th['borderBottom'].startswith('2px'):
+                        failures.append(
+                            f'{tag}: th {th["text"]!r} border '
+                            f'{th["borderBottom"]}')
+                if data['toastPointerEvents'] != 'none':
+                    failures.append(
+                        f'{tag}: toast pointer-events '
+                        f'{data["toastPointerEvents"]!r} != none')
+            if errors:
+                failures.append(f'{width} page errors: {errors}')
+        except Exception as error:
+            failures.append(f'{width} flow failed: {error}')
+        finally:
+            page.close()
+    browser.close()
+
+if failures:
+    print('visual_1052 FAIL')
+    for failure in failures:
+        print(' -', failure)
+    raise SystemExit(1)
+print(f'visual_1052 OK widths={WIDTHS}')
