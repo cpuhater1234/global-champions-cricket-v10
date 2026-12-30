@@ -6,8 +6,8 @@ Widths 320/360/390/393/412/430/1280, saved-career fixture:
 - Every visible thead th: computed colour vs background contrast >= 7:1
   (was ~2.4:1 slate-on-navy), cyan 2px bottom border.
 - No page horizontal overflow; tables fit wrapper (scrollWidth check).
-- #toast computed pointer-events is 'none' so taps pass through to
-  controls underneath; toast still shows (class/visibility unaffected).
+- #toast computed pointer-events is 'none' and a real mouse click at the
+  visible toast's centre reaches a probe button underneath it.
 - Optional SAVE_SHOTS=1 writes JPG screenshots to docs/visual-10.52/.
 """
 import json
@@ -132,7 +132,7 @@ with sync_playwright() as p:
                             f'{tag}: th {th["text"]!r} contrast '
                             f'{th["contrast"]:.2f} < 7 ({th["color"]} on '
                             f'{th["bg"]})')
-                    if not th['borderBottom'].startswith('2px'):
+                    if th['borderBottom'] != '2px rgb(62, 198, 224)':
                         failures.append(
                             f'{tag}: th {th["text"]!r} border '
                             f'{th["borderBottom"]}')
@@ -140,6 +140,25 @@ with sync_playwright() as p:
                     failures.append(
                         f'{tag}: toast pointer-events '
                         f'{data["toastPointerEvents"]!r} != none')
+            # Real pointer click-through: show toast, place probe under its
+            # centre, click with mouse; probe must receive it.
+            page.evaluate("""() => { GCC.toast('Tap-through probe');
+              const t = document.getElementById('toast');
+              const r = t.getBoundingClientRect();
+              const b = document.createElement('button');
+              b.id = 'toast-probe'; b.textContent = 'probe';
+              b.style.cssText = 'position:fixed;z-index:2147483646;' +
+                `left:${r.left}px;top:${r.top}px;width:${r.width}px;` +
+                `height:${r.height}px;opacity:0.01`;
+              b.onclick = () => { window.__toastProbeClicked = true; };
+              document.body.appendChild(b); }""")
+            expect(page.locator('#toast')).to_be_visible()
+            box = page.locator('#toast').bounding_box()
+            assert box and box['width'] > 0 and box['height'] > 0, (width, 'toast box')
+            page.mouse.click(box['x'] + box['width'] / 2,
+                             box['y'] + box['height'] / 2)
+            if not page.evaluate('() => !!window.__toastProbeClicked'):
+                failures.append(f'{width}: toast blocked real pointer click')
             if errors:
                 failures.append(f'{width} page errors: {errors}')
         except Exception as error:
