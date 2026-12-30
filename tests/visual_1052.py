@@ -59,12 +59,14 @@ MEASURE_JS = r"""
     if (idx < 0) return [];
     const cells = [ths[idx], ...[...t.querySelectorAll('tbody tr')]
       .map(tr => tr.children[idx]).filter(Boolean)];
+    const wrap = t.parentElement.getBoundingClientRect();
     return cells.map(c => {
       const r = c.getBoundingClientRect();
       const range = document.createRange(); range.selectNodeContents(c);
       const tr = range.getBoundingClientRect();
       return {text: c.innerText.trim(), left: r.left, right: r.right,
-        textLeft: tr.left, textRight: tr.right, vw: window.innerWidth};
+        textLeft: tr.left, textRight: tr.right, vw: window.innerWidth,
+        wrapLeft: wrap.left, wrapRight: wrap.right};
     });
   });
   const toast = document.getElementById('toast');
@@ -138,7 +140,9 @@ with sync_playwright() as p:
                 for g in data['econGeom']:
                     if (g['textLeft'] < g['left'] - 0.5 or
                             g['textRight'] > g['right'] - 3 or
-                            g['right'] > g['vw']):
+                            g['right'] > g['vw'] or
+                            g['right'] > g['wrapRight'] + 0.5 or
+                            g['textRight'] > g['wrapRight'] - 3):
                         failures.append(f'{tag}: ECON clipped {g}')
                 if data['overflow']:
                     failures.append(f'{tag}: page horizontal overflow')
