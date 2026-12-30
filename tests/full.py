@@ -26,6 +26,16 @@ def wait_for_ready_button(name):
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=__import__('os').environ.get('CHROMIUM'),args=['--no-sandbox'])
  page=b.new_page()
+ # Deterministic career: engine seed is Date.now()>>>0 and
+ # selectRecommendedXI() jitters with Math.random, so an unpinned run
+ # occasionally drafts/selects an XI startSeason() rejects, leaving
+ # fullSchedule empty and the wait below to time out (CI run 952;
+ # run 953 passed). Pin both: fixed epoch advancing in real time
+ # (save-stability waits still see time pass) + seeded LCG.
+ page.add_init_script("""(()=>{const realNow=Date.now.bind(Date),t0=realNow();
+  Date.now=()=>1700000000000+(realNow()-t0);
+  let s=0x9e3779b9>>>0;
+  Math.random=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}})()""")
  errors=[]
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.on('console',lambda m:print(m.text[:230]) if m.type=='error' else None)
@@ -36,8 +46,9 @@ with sync_playwright() as p:
  print(page.evaluate("""()=>{let g=GCC,s=g.state;g.selectClub(0);g.confirmClub();g.skipRecruitment();g.setupDraft();g.skipDraftReveal();g.beginDraft();
  for(let k=0;k<16;k++){g.skipToMyPick();if(s.pickIndex>=120)break;const p=s.pool.filter(p=>p.available&&!p.draftedBy&&!p.dynastyRetired).sort((a,b)=>b.overall-a.overall)[0];g.userDraft(p.id)}
  g.enterTeamRoom();return [s.pickIndex,s.xi.length,Object.keys(g).filter(k=>/xi|pick|best|round/i.test(k))]}"""))
- print(page.evaluate("""()=>{let g=GCC,s=g.state;g.selectRecommendedXI();g.startSeason();return [s.round,s.xi.length,s.results.length,s.fullSchedule.length]}"""))
- page.wait_for_function("()=>GCC.state.fullSchedule.length===14")
+ started=page.evaluate("""()=>{let g=GCC,s=g.state;g.selectRecommendedXI();const problem=g.xiProblem?g.xiProblem():null;g.startSeason();return [s.round,s.xi.length,s.results.length,s.fullSchedule.length,problem,s.seed]}""")
+ print(started)
+ assert started[3]==14,f'startSeason did not build 14-round schedule: {started}'
  print(page.evaluate("""()=>{let g=GCC,s=g.state;for(let n=0;n<14;n++)g.playNextRound(false,false);return [s.round,s.xi.length,s.results.length,Object.keys(GCC8).filter(k=>/save/i.test(k))]}"""))
  page.wait_for_function("()=>GCC.state.round===14&&GCC.state.results.length===14")
  # Bounded wait for autosave to finish (not a fixed sleep): save not

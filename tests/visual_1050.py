@@ -417,6 +417,32 @@ def validate_tables(data, width, screen, failures, nrr_widths):
     if not data['tables']:
         failures.append(f'{width} {screen}: no visible tables found')
         return
+    # Expected target columns must actually be present and visible, with
+    # data cells -- otherwise the clipping checks below are vacuous.
+    # NRR is hidden on narrow ladder by design; require it at 1280 only.
+    expected = []
+    if screen == 'ladder':
+        expected.append('PTS')
+        if width == 1280:
+            expected.append('NRR')
+    if screen.startswith('stats'):
+        expected.append('ECON')
+    for header in expected:
+        heads = [t for table in data['tables']
+                 for t in table['targetCells']
+                 if t['header'] == header and t['tag'] == 'TH']
+        cells = [t for table in data['tables']
+                 for t in table['targetCells']
+                 if t['header'] == header and t['tag'] == 'TD']
+        if not heads:
+            failures.append(
+                f'{width} {screen}: expected visible {header} header, '
+                f'found none; headers='
+                f'{[table["headers"] for table in data["tables"]]}')
+        if not cells:
+            failures.append(
+                f'{width} {screen}: expected visible {header} data '
+                f'cells, found none')
     for index, table in enumerate(data['tables']):
         label = f'{width} {screen} table{index} headers={table["headers"]}'
         wrapper = table['wrapper']
