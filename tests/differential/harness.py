@@ -44,7 +44,11 @@ def run_seed(browser, url, seed):
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.add_init_script(inject)
     page.goto(url)
-    page.wait_for_function("()=>window.GCC&&GCC.state", timeout=15000)
+    page.wait_for_function(
+        "()=>window.GCC&&GCC.state&&"
+        "typeof window.GCC8?.read?.storageReady==='function'&&"
+        "GCC8.read.storageReady()",
+        timeout=15000)
     for t in ['New career', 'Meet the franchises', 'Reveal All', 'Choose your club']:
         page.get_by_role('button', name=t).first.click(timeout=10000)
         page.wait_for_timeout(240)
