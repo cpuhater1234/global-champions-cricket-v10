@@ -12,7 +12,7 @@ url='http://127.0.0.1:'+str(server.server_port)
 # Full-loop smoke on the current playable: new career, draft, XI,
 # 14 rounds, save, reload, Continue. Wired into scripts/check.sh.
 # Retarget `game` when the current version moves.
-game=Path('releases/playable/GCC-Unified-10.48.html')
+game=Path('releases/playable/GCC-Unified-10.50.html')
 def click(t):
  page.get_by_role('button',name=t).first.click(timeout=10000)
  page.wait_for_timeout(240)
@@ -30,10 +30,9 @@ with sync_playwright() as p:
  # selectRecommendedXI() jitters with Math.random, so an unpinned run
  # occasionally drafts/selects an XI startSeason() rejects, leaving
  # fullSchedule empty and the wait below to time out (CI run 952;
- # run 953 passed). Pin both: fixed epoch advancing in real time
- # (save-stability waits still see time pass) + seeded LCG.
- page.add_init_script("""(()=>{const realNow=Date.now.bind(Date),t0=realNow();
-  Date.now=()=>1700000000000+(realNow()-t0);
+ # run 953 passed). Pin both: Date.now frozen at fixed epoch (seed independent of
+ # elapsed; save-stability uses performance.now) + seeded LCG.
+ page.add_init_script("""(()=>{Date.now=()=>1700000000000;
   let s=0x9e3779b9>>>0;
   Math.random=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}})()""")
  errors=[]
@@ -46,8 +45,9 @@ with sync_playwright() as p:
  print(page.evaluate("""()=>{let g=GCC,s=g.state;g.selectClub(0);g.confirmClub();g.skipRecruitment();g.setupDraft();g.skipDraftReveal();g.beginDraft();
  for(let k=0;k<16;k++){g.skipToMyPick();if(s.pickIndex>=120)break;const p=s.pool.filter(p=>p.available&&!p.draftedBy&&!p.dynastyRetired).sort((a,b)=>b.overall-a.overall)[0];g.userDraft(p.id)}
  g.enterTeamRoom();return [s.pickIndex,s.xi.length,Object.keys(g).filter(k=>/xi|pick|best|round/i.test(k))]}"""))
- started=page.evaluate("""()=>{let g=GCC,s=g.state;g.selectRecommendedXI();const problem=g.xiProblem?g.xiProblem():null;g.startSeason();return [s.round,s.xi.length,s.results.length,s.fullSchedule.length,problem,s.seed]}""")
+ started=page.evaluate("""()=>{let g=GCC,s=g.state;g.selectRecommendedXI();const problem=window.GCC8?.read?.xiProblem?GCC8.read.xiProblem():null;g.startSeason();return [s.round,s.xi.length,s.results.length,s.fullSchedule.length,problem,s.seed]}""")
  print(started)
+ assert started[5]==723007291  # derived seed under frozen Date.now + seeded Math.random,f'career seed not pinned: {started}'
  assert started[3]==14,f'startSeason did not build 14-round schedule: {started}'
  print(page.evaluate("""()=>{let g=GCC,s=g.state;for(let n=0;n<14;n++)g.playNextRound(false,false);return [s.round,s.xi.length,s.results.length,Object.keys(GCC8).filter(k=>/save/i.test(k))]}"""))
  page.wait_for_function("()=>GCC.state.round===14&&GCC.state.results.length===14")
@@ -61,8 +61,8 @@ with sync_playwright() as p:
   "const v=localStorage.getItem('gcc-save-v10')||'';"
   "if(!v)return false;"
   "if(window.__gccSaveStable!==v){window.__gccSaveStable=v;"
-  "window.__gccSaveStableAt=Date.now();return false}"
-  "return Date.now()-window.__gccSaveStableAt>1000}",
+  "window.__gccSaveStableAt=performance.now();return false}"
+  "return performance.now()-window.__gccSaveStableAt>1000}",
   timeout=15000)
  print(page.evaluate("""()=>{let s=GCC8_SAVE_CODEC.parse(localStorage.getItem('gcc-save-v10'));return [s.currentScreen,s.state.round,s.state.results.map(r=>r.homeInnings?.deliveries?.length)]}"""))
  page.reload();wait_for_ready_button('continue career');click('Continue career')
