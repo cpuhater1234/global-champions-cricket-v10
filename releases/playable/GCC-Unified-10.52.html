@@ -15991,9 +15991,17 @@ table[class*="_table_15pg0_7"] tbody tr:nth-child(even) {
    in CodeRabbit Verify. Tighten header tracking and give last column
    breathing room inside the panel. */
 @media (max-width: 520px) {
-  table[class*="_table_15pg0_7"] thead th { letter-spacing: 0.02em; }
+  /* Leaders ECON still ran 6.1px past its wrapper at 320px under
+     CodeRabbit Verify's fonts/state: reclaim >6px across every column
+     (1px each side per cell) and drop header tracking entirely. */
+  table[class*="_table_15pg0_7"] thead th { letter-spacing: 0; }
+  table[class*="_table_15pg0_7"] th,
+  table[class*="_table_15pg0_7"] td {
+    padding-left: 2px !important;
+    padding-right: 2px !important;
+  }
   table[class*="_table_15pg0_7"] th:last-child,
-  table[class*="_table_15pg0_7"] td:last-child { padding-right: 6px; }
+  table[class*="_table_15pg0_7"] td:last-child { padding-right: 6px !important; }
 }
 </style></head>
   <body>
