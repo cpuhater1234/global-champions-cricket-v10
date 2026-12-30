@@ -15986,6 +15986,15 @@ table[class*="_table_15pg0_7"] tbody tr:nth-child(even) {
 #toast {
   pointer-events: none;
 }
+
+/* Phone: ECON (last column) sat flush to panel edge and clipped at 320px
+   in CodeRabbit Verify. Tighten header tracking and give last column
+   breathing room inside the panel. */
+@media (max-width: 520px) {
+  table[class*="_table_15pg0_7"] thead th { letter-spacing: 0.02em; }
+  table[class*="_table_15pg0_7"] th:last-child,
+  table[class*="_table_15pg0_7"] td:last-child { padding-right: 6px; }
+}
 </style></head>
   <body>
     <div id="root"></div>
