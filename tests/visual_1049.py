@@ -173,7 +173,7 @@ try:
                     assert metrics['bottom'] <= 844 - 96, (
                         width, 'toast overlaps the bottom navigation reserve', metrics
                     )
-                    assert metrics['cssBottom'].startswith('96px'), (
+                    assert metrics['cssBottom'].startswith('140px'), (
                         width, 'mobile toast does not respect the navigation/safe-area offset', metrics
                     )
                 else:
@@ -263,7 +263,7 @@ try:
         # Safe-area term must exist in source CSS (computed style resolves env() away).
         css = (ROOT / 'src' / 'styles' / 'shell1049.css').read_text(encoding='utf-8')
         assert 'env(safe-area-inset-bottom, 0px)' in css, 'safe-area inset term missing from shell1049.css'
-        assert 'calc(96px + env(safe-area-inset-bottom, 0px))' in css, css
+        assert 'calc(140px + env(safe-area-inset-bottom, 0px))' in css, css
         # Regression: scrolled How to play dialog footer must not sit under toast.
         page = browser.new_page(viewport={'width': 390, 'height': 844})
         try:
