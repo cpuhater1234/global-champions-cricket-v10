@@ -9,7 +9,7 @@ export type FinalsAction =
 export type ScorecardAction = {type:'OPEN_SCORECARD';matchId:string}
 export type FinalsViewModel = Frozen<
  | {status:'loading'|'empty'; errorMessage:null}
- | {status:'error';errorMessage:string}
+ | {status:'error';errorCode:'NON_LIVE_STATE';errorMessage:string}
  | {
  status:'ready';errorMessage:null;year:number;stage:Stage
  qualified:boolean;userSeed:Seed|null
@@ -30,8 +30,17 @@ export type FinalsViewModel = Frozen<
 declare global {
  interface Window {
   GCCFinals:{
-   getViewModel():FinalsViewModel
-   dispatch(action:FinalsAction|ScorecardAction):{ok:boolean;error?:string}
+   getViewModel(state?:Record<string,unknown>):FinalsViewModel
+   dispatch(
+    action:FinalsAction|ScorecardAction,
+    context?:{
+     state:Record<string,unknown>
+     GCC:Record<string,unknown>
+     GCC8:Record<string,unknown>
+     GCCScorecards?:Record<string,unknown>
+     [key:string]:unknown
+    }
+   ):{ok:boolean;error?:string}
   }
  }
 }
