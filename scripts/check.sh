@@ -46,6 +46,7 @@ python scripts/build1045.py
 python scripts/build1046.py
 python scripts/build1047.py
 python scripts/build1048.py
+python scripts/build1049.py
 sha256sum -c SHA256SUMS
 node_modules/.bin/tsc --strict --noEmit tests/verify.ts
 for c in \
@@ -122,6 +123,8 @@ python tests/master_gate_1045.py
 python tests/phase6_1046.py
 python tests/phase6_1047.py
 python tests/visual_1048.py
+python tests/toast_visible.py releases/playable/GCC-Unified-10.49.html
+python tests/visual_1049.py
 python tests/actions_guard.py
 python tests/full.py
 # stress_migration_1042.py standalone (seed-variable duration)
