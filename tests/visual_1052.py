@@ -53,9 +53,23 @@ MEASURE_JS = r"""
       .filter(tr => tr.children[idx] && tr.children[idx].checkVisibility())
       .length;
   }, 0);
+  const econGeom = tables.flatMap(t => {
+    const ths = [...t.querySelectorAll('thead th')];
+    const idx = ths.findIndex(th => th.innerText.trim().toUpperCase() === 'ECON');
+    if (idx < 0) return [];
+    const cells = [ths[idx], ...[...t.querySelectorAll('tbody tr')]
+      .map(tr => tr.children[idx]).filter(Boolean)];
+    return cells.map(c => {
+      const r = c.getBoundingClientRect();
+      const range = document.createRange(); range.selectNodeContents(c);
+      const tr = range.getBoundingClientRect();
+      return {text: c.innerText.trim(), left: r.left, right: r.right,
+        textLeft: tr.left, textRight: tr.right, vw: window.innerWidth};
+    });
+  });
   const toast = document.getElementById('toast');
   return {
-    tableCount: tables.length, headers, econCells, ths,
+    tableCount: tables.length, headers, econCells, econGeom, ths,
     overflow: document.documentElement.scrollWidth > window.innerWidth,
     tableOverflow: tables.map(t => t.scrollWidth - t.clientWidth),
     toastPointerEvents: toast ? getComputedStyle(toast).pointerEvents : null,
@@ -121,6 +135,11 @@ with sync_playwright() as p:
                 if 'ECON' not in data['headers'] or not data['econCells']:
                     failures.append(
                         f'{tag}: ECON header/cells missing {data["headers"]}')
+                for g in data['econGeom']:
+                    if (g['textLeft'] < g['left'] - 0.5 or
+                            g['textRight'] > g['right'] - 3 or
+                            g['right'] > g['vw']):
+                        failures.append(f'{tag}: ECON clipped {g}')
                 if data['overflow']:
                     failures.append(f'{tag}: page horizontal overflow')
                 if any(d > 1 for d in data['tableOverflow']):
