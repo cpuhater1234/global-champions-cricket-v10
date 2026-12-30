@@ -132,3 +132,5 @@ python tests/finals1051.py
 python tests/actions_guard.py
 python tests/full.py
 # stress_migration_1042.py standalone (seed-variable duration)
+
+python tests/differential/harness.py
