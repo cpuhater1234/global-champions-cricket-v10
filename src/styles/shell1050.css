@@ -1,0 +1,70 @@
+/* v10.50 phone fit for shared ladder/stats tables and Draft Pool names.
+   Everything is confined to <=520px so desktop (1280) is byte-for-byte
+   unchanged in computed layout. Scoped by the shared table class
+   (_table_15pg0_7) rather than an ancestor cascade; no columns are hidden.
+   Playing XI shadow-root 10px labels are intentionally untouched. */
+
+@media (max-width: 520px) {
+  /* The <table> itself is the horizontal clipping container at this width
+     (shell1042.css sets table{display:block;max-width:100%;overflow-x:auto}).
+     With display:block, width:100% sizes the outer block while the columns
+     shrink to content, leaving a blank strip inside the card. Restore
+     display:table so width:100% fills the wrapper's content box. This
+     selector (0,1,1) beats shell1042's global table rule (0,0,1). */
+  table[class*="_table_15pg0_7"] {
+    display: table;
+    width: 100%;
+    font-size: 11px;
+    max-width: 100%;
+  }
+
+  /* 2px horizontal padding is the clean fit at 320px: 3px pushes the My
+     Players table to 263.25px against a 260px wrapper content width. */
+  table[class*="_table_15pg0_7"] th,
+  table[class*="_table_15pg0_7"] td {
+    font-size: 11px;
+    padding: 6px 2px;
+  }
+
+  /* Long headers (HIGH SCORE, BOWLING AVG, BEST BOWLING, ECON...) may wrap
+     onto two lines; body text wraps at spaces and hyphens. */
+  table[class*="_table_15pg0_7"] thead th {
+    white-space: normal;
+    line-height: 1.15;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  table[class*="_table_15pg0_7"] td {
+    white-space: normal;
+    line-height: 1.2;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  /* shell1042.css sets table td:first-child, table th:first-child
+     {min-width:104px} below 520px; that forces the first column wider than
+     its share at 320px. Same specificity, later stylesheet, so 0 wins. */
+  table[class*="_table_15pg0_7"] th:first-child,
+  table[class*="_table_15pg0_7"] td:first-child {
+    min-width: 0;
+  }
+
+  /* Numeric data cells (Pts, NRR, ECON, averages...) stay on one line.
+     Numeric headers keep normal wrapping so long labels like BEST BOWLING
+     can break at the space instead of forcing horizontal overflow. */
+  table[class*="_table_15pg0_7"] td[class*="_num_"] {
+    white-space: nowrap;
+  }
+
+  /* Draft Pool: names wrap at spaces and hyphens instead of truncating with
+     an ellipsis. overflow-wrap stays normal because every pool name fits at
+     320px without mid-word breaks (measured by tests/visual_1050.py). */
+  span[class*="_name_1ykhy_41"] {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+}
