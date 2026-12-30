@@ -48,15 +48,39 @@ table[class*="_table_15pg0_7"] tbody tr:nth-child(even) {
    in CodeRabbit Verify. Tighten header tracking and give last column
    breathing room inside the panel. */
 @media (max-width: 520px) {
-  /* Leaders ECON still ran 6.1px past its wrapper at 320px under
-     CodeRabbit Verify's fonts/state: reclaim >6px across every column
-     (1px each side per cell) and drop header tracking entirely. */
+  /* ECON overran its wrapper at 320px in CodeRabbit Verify twice
+     (leaders, then My Players): auto layout expands to min-content,
+     so incremental padding tweaks leave zero slack for wider fonts
+     or long names. Reserve 12px slack and shrink min-content well
+     under the wrapper: 10px type, 1px cell padding, no tracking. */
+  table[class*="_table_15pg0_7"] {
+    width: calc(100% - 12px) !important;
+  }
   table[class*="_table_15pg0_7"] thead th { letter-spacing: 0; }
   table[class*="_table_15pg0_7"] th,
-  table[class*="_table_15pg0_7"] td {
-    padding-left: 2px !important;
-    padding-right: 2px !important;
+  table[class*="_table_15pg0_7"] td,
+  table[class*="_table_15pg0_7"] td button {
+    font-size: 10px !important;
+    padding-left: 1px !important;
+    padding-right: 1px !important;
   }
   table[class*="_table_15pg0_7"] th:last-child,
-  table[class*="_table_15pg0_7"] td:last-child { padding-right: 6px !important; }
+  table[class*="_table_15pg0_7"] td:last-child { padding-right: 4px !important; }
+}
+@media (max-width: 360px) {
+  /* My Players is 7 columns: the name column's min-content alone
+     pushed ECON 14px past the wrapper at 320px with long names.
+     Cap and ellipsise the first-column name button so numeric
+     columns always fit; full name stays in the dossier on tap. */
+  table[class*="_table_15pg0_7"] td:first-child {
+    min-width: 0 !important;
+    max-width: 72px;
+  }
+  table[class*="_table_15pg0_7"] td:first-child button {
+    display: block;
+    max-width: 64px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
