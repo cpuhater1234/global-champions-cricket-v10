@@ -15766,11 +15766,11 @@ span[class*=_coverageLabel_] {
   }
 }
 
-/* 96px reserve: no fixed bottom navigation; clears the sticky dialog
-   footer (69px + 19px dialog inset) on phones. */
+/* 140px reserve: no fixed bottom navigation; clears a stacked sticky dialog
+   footer (~121px + 19px dialog inset) on phones. */
 @media (max-width: 560px) {
   #toast {
-    inset: auto 16px calc(96px + env(safe-area-inset-bottom, 0px));
+    inset: auto 16px calc(140px + env(safe-area-inset-bottom, 0px));
   }
 }
 </style></head>
