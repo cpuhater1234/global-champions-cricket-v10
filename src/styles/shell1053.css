@@ -1,0 +1,19 @@
+/* v10.53 phone table fill fix.
+   v10.52 changed the phone table width to calc(100% - 12px) !important,
+   leaving a 12px blank strip inside the card. At <=520px restore the
+   full-width table fill and give the last column 8px right padding
+   (10.52 used 4px). The 10.52 <=360px first-column name truncation
+   (64px cell cap, 56px ellipsis button) is kept; no columns are hidden.
+   Desktop (>520px) and the 10.52 toast pointer-events:none fix are
+   unchanged. */
+
+@media (max-width: 520px) {
+  table[class*="_table_15pg0_7"] {
+    display: table;
+    width: 100% !important;
+  }
+  table[class*="_table_15pg0_7"] th:last-child,
+  table[class*="_table_15pg0_7"] td:last-child {
+    padding-right: 8px !important;
+  }
+}
