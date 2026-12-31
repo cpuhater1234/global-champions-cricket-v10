@@ -39,9 +39,9 @@ Read [the integration contract](contracts/integration.md), [the design system](d
 
 - **10.50** — phone fit at 520px and under: ladder and stats tables fill the card with no column overflow, and Draft Pool names wrap instead of truncating. Evidence in `docs/visual-10.50/`.
 - **10.51** — Finals only reads and dispatches the live career. A supplied state that is not the live state returns `NON_LIVE_STATE`; no non-live bundle is evaluated.
-- **10.52** — stats, leaders and ladder tables: paper header text on navy, cyan rank column, zebra rows. The toast is tap-through (`pointer-events: none`) so it no longer covers draft controls. Evidence in `docs/visual-10.52/`.
+- **10.52** — stats, leaders and ladder tables: paper header text on navy, cyan rank column, zebra rows. The toast is tap-through (`pointer-events: none`) so it no longer blocks taps on controls beneath it. Evidence in `docs/visual-10.52/`.
 - **10.53** — phone tables fill the card again (10.52 left a 12px strip) and the last column has 8px of right padding. The 10.52 name truncation at 360px and under stays. The Phase 1 differential harness still references 10.51; these CSS builds do not change it.
-- **10.54** — recommended XI is deterministic for a given save. A state-seeded ±7 rating jitter still applies, and player id breaks the remaining ties, so Chromium, Firefox and WebKit pick the same XI. Differential goldens were not regenerated.
+- **10.54** — recommended XI is deterministic for a given save. A state-seeded ±7 rating jitter still applies, and player id breaks the remaining ties, so the pick no longer depends on random numbers or the browser's sort behaviour (tested in Chromium). Differential goldens were not regenerated.
 
 No save format change across this range. The v1.3 download URL is published with the GitHub Release.
 
