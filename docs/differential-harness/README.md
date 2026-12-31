@@ -2,6 +2,8 @@
 
 Reference: `GCC-Unified-10.51.html` (SHA-256 in `tests/differential/seeds.json`; harness refuses to run on mismatch).
 
+CSS-only builds 10.52 and 10.53 do not change the 10.51 golden reference.
+
 Distribution decision: single-file HTML stays the release output. The rebuild develops against split `src/engine/` + `src/data/` modules; Phase 4 build inlines them back into one HTML. No runtime `fetch()` of data files.
 
 Determinism: `inject.js` pins `Date.now` (engine seed source) and `Math.random` (XI jitter) via `add_init_script`; reference build unmodified.
