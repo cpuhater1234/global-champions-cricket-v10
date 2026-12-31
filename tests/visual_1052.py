@@ -70,8 +70,13 @@ MEASURE_JS = r"""
     });
   });
   const toast = document.getElementById('toast');
+  const fontSizes = tables.flatMap(t =>
+    [...t.querySelectorAll('th, td, td button')]
+      .filter(el => el.checkVisibility())
+      .map(el => parseFloat(getComputedStyle(el).fontSize)));
   return {
     tableCount: tables.length, headers, econCells, econGeom, ths,
+    minFontSize: fontSizes.length ? Math.min(...fontSizes) : null,
     overflow: document.documentElement.scrollWidth > window.innerWidth,
     tableOverflow: tables.map(t => t.scrollWidth - t.clientWidth),
     toastPointerEvents: toast ? getComputedStyle(toast).pointerEvents : null,
@@ -165,6 +170,9 @@ with sync_playwright() as p:
                         failures.append(
                             f'{tag}: th {th["text"]!r} border '
                             f'{th["borderBottom"]}')
+                if data['minFontSize'] is None or data['minFontSize'] < 11:
+                    failures.append(
+                        f'{tag}: table font {data["minFontSize"]}px < 11px floor')
                 if data['toastPointerEvents'] != 'none':
                     failures.append(
                         f'{tag}: toast pointer-events '
