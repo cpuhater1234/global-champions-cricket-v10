@@ -1,12 +1,12 @@
 # Phase 1 differential replay harness
 
-Reference: `GCC-Unified-10.51.html` (SHA-256 in `tests/differential/seeds.json`; harness refuses to run on mismatch).
+Reference: `GCC-Unified-10.54.html` (SHA-256 in `tests/differential/seeds.json`; harness refuses to run on mismatch).
 
-CSS-only builds 10.52 and 10.53 do not change the 10.51 golden reference.
+10.54 replaces the recommended-XI `Math.random` jitter with deterministic state-seeded ordering, so the goldens were regenerated against 10.54; only the seeded fields differ from the 10.51 goldens.
 
 Distribution decision: single-file HTML stays the release output. The rebuild develops against split `src/engine/` + `src/data/` modules; Phase 4 build inlines them back into one HTML. No runtime `fetch()` of data files.
 
-Determinism: `inject.js` pins `Date.now` (engine seed source) and `Math.random` (XI jitter) via `add_init_script`; reference build unmodified.
+Determinism: `inject.js` pins `Date.now` (engine seed source) and `Math.random` (engine randomness) via `add_init_script`; reference build unmodified. 10.54 recommended-XI jitter is deterministic from save state and player ID.
 
 Scenario: `tests/full.py` entry points — new career, draft, recommended XI, 14 rounds. Outputs: seed, club, XI, results, table.
 
