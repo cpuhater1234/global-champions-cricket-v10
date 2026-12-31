@@ -135,6 +135,7 @@ python tests/finals1051.py
 python tests/visual_1052.py
 python tests/visual_1053.py
 python tests/xi_determinism_1054.py
+python tests/xi_jitter_fields_1054.py
 python tests/actions_guard.py
 python tests/full.py
 # stress_migration_1042.py standalone (seed-variable duration)
