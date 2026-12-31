@@ -4,12 +4,12 @@ Cricket management game built around drafting, trades, team selection and season
 
 **Play now:** [Unified 10.49](https://github.com/cpuhater1234/global-champions-cricket-v10/releases/latest) is the current release (v1.2). Download `GCC-Unified-10.49.html` from the release assets, or use the [repository copy](releases/playable/GCC-Unified-10.49.html). For local HTTP testing run `python -m http.server 3000 --bind 127.0.0.1 --directory releases/playable` and open http://127.0.0.1:3000/GCC-Unified-10.49.html. Use a separate browser profile for experiments. Builds on the same origin share career storage (`gcc-save-v10`).
 
-**Release state:** `main` holds v1.2 (the 10.49 build). Versions 10.35-10.53 are included (10.43 was parked; Phase 6 began in 10.45). The v1.2 GitHub Release ships `GCC-Unified-10.49.html` and `SHA256SUMS`; playable builds are pinned in `SHA256SUMS`.
+**Release state:** `main` holds v1.2 (the 10.49 build). Versions 10.35-10.54 are included (10.43 was parked; Phase 6 began in 10.45). The v1.2 GitHub Release ships `GCC-Unified-10.49.html` and `SHA256SUMS`; playable builds are pinned in `SHA256SUMS`.
 
 ## Branches
 
 - `main` - released baseline (v1.2, the 10.49 build).
-- `develop` - tested features collect here before release; current version 10.53.
+- `develop` - tested features collect here before release; current version 10.54.
 - Short-lived feature/fix branches are reviewed by pull request against `develop` and squash-merged.
 
 ## Build and verify
