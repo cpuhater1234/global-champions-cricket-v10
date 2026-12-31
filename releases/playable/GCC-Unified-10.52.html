@@ -15995,15 +15995,17 @@ table[class*="_table_15pg0_7"] tbody tr:nth-child(even) {
      (leaders, then My Players): auto layout expands to min-content,
      so incremental padding tweaks leave zero slack for wider fonts
      or long names. Reserve 12px slack and shrink min-content well
-     under the wrapper: 10px type, 1px cell padding, no tracking. */
+     under the wrapper: 11px type (shell text floor), 1px cell
+     padding, tight tracking, capped name column below. */
   table[class*="_table_15pg0_7"] {
     width: calc(100% - 12px) !important;
   }
-  table[class*="_table_15pg0_7"] thead th { letter-spacing: 0; }
+  table[class*="_table_15pg0_7"] thead th { letter-spacing: -0.02em; }
   table[class*="_table_15pg0_7"] th,
   table[class*="_table_15pg0_7"] td,
   table[class*="_table_15pg0_7"] td button {
-    font-size: 10px !important;
+    font-size: 11px !important;
+    letter-spacing: -0.02em;
     padding-left: 1px !important;
     padding-right: 1px !important;
   }
@@ -16017,11 +16019,11 @@ table[class*="_table_15pg0_7"] tbody tr:nth-child(even) {
      columns always fit; full name stays in the dossier on tap. */
   table[class*="_table_15pg0_7"] td:first-child {
     min-width: 0 !important;
-    max-width: 72px;
+    max-width: 64px;
   }
   table[class*="_table_15pg0_7"] td:first-child button {
     display: block;
-    max-width: 64px;
+    max-width: 56px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
