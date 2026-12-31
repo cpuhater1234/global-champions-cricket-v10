@@ -66,7 +66,8 @@ MEASURE_JS = r"""
       const tr = range.getBoundingClientRect();
       return {text: c.innerText.trim(), left: r.left, right: r.right,
         textLeft: tr.left, textRight: tr.right, vw: window.innerWidth,
-        wrapLeft: wrap.left, wrapRight: wrap.right};
+        wrapLeft: wrap.left, wrapRight: wrap.right,
+        stressMutated: t.dataset.stressMutated === '1'};
     });
   });
   const toast = document.getElementById('toast');
@@ -183,23 +184,50 @@ with sync_playwright() as p:
                 for screen, label in (('my-players', 'my players'),
                                       ('leaders', 'league leaders')):
                     assert click(page, label), (width, label)
-                    page.evaluate(
-                        """() => { const st = document.createElement('style');
-                          st.textContent = 'table[class*="_table_"],' +
-                            'table[class*="_table_"] th,' +
-                            'table[class*="_table_"] td,' +
-                            'table[class*="_table_"] td button' +
-                            '{font-family:monospace!important}';
-                          document.head.appendChild(st);
-                          document.querySelectorAll(
-                            'table tbody td button').forEach((el, i) => {
-                            if (i < 3) el.textContent =
-                              'Northamptonshire Steelbacks Longname'; }); }""")
+                    # Mutate only the visible table(s) that MEASURE_JS
+                    # will measure: a document-wide selector can hit a
+                    # hidden table left in the DOM by the other screen,
+                    # leaving the measured table unstressed. Tag each
+                    # mutated table so geometry can prove same-table.
+                    mutated = page.evaluate(
+                        """() => { if (!document.getElementById(
+                              'stress-mono')) {
+                            const st = document.createElement('style');
+                            st.id = 'stress-mono';
+                            st.textContent = 'table[class*="_table_"],' +
+                              'table[class*="_table_"] th,' +
+                              'table[class*="_table_"] td,' +
+                              'table[class*="_table_"] td button' +
+                              '{font-family:monospace!important}';
+                            document.head.appendChild(st); }
+                          document.querySelectorAll('table').forEach(
+                            t => delete t.dataset.stressMutated);
+                          let n = 0;
+                          [...document.querySelectorAll('table')]
+                            .filter(t => t.checkVisibility())
+                            .forEach(t => {
+                              const btns = [...t.querySelectorAll(
+                                'tbody td button')]
+                                .filter(el => el.checkVisibility());
+                              btns.slice(0, 3).forEach(el => {
+                                el.textContent =
+                                  'Northamptonshire Steelbacks Longname';
+                                n++; });
+                              if (btns.length)
+                                t.dataset.stressMutated = '1'; });
+                          return n; }""")
                     page.wait_for_timeout(100)
                     data = page.evaluate(MEASURE_JS)
                     tag = f'{width} {screen} stress'
+                    if not mutated:
+                        failures.append(f'{tag}: no visible name buttons mutated')
                     if not data['econGeom']:
                         failures.append(f'{tag}: no ECON geometry')
+                    if any(not g['stressMutated']
+                           for g in data['econGeom']):
+                        failures.append(
+                            f'{tag}: measured table was not the mutated '
+                            f'table {data["econGeom"]}')
                     for g in data['econGeom']:
                         if g['wrapRight'] - g['right'] < 8:
                             failures.append(
