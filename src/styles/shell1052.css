@@ -1,0 +1,88 @@
+/* v10.52 stats/leaders Bolt pass + toast tap-through.
+   Shared table class only, so ladder inherits the same header treatment
+   (foundations first). No columns hidden, no layout widths changed. */
+
+/* Header band: muted slate text on navy was ~2.4:1 and near-invisible.
+   Paper text on the navy band is broadcast-standard and >12:1, with a
+   cyan rule under the band tying it to the shell accent. */
+table[class*="_table_15pg0_7"] thead th {
+  color: var(--gcc-paper-100, #f3efe5);
+  background: var(--gcc-navy-800, #162338);
+  border-bottom: 2px solid var(--gcc-cyan-500, #3ec6e0);
+  letter-spacing: 0.08em;
+}
+
+/* Rank column reads as broadcast cyan, matching the header rule. */
+table[class*="_table_15pg0_7"] tbody td:first-child[class*="_num_"] {
+  color: #0e6b7d;
+  font-weight: 700;
+}
+
+/* Player/club name buttons carry the row; numbers stay tabular. */
+table[class*="_table_15pg0_7"] tbody td button {
+  font-weight: 600;
+}
+table[class*="_table_15pg0_7"] tbody td[class*="_num_"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Zebra + hover: subtle paper tint, cyan hover already existed on rows;
+   strengthen zebra so long leader lists track across wide desktop. */
+table[class*="_table_15pg0_7"] tbody tr:nth-child(even) {
+  background: rgba(62, 198, 224, 0.05);
+}
+@media (hover: hover) {
+  table[class*="_table_15pg0_7"] tbody tr:hover {
+    background: rgba(62, 198, 224, 0.12);
+  }
+}
+
+/* Toast is informational only (auto-dismiss 3.5s, no click handler,
+   aria-live preserved): let taps pass through to draft controls and
+   dialog footers underneath instead of blocking them. */
+#toast {
+  pointer-events: none;
+}
+
+/* Phone: ECON (last column) sat flush to panel edge and clipped at 320px
+   in CodeRabbit Verify. Tighten header tracking and give last column
+   breathing room inside the panel. */
+@media (max-width: 520px) {
+  /* ECON overran its wrapper at 320px in CodeRabbit Verify twice
+     (leaders, then My Players): auto layout expands to min-content,
+     so incremental padding tweaks leave zero slack for wider fonts
+     or long names. Reserve 12px slack and shrink min-content well
+     under the wrapper: 11px type (shell text floor), 1px cell
+     padding, tight tracking, capped name column below. */
+  table[class*="_table_15pg0_7"] {
+    width: calc(100% - 12px) !important;
+  }
+  table[class*="_table_15pg0_7"] thead th { letter-spacing: -0.02em; }
+  table[class*="_table_15pg0_7"] th,
+  table[class*="_table_15pg0_7"] td,
+  table[class*="_table_15pg0_7"] td button {
+    font-size: 11px !important;
+    letter-spacing: -0.02em;
+    padding-left: 1px !important;
+    padding-right: 1px !important;
+  }
+  table[class*="_table_15pg0_7"] th:last-child,
+  table[class*="_table_15pg0_7"] td:last-child { padding-right: 4px !important; }
+}
+@media (max-width: 360px) {
+  /* My Players is 7 columns: the name column's min-content alone
+     pushed ECON 14px past the wrapper at 320px with long names.
+     Cap and ellipsise the first-column name button so numeric
+     columns always fit; full name stays in the dossier on tap. */
+  table[class*="_table_15pg0_7"] td:first-child {
+    min-width: 0 !important;
+    max-width: 64px;
+  }
+  table[class*="_table_15pg0_7"] td:first-child button {
+    display: block;
+    max-width: 56px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

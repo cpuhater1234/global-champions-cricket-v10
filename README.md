@@ -2,14 +2,14 @@
 
 Cricket management game built around drafting, trades, team selection and seasons from 2008 to 2026. A fan project with real player and club names.
 
-**Play now:** [Unified 10.49](https://github.com/cpuhater1234/global-champions-cricket-v10/releases/latest) is the current release (v1.2). Download `GCC-Unified-10.49.html` from the release assets, or use the [repository copy](releases/playable/GCC-Unified-10.49.html). For local HTTP testing run `python -m http.server 3000 --bind 127.0.0.1 --directory releases/playable` and open http://127.0.0.1:3000/GCC-Unified-10.49.html. Use a separate browser profile for experiments. Builds on the same origin share career storage (`gcc-save-v10`).
+**Play now:** [Unified 10.54](https://github.com/cpuhater1234/global-champions-cricket-v10/releases/latest) is the current release (v1.3). Download `GCC-Unified-10.54.html` from the release assets, or use the [repository copy](releases/playable/GCC-Unified-10.54.html). For local HTTP testing run `python -m http.server 3000 --bind 127.0.0.1 --directory releases/playable` and open http://127.0.0.1:3000/GCC-Unified-10.54.html. Use a separate browser profile for experiments. Builds on the same origin share career storage (`gcc-save-v10`).
 
-**Release state:** `main` holds v1.2 (the 10.49 build). Versions 10.35-10.49 are included (10.43 was parked; Phase 6 began in 10.45). The v1.2 GitHub Release ships `GCC-Unified-10.49.html` and `SHA256SUMS`; playable builds are pinned in `SHA256SUMS`.
+**Release state:** `main` holds v1.3 (the 10.54 build). Versions 10.35-10.54 are included (10.43 was parked; Phase 6 began in 10.45). The v1.3 GitHub Release ships `GCC-Unified-10.54.html` and `SHA256SUMS`; playable builds are pinned in `SHA256SUMS`.
 
 ## Branches
 
-- `main` - released baseline (v1.2, the 10.49 build).
-- `develop` - tested features collect here before release; current version 10.49.
+- `main` - released baseline (v1.3, the 10.54 build).
+- `develop` - tested features collect here before release; current version 10.54.
 - Short-lived feature/fix branches are reviewed by pull request against `develop` and squash-merged.
 
 ## Build and verify
@@ -30,6 +30,20 @@ Each version is built by a versioned builder (`scripts/build10XX.py`) that trans
 Read [the integration contract](contracts/integration.md), [the design system](docs/design-system.md) and [build reconciliation](docs/reconciliation.md) (historical). The text floor is 11px on shell screens; Playing XI labels stay at 10px per docs/design-system.md. The engine owns cricket calculations, eligibility, standings and progression; screens consume read-only view-models and named actions. GameHost boundary landed in 10.47 (screen conversion and monolith split remain); a complete 19-season stress run and cross-browser testing remain open.
 
 ## Versions
+
+### Unified 10.54
+
+[Download the playable v10.54 HTML](https://github.com/cpuhater1234/global-champions-cricket-v10/releases/download/v1.3/GCC-Unified-10.54.html).
+
+10.50 through 10.54, shipping as v1.3:
+
+- **10.50** — phone fit at 520px and under: ladder and stats tables fill the card with no column overflow, and Draft Pool names wrap instead of truncating. Evidence in `docs/visual-10.50/`.
+- **10.51** — Finals only reads and dispatches the live career. A supplied state that is not the live state returns `NON_LIVE_STATE`; no non-live bundle is evaluated.
+- **10.52** — stats, leaders and ladder tables: paper header text on navy, cyan rank column, zebra rows. The toast is tap-through (`pointer-events: none`) so it no longer blocks taps on controls beneath it. Evidence in `docs/visual-10.52/`.
+- **10.53** — phone tables fill the card again (10.52 left a 12px strip) and the last column has 8px of right padding. The 10.52 name truncation at 360px and under stays. The Phase 1 differential harness still references 10.51; these CSS builds do not change it.
+- **10.54** — recommended XI is deterministic for a given save. A state-seeded ±7 rating jitter still applies, and player id breaks the remaining ties, so the pick no longer depends on random numbers or the browser's sort behaviour (tested in Chromium). Differential goldens were not regenerated.
+
+No save format change across this range. The v1.3 download URL is published with the GitHub Release.
 
 ### Unified 10.49
 
