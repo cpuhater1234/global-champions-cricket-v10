@@ -76,6 +76,19 @@ for (const [name, state] of Object.entries(states)) {
     'view-model mismatch: ' + name);
 }
 
+// Default reads use the same live host state as dispatch, with no global window.
+for (const host of [sandbox.window, () => sandbox.window]) {
+  const matchday = createMatchday({ resolveClub, host });
+  sandbox.window.GCC = { state: base() };
+  assert.strictEqual(matchday.getViewModel().runs, 40);
+  sandbox.window.GCC = { state: base() };
+  sandbox.window.GCC.state.liveMatch.runs = 65;
+  assert.strictEqual(matchday.getViewModel().runs, 65);
+  const action = matchday.getViewModel().actions.find((a) => a.type === 'SET_SIM_SPEED' && a.speed === 4);
+  assert.deepStrictEqual(matchday.dispatch(action), { ok: true });
+  assert.strictEqual(matchday.getViewModel().simSpeed, 4);
+}
+
 // Dispatch parity: run same action on twin states via adapter & slice.
 function twin(state, action, engine) {
   const a = JSON.parse(JSON.stringify(state));

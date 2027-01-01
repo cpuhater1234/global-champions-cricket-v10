@@ -6,7 +6,8 @@
    become {ok:false,error}) without changing dispatch semantics.
    deps: {resolveClub, getState, host} — host may be a bundle
    {GCC, GCC8, GCCScorecards} or a function returning one, evaluated
-   per dispatch so late-bound engine globals stay late-bound.
+   per default model read or dispatch. Both use the browser window
+   when no host is injected; getState can override default model reads.
    Source-only under the 10.55 freeze: not yet wired into the
    playable; tests/matchday_slice.py gates equivalence. */
 (function (root, factory) {
@@ -20,10 +21,17 @@
     ? require('./dispatch.js') : root.GCCMatchdayDispatch;
 
   function createMatchday(deps) {
-    const vm = viewModelModule.createMatchdayViewModel(deps || {});
+    const getHost = () => {
+      const host = deps?.host;
+      return typeof host === 'function' ? host() : host ?? root;
+    };
+    const vm = viewModelModule.createMatchdayViewModel({
+      resolveClub: deps?.resolveClub,
+      getState: () => typeof deps?.getState === 'function' ? deps.getState() : getHost()?.GCC?.state,
+    });
     const disp = dispatchModule.createMatchdayDispatch({
       buildViewModel: vm.buildLiveMatchdayViewModel,
-      host: deps?.host,
+      host: getHost,
     });
     function hostDispatch(action, context) {
       let raw;
