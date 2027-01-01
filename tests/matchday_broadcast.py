@@ -94,7 +94,8 @@ with tempfile.TemporaryDirectory() as td:
                 minBtn:Math.min(...btns.map(r=>Math.min(r.width,r.height))),
                 minFont:Math.min(...fonts),bg:bug.backgroundColor,
                 score:document.querySelector('.md-score').textContent,
-                pairs:[['.md-team','.md-scorebug'],['.md-meta','.md-scorebug'],
+                pairs:[['.md-team','.md-scorebug'],['.md-score','.md-scorebug'],
+                  ['.md-meta','.md-scorebug'],
                   ['.md-need','.md-scorebug'],['.md-moment','.md-moment'],
                   ['.md-card h3','.md-card'],['.md-card th','.md-card th'],
                   ['.md-ball.w','.md-ball.w'],['.md-ball.b','.md-ball.b']]
