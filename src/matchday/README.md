@@ -27,7 +27,8 @@ diff expected identical, then the broadcast redesign on this slice.
 
 `broadcast.js`: pure `renderMatchdayBroadcast(vm, extras)` — permanent
 scorebug, wicket/boundary/milestone moment (aria-live), batting table,
-current-pair partnership, this-over pills, run-worm SVG with target
+current partnership only when host supplies the stand (never pair
+innings totals), this-over pills, run-worm SVG scaled by over with target
 line, speed 1/2/4/8 + surge/bowler/play controls emitting dispatch
 `data-action`s, result banner with POTM/ladder impact only when host
 supplies them (never invented). No globals, no engine rules.

@@ -39,18 +39,31 @@ const CSS = `
 .md-over{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .md-ball{min-width:28px;text-align:center;padding:4px 0;border-radius:14px;
   background:#24365a;font-size:12px;font-weight:700}
-.md-ball.w{background:#c75649;color:#fff}.md-ball.b{background:#0e6b7d;color:#fff}
+.md-ball.w{background:#9e331f;color:#fff}.md-ball.b{background:#0e6b7d;color:#fff}
 .md-result{margin-top:10px;padding:12px;border-radius:8px;background:#0d2b1d;color:#eafff2}
 .md-result strong{font-size:17px}`;
 
 function momentOf(vm, extras) {
   if (extras?.moment) return extras.moment;
-  const ev = [...(vm.commentary || [])].reverse()
-    .find((e) => e.isWicket || e.isBoundary);
-  const fifty = (vm.strikers || []).find((s) => s.runs >= 50 && s.runs < 54);
-  const hundred = (vm.strikers || []).find((s) => s.runs >= 100 && s.runs < 104);
+  const events = vm.commentary || [];
+  const last = events[events.length - 1];
+  // Latest-ball wicket outranks any milestone the pair may be sitting on.
+  if (last?.isWicket) return { kind: 'wicket', text: `WICKET — ${last.batterName} out. ${last.text}`.trim() };
+  // Milestone only on the ball that crossed it (a six can jump 49->55
+  // or 99->105, so a fixed 50-53/100-103 window misses it); with no
+  // commentary, fall back to that full jump window.
+  const crossed = (s, mark) => {
+    if (s.runs < mark) return false;
+    if (!last) return s.runs < mark + 6;
+    if (last.batterName !== s.name) return false;
+    const scored = parseInt(last.outcomeLabel, 10) || 0;
+    return s.runs - scored < mark;
+  };
+  const hundred = (vm.strikers || []).find((s) => crossed(s, 100));
+  const fifty = (vm.strikers || []).find((s) => crossed(s, 50) && !crossed(s, 100));
   if (hundred) return { kind: 'milestone', text: `Hundred — ${hundred.name} ${hundred.runs}* (${hundred.balls})` };
   if (fifty) return { kind: 'milestone', text: `Fifty — ${fifty.name} ${fifty.runs}* (${fifty.balls})` };
+  const ev = [...events].reverse().find((e) => e.isWicket || e.isBoundary);
   if (!ev) return null;
   if (ev.isWicket) return { kind: 'wicket', text: `WICKET — ${ev.batterName} out. ${ev.text}`.trim() };
   return { kind: 'boundary', text: `${ev.outcomeLabel === '6' ? 'SIX' : 'FOUR'} — ${ev.batterName}. ${ev.text}`.trim() };
@@ -60,8 +73,9 @@ function wormSvg(vm) {
   const pts = vm.wormSparkline?.points || [];
   if (pts.length < 2) return '<p class="md-meta">Run worm builds as overs complete.</p>';
   const max = Math.max(vm.wormSparkline.maxTotal || 1, vm.target || 0, 1);
-  const xy = pts.map((p, i) =>
-    `${(i / (pts.length - 1)) * 100},${36 - (p.total / max) * 34}`).join(' ');
+  const maxOver = Math.max(vm.maxOvers || 0, ...pts.map((p) => p.over || 0), 1);
+  const xy = pts.map((p) =>
+    `${((p.over || 0) / maxOver) * 100},${36 - (p.total / max) * 34}`).join(' ');
   const target = vm.target
     ? `<line x1="0" x2="100" y1="${36 - (vm.target / max) * 34}" y2="${36 - (vm.target / max) * 34}" stroke="#e7a842" stroke-dasharray="3 2"/>` : '';
   return `<svg viewBox="0 0 100 38" width="100%" height="76" role="img" aria-label="Run worm, ${esc(vm.wormSparkline.lastTotal)} runs">${target}<polyline points="${xy}" fill="none" stroke="#3ec6e0" stroke-width="1.6"/></svg>`;
@@ -71,16 +85,21 @@ function renderMatchdayBroadcast(vm, extras = {}) {
   const bat = vm.battingClub || {}, bowl = vm.bowlingClub || {};
   const moment = momentOf(vm, extras);
   const pair = vm.strikers || [];
-  const pairRuns = pair.reduce((a, s) => a + s.runs, 0);
-  const pairBalls = pair.reduce((a, s) => a + s.balls, 0);
+  // Current stand only, host-supplied: summing both batters' innings
+  // totals would count runs scored with previous partners.
+  const stand = extras.partnership;
+  const hasAction = (type, pred) => !Array.isArray(vm.actions)
+    || vm.actions.some((a) => a.type === type && (!pred || pred(a)));
   const speeds = [1, 2, 4, 8].map((s) =>
     `<button type="button" data-action="SET_SIM_SPEED" data-speed="${s}" aria-pressed="${vm.simSpeed === s}">${s}x</button>`).join('');
-  const surge = vm.powerplay?.canActivateSurge
+  const surge = vm.powerplay?.canActivateSurge && hasAction('ACTIVATE_POWER_SURGE')
     ? '<button type="button" data-action="ACTIVATE_POWER_SURGE">Power Surge</button>' : '';
   const play = vm.stage !== 'completed' && !vm.isSimulating && !vm.pendingBowlerSelection
+    && hasAction('PLAY_NEXT_BALL')
     ? '<button type="button" data-action="PLAY_NEXT_BALL">Next ball</button><button type="button" data-action="SIM_OVER">Sim over</button>' : '';
   const bowlerBtns = vm.pendingBowlerSelection
-    ? (vm.bowlerOptions || []).filter((b) => b.eligibleNextOver).map((b) =>
+    ? (vm.bowlerOptions || []).filter((b) => b.eligibleNextOver
+      && hasAction('SELECT_BOWLER', (a) => a.playerId === b.playerId)).map((b) =>
       `<button type="button" data-action="SELECT_BOWLER" data-player-id="${b.playerId}">${esc(b.name)} ${esc(b.overs)}-${b.wickets}-${b.runs}</button>`).join('') : '';
   const result = vm.stage === 'completed' ? `<div class="md-result" role="status">
     <strong>${esc(vm.resultHeadline || 'Match completed')}</strong>
@@ -99,7 +118,7 @@ function renderMatchdayBroadcast(vm, extras = {}) {
   <div class="md-grid">
     <div class="md-card"><h3>Batting</h3><table><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
       <tbody>${pair.map((s) => `<tr><td>${esc(s.name)}${s.onStrike ? ' *' : ''}</td><td>${s.runs}</td><td>${s.balls}</td><td>${s.fours}</td><td>${s.sixes}</td><td>${esc(s.strikeRate)}</td></tr>`).join('')}</tbody></table>
-      ${pair.length === 2 ? `<p class="md-meta">Partnership (current pair): ${pairRuns} runs off ${pairBalls} balls faced</p>` : ''}
+      ${stand ? `<p class="md-meta">Current partnership: ${stand.runs} runs off ${stand.balls} balls</p>` : ''}
       ${vm.currentBowler ? `<p class="md-meta">Bowling: ${esc(vm.currentBowler.name)} ${esc(vm.currentBowler.overs)}-${vm.currentBowler.maidens}-${vm.currentBowler.runs}-${vm.currentBowler.wickets} (econ ${esc(vm.currentBowler.economy)})</p>` : ''}
       <div class="md-over" aria-label="This over">${(vm.thisOver || []).map((p) =>
         `<span class="md-ball ${p.isWicket ? 'w' : p.isBoundary ? 'b' : ''}">${esc(p.label)}</span>`).join('')}</div>
