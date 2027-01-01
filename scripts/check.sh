@@ -144,4 +144,5 @@ python tests/keeper_state.py
 # stress_migration_1042.py standalone (seed-variable duration)
 
 python tests/matchday_slice.py
+python tests/matchday_broadcast.py
 python tests/differential/harness.py
