@@ -37,7 +37,7 @@ assert views[0]["pillText"] == "WK: Brett Lee"
 assert views[0]["rowTag"] is True
 assert views[1]["state"] == "emergency"
 assert views[1]["pillText"] == "Emergency WK: Brett Lee"
-assert views[1]["keeperLabel"] == "Emergency WK · keeping 11"
+assert views[1]["keeperLabel"] == "Emergency WK · WK rating 11/100"
 assert views[1]["rowTag"] is False
 assert views[2]["state"] == "none"
 assert views[2]["pillText"] == "No keeper"
