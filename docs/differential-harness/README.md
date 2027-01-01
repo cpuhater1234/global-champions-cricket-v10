@@ -1,8 +1,10 @@
 # Phase 1 differential replay harness
 
-Reference: `GCC-Unified-10.54.html` (SHA-256 in `tests/differential/seeds.json`; harness refuses to run on mismatch).
+Reference: `GCC-Unified-10.55.html` (frozen; build chain frozen at 10.55, no new patch scripts or playable builds) (SHA-256 in `tests/differential/seeds.json`; harness refuses to run on mismatch).
 
-10.54 replaces the recommended-XI `Math.random` jitter with deterministic state-seeded ordering, so the goldens were regenerated against 10.54; only the seeded fields differ from the 10.51 goldens.
+Re-pinned 10.54 → 10.55 with zero golden diff (all three goldens byte-identical; 10.55 is a keeper-label change only). Keeper leftovers are recorded, not fixed: see `keeper-surfaces-10.55.md` (release-blocking).
+
+Ball-by-ball: `tests/differential/ballbyball.py` + `capture.js` capture every delivery event for seed alpha against 10.55 (playwright==1.55.0, the CI version). Two same-seed runs are byte-identical; a separate replay path consuming only the events reproduces the round-level golden's final match state, and the capture summary equals the golden (instrumentation does not perturb play). Standalone, not in `check.sh`.
 
 Distribution decision: single-file HTML stays the release output. The rebuild develops against split `src/engine/` + `src/data/` modules; Phase 4 build inlines them back into one HTML. No runtime `fetch()` of data files.
 
