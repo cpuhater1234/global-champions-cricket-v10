@@ -2,7 +2,8 @@
    src/adapters/liveMatchday1038.js (the 10.55 in-game adapter).
    Dependencies are injected instead of read from window globals:
    deps.resolveClub(state, ref) (GCCClubResolver in game) and
-   deps.getState() fallback when no override state is supplied.
+   deps.getState() or deps.host.GCC.state fallback when no override
+   state is supplied.
    No visual change; the frozen 10.55 playable is untouched and
    still runs the adapter. Equivalence is gated by
    tests/matchday_slice.py against the adapter. */
@@ -19,6 +20,10 @@
     function getState(overrideState) {
       if (overrideState) return overrideState;
       if (typeof deps?.getState === 'function') return deps.getState() || {};
+      if (deps && deps.host != null) {
+        const host = typeof deps.host === 'function' ? deps.host() : deps.host;
+        return host?.GCC?.state || {};
+      }
       return root?.GCC?.state || {};
     }
 
