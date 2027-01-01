@@ -7,19 +7,19 @@
    still runs the adapter. Equivalence is gated by
    tests/matchday_slice.py against the adapter. */
 (function (root, factory) {
-  const api = factory();
+  const api = factory(root);
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.GCCMatchdayViewModel = api;
-})(typeof window !== 'undefined' ? window : null, function () {
+})(typeof window !== 'undefined' ? window : null, function (root) {
   function createMatchdayViewModel(deps) {
     const resolveClub = deps?.resolveClub ||
-      ((state, c) => window.GCCClubResolver.resolveClub(state, c));
+      ((state, c) => root.GCCClubResolver.resolveClub(state, c));
     const VALID_SPEEDS = [1, 2, 4, 8];
 
     function getState(overrideState) {
       if (overrideState) return overrideState;
       if (typeof deps?.getState === 'function') return deps.getState() || {};
-      return (typeof window !== 'undefined' && window.GCC?.state) || {};
+      return root?.GCC?.state || {};
     }
 
     function toClubRef(state, c) {
