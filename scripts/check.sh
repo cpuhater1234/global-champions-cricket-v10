@@ -142,4 +142,5 @@ python tests/actions_guard.py
 python tests/full.py
 # stress_migration_1042.py standalone (seed-variable duration)
 
+python tests/matchday_slice.py
 python tests/differential/harness.py
