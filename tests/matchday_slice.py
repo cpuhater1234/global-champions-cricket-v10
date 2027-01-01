@@ -121,6 +121,59 @@ twin(states.opening, { type: 'OPEN_PLAYER_DOSSIER', playerId: 11 }, true);
 twin(states.completed, { type: 'VIEW_MATCH_RESULT' }, true);
 twin(states.opening, { type: 'ACTIVATE_POWER_SURGE' }, true); // illegal: throws both
 twin(states.opening, { type: 'NOPE' }, true);
+// Parity gap closure: fallback, override, separate hosts, no override.
+function twinMode(state, action, mode) {
+  const a = JSON.parse(JSON.stringify(state));
+  const b = JSON.parse(JSON.stringify(state));
+  const callsA = [], callsB = [];
+  const mk = (calls, st) => {
+    const host = { state: st, GCC: { state: st },
+      GCC8: { dispatch: (n, args) => calls.push('dispatch:' + n + ':' + JSON.stringify(args ?? null)),
+              render: () => calls.push('render') } };
+    if (mode === 'override') host.applyLiveMatchdayAction = (act) => {
+      calls.push('apply:' + act.type); st.liveMatch.simSpeed = 8; };
+    return host;
+  };
+  let ra, rb, ea = null, eb = null;
+  if (mode === 'separate') {
+    const hostA = mk(callsA, a); hostA.GCC.playNextBall = () => callsA.push('playNextBall');
+    sandbox.window.GCC = hostA.GCC; sandbox.window.GCC8 = hostA.GCC8;
+    const hostB = mk(callsB, b); hostB.GCC.playNextBall = () => callsB.push('playNextBall');
+    const sliceB = createMatchday({ resolveClub, host: hostB });
+    try { ra = adapter.dispatchLiveMatchdayAction(action); } catch (e) { ea = e.message; }
+    try { rb = sliceB.dispatch(action); } catch (e) { eb = e.message; }
+  } else {
+    try { ra = adapter.dispatchLiveMatchdayAction(action, mk(callsA, a)); } catch (e) { ea = e.message; }
+    try { rb = slice.dispatch(action, mk(callsB, b)); } catch (e) { eb = e.message; }
+  }
+  assert.strictEqual(ea, eb, mode + ' throw mismatch ' + action.type);
+  assert.strictEqual(JSON.stringify(rb), JSON.stringify(ra), mode + ' result mismatch ' + action.type);
+  assert.deepStrictEqual(callsB, callsA, mode + ' calls mismatch ' + action.type);
+  assert.deepStrictEqual(b, a, mode + ' state mismatch ' + action.type);
+  return { a, callsA };
+}
+// GCC8 fallback: no playNextBall on GCC.
+let r = twinMode(states.opening, { type: 'PLAY_NEXT_BALL' }, 'fallback');
+assert.ok(r.callsA.includes('dispatch:playBall:null'), 'GCC8 fallback not executed');
+// Mutation fallback: surge + bowler with engine methods removed.
+r = twinMode(states.surgeAvailable, { type: 'ACTIVATE_POWER_SURGE' }, 'fallback');
+assert.strictEqual(r.a.liveMatch.surgeActive, true);
+assert.strictEqual(r.a.liveMatch.surgeEndOver, r.a.liveMatch.surgeStartOver + 2);
+r = twinMode(states.pendingBowler, { type: 'SELECT_BOWLER', playerId: 23 }, 'fallback');
+assert.strictEqual(r.a.liveMatch.pendingBowlerSelection, false);
+assert.strictEqual(r.a.liveMatch.currentBowler.playerId, 23);
+// Override callback short-circuit parity.
+r = twinMode(states.opening, { type: 'SET_SIM_SPEED', speed: 4 }, 'override');
+assert.deepStrictEqual(r.callsA, ['apply:SET_SIM_SPEED']);
+assert.strictEqual(r.a.liveMatch.simSpeed, 8);
+// Valid dispatch without override, separate hosts (no shared masking).
+r = twinMode(states.opening, { type: 'PLAY_NEXT_BALL' }, 'separate');
+assert.deepStrictEqual(r.callsA, ['playNextBall', 'render']);
+// Zero direct window.* globals in extracted modules.
+for (const f of ['viewModel.js', 'dispatch.js', 'index.js']) {
+  const src = fs.readFileSync(root + '/src/matchday/' + f, 'utf8');
+  assert.ok(!/window\./.test(src), 'window.* leak in src/matchday/' + f);
+}
 assert.strictEqual(JSON.stringify(slice.dispatch(null)), JSON.stringify({ ok: false, error: 'Invalid Live Matchday action.' }));
 // GameHost normalisation: illegal becomes rejection, never throws.
 const rej = slice.hostDispatch({ type: 'ACTIVATE_POWER_SURGE' }, { state: states.opening, GCC: {}, GCC8: {} });
