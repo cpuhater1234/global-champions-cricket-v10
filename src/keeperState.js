@@ -16,7 +16,7 @@
      unavailable (null), never invented; out-of-range is rejected. */
   function normalizeKeeping(value) {
     if (value == null || value === '') return null;
-    const n = typeof value === 'number' ? value : Number(value);
+    const n = typeof value === 'number' ? value : (typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN);
     if (!Number.isFinite(n) || n < 0 || n > 100) return null;
     return Math.round(n);
   }
