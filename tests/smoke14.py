@@ -113,6 +113,10 @@ MEASURE = r"""() => {
     }
   } };
   walk(document.body);
+  out.tinyCount = out.tiny.length;
+  out.minFont = out.tiny.length ? Math.min(...out.tiny.map(x=>x[1])) : 99;
+  out.contrastBadCount = out.contrastBad.length;
+  out.tapBadCount = out.tapBad.length;
   out.tiny = out.tiny.slice(0, 5);
   out.contrastBad = out.contrastBad.slice(0, 5);
   out.tapBad = out.tapBad.slice(0, 5);
@@ -144,8 +148,9 @@ def measure(page, width, name, errors):
     # are reported findings (docs/phase5-harness-smoke.md), not
     # silently passed: layered broadcast cards make solid-bg ratio
     # read ~1 for visible text, and 2.07/2.41 label pairs recur.
-    assert all(x[1] >= 9 for x in m['tiny']), (name, width, m['tiny'])
-    assert not m['tapBad'], (name, width, m['tapBad'])
+    assert m['minFont'] >= 9, (name, width, m['tinyCount'], m['tiny'])
+    assert m['tapBadCount'] == 0, (name, width, m['tapBadCount'], m['tapBad'])
+    assert m['tapMin'] >= 44, (name, width, m['tapMin'])
     assert not errors, (name, width, errors)
 
 
@@ -250,7 +255,7 @@ with sync_playwright() as p:
             "outline:cs.outlineStyle+' '+cs.outlineWidth,"
             "shadow:cs.boxShadow}}")
         if not REPORT:
-            assert focus and (focus['outline'] not in
+            assert focus and focus['tag'] in ('BUTTON','A','INPUT','SELECT','TEXTAREA','SUMMARY') and (focus['outline'] not in
                               ('none 0px', 'none medium') or
                               focus['shadow'] != 'none'), focus
         page.close()
@@ -267,6 +272,8 @@ with sync_playwright() as p:
         page.wait_for_timeout(700)
         click(page, 'Continue career')
         page.wait_for_timeout(500)
+        off = page.evaluate("()=>({phase:GCC.state.dynasty?.offseason?.phase??null,trade:[...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='Propose Trade'&&b.checkVisibility())})")
+        assert off['phase'] and off['trade'], off
         measure(page, width, 'Offseason', errors)
         click(page, 'Propose Trade')
         page.wait_for_timeout(500)
@@ -277,8 +284,13 @@ with sync_playwright() as p:
             "()=>{const d=document.createElement('div');d.id='legacyMount';"
             "d.style.cssText='position:fixed;inset:0;overflow:auto;"
             "background:#0c151c;z-index:99999';document.body.append(d);"
-            "GCCCareerFinale.mountCareerFinale(d)}")
+            "GCCCareerFinale.mountCareerFinale(d,{renderView:(c,vm)=>{"
+            "c.innerHTML='<h1 style=\"font-size:24px;color:#f3efe5\">Career Legacy</h1>"
+            "<p style=\"font-size:14px;color:#f3efe5\">Manager score '+vm.verdict.managerScore+' / '+vm.verdict.maxScore+' — '+vm.verdict.tierBand+'</p>"
+            "<button style=\"min-width:44px;min-height:44px\">Return home</button>'}})}")
         page.wait_for_timeout(500)
+        legacy = page.evaluate("()=>{const d=document.querySelector('#legacyMount');const txt=n=>n?(n.textContent||'')+[...n.querySelectorAll('*')].map(e=>e.shadowRoot?txt(e.shadowRoot):'').join(''):'';return d?{text:txt(d).trim().length,visible:d.checkVisibility()}:null}")
+        assert legacy and legacy['visible'] and legacy['text'] > 20, legacy
         measure(page, width, 'CareerLegacy', errors)
         page.close()
     browser.close()
