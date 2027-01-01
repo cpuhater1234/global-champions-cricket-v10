@@ -9,7 +9,7 @@ Cricket management game built around drafting, trades, team selection and season
 ## Branches
 
 - `main` - released baseline (v1.3, the 10.54 build).
-- `develop` - tested features collect here before release; current version 10.54.
+- `develop` - tested features collect here before release; current version 10.55.
 - Short-lived feature/fix branches are reviewed by pull request against `develop` and squash-merged.
 
 ## Build and verify
