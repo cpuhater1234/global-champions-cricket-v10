@@ -94,9 +94,15 @@ function renderMatchdayBroadcast(vm, extras = {}) {
     `<button type="button" data-action="SET_SIM_SPEED" data-speed="${s}" aria-pressed="${vm.simSpeed === s}">${s}x</button>`).join('');
   const surge = vm.powerplay?.canActivateSurge && hasAction('ACTIVATE_POWER_SURGE')
     ? '<button type="button" data-action="ACTIVATE_POWER_SURGE">Power Surge</button>' : '';
-  const play = vm.stage !== 'completed' && !vm.isSimulating && !vm.pendingBowlerSelection
-    && hasAction('PLAY_NEXT_BALL')
-    ? '<button type="button" data-action="PLAY_NEXT_BALL">Next ball</button><button type="button" data-action="SIM_OVER">Sim over</button>' : '';
+  // Each control gated on its own action: PLAY_NEXT_BALL alone must
+  // not expose SIM_OVER (and vice versa) when the host omits one.
+  const canPlay = vm.stage !== 'completed' && !vm.isSimulating && !vm.pendingBowlerSelection;
+  const play = canPlay ? [
+    hasAction('PLAY_NEXT_BALL')
+      ? '<button type="button" data-action="PLAY_NEXT_BALL">Next ball</button>' : '',
+    hasAction('SIM_OVER')
+      ? '<button type="button" data-action="SIM_OVER">Sim over</button>' : '',
+  ].join('') : '';
   const bowlerBtns = vm.pendingBowlerSelection
     ? (vm.bowlerOptions || []).filter((b) => b.eligibleNextOver
       && hasAction('SELECT_BOWLER', (a) => a.playerId === b.playerId)).map((b) =>
@@ -118,7 +124,7 @@ function renderMatchdayBroadcast(vm, extras = {}) {
   <div class="md-grid">
     <div class="md-card"><h3>Batting</h3><table><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
       <tbody>${pair.map((s) => `<tr><td>${esc(s.name)}${s.onStrike ? ' *' : ''}</td><td>${s.runs}</td><td>${s.balls}</td><td>${s.fours}</td><td>${s.sixes}</td><td>${esc(s.strikeRate)}</td></tr>`).join('')}</tbody></table>
-      ${stand ? `<p class="md-meta">Current partnership: ${stand.runs} runs off ${stand.balls} balls</p>` : ''}
+      ${stand ? `<p class="md-meta">Current partnership: ${esc(stand.runs)} runs off ${esc(stand.balls)} balls</p>` : ''}
       ${vm.currentBowler ? `<p class="md-meta">Bowling: ${esc(vm.currentBowler.name)} ${esc(vm.currentBowler.overs)}-${vm.currentBowler.maidens}-${vm.currentBowler.runs}-${vm.currentBowler.wickets} (econ ${esc(vm.currentBowler.economy)})</p>` : ''}
       <div class="md-over" aria-label="This over">${(vm.thisOver || []).map((p) =>
         `<span class="md-ball ${p.isWicket ? 'w' : p.isBoundary ? 'b' : ''}">${esc(p.label)}</span>`).join('')}</div>
