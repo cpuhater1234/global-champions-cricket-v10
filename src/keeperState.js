@@ -6,8 +6,7 @@
   function resolveKeeperState(naturalKeeper, emergencyKeeper, recognisedKeeper) {
     if (naturalKeeper) return 'natural';
     if (emergencyKeeper) return 'emergency';
-    if (recognisedKeeper == null) return 'unknown';
-    return 'none';
+    return recognisedKeeper === false ? 'none' : 'unknown';
   }
 
   function keeperView(naturalKeeper, emergencyKeeper, recognisedKeeper) {

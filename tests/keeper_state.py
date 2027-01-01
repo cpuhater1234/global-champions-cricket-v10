@@ -21,6 +21,7 @@ cases = [
      "recognised": False},
     {"natural": None, "emergency": None, "recognised": False},
     {"natural": None, "emergency": None, "recognised": None},
+    {"natural": None, "emergency": None, "recognised": True},
 ]
 
 proc = subprocess.run(
@@ -43,5 +44,8 @@ assert views[2]["pillText"] == "No keeper"
 assert views[3]["state"] == "unknown"
 assert views[3]["pillText"] == "Keeper unavailable"
 assert views[3]["keeperLabel"] == "Keeper check unavailable"
+assert views[4]["state"] == "unknown"
+assert views[4]["pillText"] == "Keeper unavailable"
+assert views[4]["keeperLabel"] == "Keeper check unavailable"
 
 print("keeper_state four-state tests OK")
