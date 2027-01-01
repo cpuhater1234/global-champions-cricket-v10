@@ -22,3 +22,17 @@ so the game still runs the adapter. Gates:
 Next step (after freeze lifts): build script swapping the adapter
 text for these three files at the same script position, screenshot
 diff expected identical, then the broadcast redesign on this slice.
+
+## Broadcast renderer (Phase 3 prep)
+
+`broadcast.js`: pure `renderMatchdayBroadcast(vm, extras)` — permanent
+scorebug, wicket/boundary/milestone moment (aria-live), batting table,
+current-pair partnership, this-over pills, run-worm SVG with target
+line, speed 1/2/4/8 + surge/bowler/play controls emitting dispatch
+`data-action`s, result banner with POTM/ladder impact only when host
+supplies them (never invented). No globals, no engine rules.
+Gate: `tests/matchday_broadcast.py` (in `check.sh`) — units through
+the real view-model + Playwright 320/390/1280 overflow/pageerror/
+44px/font-floor. Asset plan measured: 3 PNGs 3,421,868 b64 chars ->
+WebP 768px q80 combined 182,068 b64 chars (target <=450,000);
+projected HTML raw ~3.27MB vs 6,505,665 (measure on clean build).
