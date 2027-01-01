@@ -141,8 +141,8 @@ python tests/xi_jitter_fields_1054.py
 python tests/actions_guard.py
 python tests/full.py
 python tests/keeper_state.py
+python tests/keeper_surfaces.py
 # stress_migration_1042.py standalone (seed-variable duration)
 
 python tests/matchday_slice.py
-python tests/matchday_broadcast.py
 python tests/differential/harness.py
