@@ -47,6 +47,7 @@ def check_invariants(out):
     assert len(s1['table']) == 8, s1['table']
     assert s1['finals']['champion'], s1['finals']
     assert off['phases'][:4] == ['market', 'lottery', 'draft', 'cuts'], off
+    assert off['phases'][-1] == 'ready', off['phases']
     assert off['history'] and off['history'][0]['year'] == s1['year'], off
     assert off['history'][0]['champion'] == s1['finals']['champion'], off
     assert off['year'] == s1['year'] + 1, off
@@ -56,8 +57,10 @@ def check_invariants(out):
     assert s2['schedule'] == 14 and len(s2['results']) == 14, s2['round']
     assert all(r['winner'] for r in s2['results']), 'season2 winner missing'
     assert s2['finals']['champion'], s2['finals']
-    assert out['trade']['allowance'] is not None, out['trade']
+    assert isinstance(out['trade']['allowance'], (int, float)), out['trade']
+    assert isinstance(out['trade']['cap'], (int, float)), out['trade']
     assert len(out['trade']['values']) == 11, out['trade']
+    assert all(isinstance(v, (int, float)) for v in out['trade']['values']), out['trade']
 
 
 def run_seed(browser, url, seed):
@@ -81,6 +84,7 @@ def run_seed(browser, url, seed):
     out = page.evaluate((HERE / 'extended.js').read_text())
     page.close()
     assert not errors, errors
+    assert out['seed'] is not None, out['seed']
     check_invariants(out)
     return out
 
@@ -103,12 +107,12 @@ def main():
             assert canonical(first) == canonical(second), \
                 f"extended same-seed rerun differs: {seed['name']}"
             hashes[seed['name']] = hashlib.sha256(
-                canonical(first)).hexdigest()[:16]
+                canonical(first)).hexdigest()
             print(f"extended {seed['name']} champion1="
                   f"{first['season1']['finals']['champion']} champion2="
                   f"{first['season2']['finals']['champion']} "
                   f"retired={first['offseason']['retired']} "
-                  f"sha={hashes[seed['name']]}")
+                  f"sha={hashes[seed['name']][:16]}")
         b.close()
     if len(hashes) > 1:
         assert len(set(hashes.values())) == len(hashes), \
