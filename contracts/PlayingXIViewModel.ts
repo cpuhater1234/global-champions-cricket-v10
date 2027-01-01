@@ -79,6 +79,7 @@ export type PitchRailSummary = Frozen<{
   oversCapacity: number | null;
   groundReport: string | null;
   recognisedKeeper: boolean | null; // null: unknown, not a negative
+  keeperState?: 'natural' | 'emergency' | 'none' | 'unknown';
   bowlingOptions: number | null;
   advisoryWarnings: string[];
   keeperName?: string | null;
