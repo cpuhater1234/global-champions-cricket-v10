@@ -32,6 +32,10 @@ assert(!html.includes('<Finch>'),'unescaped');
 assert(!html.includes('partnership'),'invented partnership from pair totals');
 const stand=renderMatchdayBroadcast(vm,{partnership:{runs:41,balls:29}});
 assert(stand.includes('Current partnership: 41 runs off 29 balls')&&!stand.includes('80 runs'),'current stand only');
+const evilStand=renderMatchdayBroadcast(vm,
+  {partnership:{runs:'<img src=x onerror=alert(1)>',balls:'29<script>alert(2)</script>'}});
+assert(!evilStand.includes('<img')&&!evilStand.includes('<script>'),'partnership unescaped');
+assert(evilStand.includes('&lt;img')&&evilStand.includes('&lt;script&gt;'),'partnership not escaped');
 assert(html.includes('points="25,'),'worm over scale');
 assert(html.includes(' 50,')&&html.includes(' 70,'),'worm over scale 10/14');
 const {momentOf}=require(root+'/src/matchday/broadcast.js');
@@ -52,6 +56,14 @@ const bowlVm={...vm,pendingBowlerSelection:true,
   actions:[{type:'SELECT_BOWLER',playerId:62}]};
 const bowlHtml=renderMatchdayBroadcast(bowlVm,{});
 assert(bowlHtml.includes('data-player-id="62"')&&!bowlHtml.includes('data-player-id="61"'),'bowler action gate');
+const onlyBall=renderMatchdayBroadcast(
+  {...vm,actions:vm.actions.filter(a=>a.type!=='SIM_OVER')},{});
+assert(onlyBall.includes('data-action="PLAY_NEXT_BALL"')
+  &&!onlyBall.includes('data-action="SIM_OVER"'),'SIM_OVER without action');
+const onlyOver=renderMatchdayBroadcast(
+  {...vm,actions:vm.actions.filter(a=>a.type!=='PLAY_NEXT_BALL')},{});
+assert(onlyOver.includes('data-action="SIM_OVER"')
+  &&!onlyOver.includes('data-action="PLAY_NEXT_BALL"'),'PLAY_NEXT_BALL without action');
 const done=renderMatchdayBroadcast({...vm,stage:'completed',resultHeadline:'MLS won by 7 wickets'},
   {potm:'A. Finch 84*',ladderImpact:'MLS move to 2nd'});
 assert(done.includes('Player of the match')&&done.includes('move to 2nd'));
