@@ -29,8 +29,8 @@ beta champion1=SRH champion2=HEA retired=3 sha `f2393be8663faac0`.
 Club, Signing, Draft Pool, Season Hub, Playing XI, Scorecard,
 Dossier, Finals, Live Match, Match Result, Offseason, Trades,
 Career Legacy × 320/390/1280 = 42 rows. Real button navigation;
-offseason via engine+reload sync; Career Legacy adapter-mounted
-(no in-career route before 2026).
+offseason via engine+reload sync; Career Legacy adapter-mounted with an explicit renderView
+(no in-career route before 2026; mount alone renders nothing).
 
 Hard-asserted, all 42 rows: horizontal overflow 0, pageerrors 0,
 tap targets ≥44px (min 44), font ≥9px, Escape closes scorecard,
