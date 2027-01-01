@@ -126,7 +126,7 @@ assert(noRating.surfaces.dossier.includes('WK rating unavailable'));
 const stringRating = api.keeperSurfaces(
   { emergencyKeeper: { name: 'Brett Lee', keeping: '11' }, recognisedKeeper: false });
 assert.strictEqual(stringRating.keeperLabel, 'Emergency WK · WK rating 11/100');
-for (const bad of [101, -1, 'abc', NaN]) {
+for (const bad of [101, -1, 'abc', NaN, false, true, [], {}, ' ']) {
   assert.strictEqual(api.normalizeKeeping(bad), null,
     'reject keeping ' + String(bad));
 }
@@ -241,7 +241,7 @@ with tempfile.TemporaryDirectory() as td:
                 focused = pg.evaluate(
                     "document.activeElement.tagName + ':' + "
                     "getComputedStyle(document.activeElement).outlineWidth")
-                assert focused.startswith("BUTTON:"), (state, width, focused)
+                assert focused == "BUTTON:3px", (state, width, focused)
                 print(f"keeper visual {state} {width}px OK overflow=0 "
                       f"minFont={m['minFont']} bodyContrast={body_ratio:.2f} "
                       f"headContrast={head_ratio:.2f} pill={m['pill']!r}")
