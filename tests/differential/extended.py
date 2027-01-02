@@ -10,7 +10,7 @@ twice. Full tier (GCC_DIFF_FULL=1): alpha + beta, each twice, and the
 two seeds must differ. Goldens are untouched — this harness records
 no golden; it proves determinism of the extended path itself.
 """
-import hashlib, http.server, json, os, sys, threading, time
+import hashlib, http.server, json, math, os, sys, threading, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,6 +39,20 @@ class H(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
+def is_number(v):
+    # bool is a subclass of int: True/False must not pass as a
+    # trade allowance/cap/value, and NaN/inf are not real values.
+    return isinstance(v, (int, float)) and not isinstance(v, bool) \
+        and math.isfinite(v)
+
+
+def outcome_hash(out):
+    # Exclude the seed itself: cross-seed hashes must prove the
+    # outcomes differ, not merely that the seed field differs.
+    return hashlib.sha256(canonical(
+        {k: v for k, v in out.items() if k != 'seed'})).hexdigest()
+
+
 def check_invariants(out):
     s1, off, s2 = out['season1'], out['offseason'], out['season2']
     assert not out['xiProblem'], out['xiProblem']
@@ -57,10 +71,10 @@ def check_invariants(out):
     assert s2['schedule'] == 14 and len(s2['results']) == 14, s2['round']
     assert all(r['winner'] for r in s2['results']), 'season2 winner missing'
     assert s2['finals']['champion'], s2['finals']
-    assert isinstance(out['trade']['allowance'], (int, float)), out['trade']
-    assert isinstance(out['trade']['cap'], (int, float)), out['trade']
+    assert is_number(out['trade']['allowance']), out['trade']
+    assert is_number(out['trade']['cap']), out['trade']
     assert len(out['trade']['values']) == 11, out['trade']
-    assert all(isinstance(v, (int, float)) for v in out['trade']['values']), out['trade']
+    assert all(is_number(v) for v in out['trade']['values']), out['trade']
 
 
 def run_seed(browser, url, seed):
@@ -106,8 +120,7 @@ def main():
             second = run_seed(b, url, seed)
             assert canonical(first) == canonical(second), \
                 f"extended same-seed rerun differs: {seed['name']}"
-            hashes[seed['name']] = hashlib.sha256(
-                canonical(first)).hexdigest()
+            hashes[seed['name']] = outcome_hash(first)
             print(f"extended {seed['name']} champion1="
                   f"{first['season1']['finals']['champion']} champion2="
                   f"{first['season2']['finals']['champion']} "
