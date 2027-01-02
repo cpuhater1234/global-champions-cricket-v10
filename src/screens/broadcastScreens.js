@@ -253,7 +253,7 @@ function renderHub(vm = {}) {
     const meta = [sq.groundName, sq.pitchProfile].filter((v) => v != null && v !== '').join(' · ');
     const stories = (sq.stories || []).map((s) => note(s)).join('');
     const roster = (sq.roster || []).map((p) => row([val(p.name), val(p.role), val(p.ovr),
-      p.inXI ? 'XI' : '—', p.injured ? (p.injuryLabel || 'OUT') : 'Fit', val(p.form),
+      p.inXI ? 'XI' : '—', p.injured ? esc(p.injuryLabel || 'OUT') : 'Fit', val(p.form),
       dossierBtn(p, p.name) || val(null)]));
     body = `${note(meta)}${stories}${grid(table('Squad', ['Player', 'Role', 'OVR', 'XI', 'Status', 'Form', ''], roster, true))}`;
   } else {

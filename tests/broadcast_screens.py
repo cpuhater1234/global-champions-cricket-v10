@@ -30,7 +30,9 @@ const hubData={
   battingStats:[{playerId:10,name:evil,clubShortName:'MLS',runs:412}],
   bowlingStats:[{playerId:10,name:evil,clubShortName:'MLS',wickets:4},
     {playerId:11,name:'S. Abbott',clubShortName:'MLS',wickets:22}],
-  squadInfo:{roster:[{playerId:12,name:'K. Keeper',role:'WK',ovr:82,inXI:true,injured:false,form:'Good'}],
+  squadInfo:{roster:[{playerId:12,name:'K. Keeper',role:'WK',ovr:82,inXI:true,injured:false,form:'Good'},
+      {playerId:13,name:'P. Pacer',role:'BOWL',ovr:79,inXI:false,injured:true,
+        injuryLabel:'<img src=x onerror=alert(2)>Hamstring',form:null}],
     groundName:'MCG',pitchProfile:'Balanced T20 Surface',stories:['Derby week']},
   actions:[{type:'OPEN_SCORECARD',matchId:'m1'},
     {type:'OPEN_PLAYER_DOSSIER',playerId:10},{type:'OPEN_PLAYER_DOSSIER',playerId:11},
@@ -161,6 +163,8 @@ const hubSquad=S.renderHub({...hubData,activeTab:'squad-info'});
 assert(hubSquad.includes('K. Keeper')&&hubSquad.includes('MCG')
   &&hubSquad.includes('Balanced T20 Surface')&&hubSquad.includes('Derby week'),'hub squad-info tab');
 assert(hubSquad.includes('aria-label="View dossier K. Keeper"'),'hub squad row dossier');
+assert(hubSquad.includes('&lt;img src=x onerror=alert(2)&gt;Hamstring')
+  &&!hubSquad.includes('<img src=x onerror=alert(2)>'),'hub squad injury label escaped');
 assert(!controlsOf(hubSquad).includes('data-player-id="12"'),'hub squad handled dossier excluded');
 assert(hubSquad!==hubOverview,'hub activeTab changes content');
 const hubPartialYear=S.renderHub({year:2012});
