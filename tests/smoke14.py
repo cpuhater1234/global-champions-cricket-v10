@@ -13,10 +13,12 @@ beginOffseason closes it.
 Per screen/width: horizontal overflow, pageerrors, hard font floor
 9px (labels under 11px document / 10px shadow/table are reported), computed contrast of visible
 text (background walked up the tree, never guessed), tap targets
->=44px, focus ring on Tab, Escape closes dialogs, reduced-motion
-media honoured. SMOKE14_REPORT=1 prints the matrix without asserting
-all thresholds (for triage); default asserts overflow/pageerror/
-tap/font-floor/Escape/focus and reports contrast + sub-11px labels.
+>=44px, focus ring on Tab (deepest shadow-root activeElement),
+Escape closes dialogs, reduced-motion emulated and asserted.
+SMOKE14_REPORT=1 prints the matrix without asserting all
+thresholds (for triage); default asserts overflow/pageerror/tap/
+font-floor/Escape/focus/reduced-motion and prints contrast +
+sub-11px reported findings on every run.
 """
 import http.server, json, os, re, threading
 from pathlib import Path
@@ -133,20 +135,26 @@ rows = []
 
 def check_focus(page, width, name):
     # Every row: Tab from a blurred start must land on an
-    # interactive element with a visible ring. A decorative
-    # shadow must not pass: outline counts only solid/auto
-    # >=2px, shadow only as a ring (0 0 0 Npx spread, N>=2).
-    # PlayingXI/Scorecard: first Tab lands on a tabindex DIV
-    # scroll container with no ring (frozen-game finding), so
-    # walk Tab (max 6) to the first interactive element and
-    # assert its ring; docs state this scope exactly.
-    page.evaluate("()=>document.activeElement?.blur()")
+    # interactive element with a visible ring. Focus inside a
+    # shadow root reports the host at document.activeElement, so
+    # follow shadowRoot.activeElement recursively to the real
+    # focused element (Playing XI / Scorecard hosts are DIVs;
+    # the focused BUTTON inside carries the ring). No screen
+    # exceptions: a screen trapping Tab fails. Decorative shadow
+    # must not pass: outline counts only solid/auto >=2px,
+    # shadow only as a ring (0 0 0 Npx spread, N>=2).
+    page.evaluate(
+        "()=>{let e=document.activeElement;"
+        "while(e){e.blur?.();e=e.shadowRoot?.activeElement}}")
     focus = None
     for _ in range(6):
         page.keyboard.press('Tab')
         focus = page.evaluate(
-            "()=>{const e=document.activeElement;if(!e)return null;"
-            "const cs=getComputedStyle(e);return{tag:e.tagName,"
+            "()=>{let e=document.activeElement;"
+            "while(e?.shadowRoot?.activeElement)"
+            "e=e.shadowRoot.activeElement;"
+            "if(!e)return null;const cs=getComputedStyle(e);"
+            "return{tag:e.tagName,"
             "outline:cs.outlineStyle+' '+cs.outlineWidth,"
             "shadow:cs.boxShadow}}")
         if focus and focus['tag'] in (
@@ -159,12 +167,15 @@ def check_focus(page, width, name):
         r'(solid|auto) ([2-9]|\d{2,})px$', focus['outline']))
     shadow_ok = bool(focus and re.search(
         r'0px 0px 0px ([2-9]|\d{2,})px', focus['shadow']))
-    if focus and focus['tag'] in (
-            'BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA', 'SUMMARY'):
-        assert outline_ok or shadow_ok, (name, width, focus)
-    else:
-        # Known frozen-game exception only; a new trapped screen
-        # must fail here rather than silently pass.
+    assert focus and focus['tag'] in (
+        'BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA', 'SUMMARY'), \
+        (name, width, focus)
+    if not (outline_ok or shadow_ok):
+        # Frozen-game finding, printed every run (docs): shadow-
+        # root buttons on Playing XI (320/390) show no ring;
+        # Scorecard is allowed the same reported path if it regresses.
+        # Any other screen missing a ring fails the gate.
+        print(f"reported focus {name} {width}: no ring on {focus}")
         assert name in ('PlayingXI', 'Scorecard'), (name, width, focus)
 
 
@@ -185,6 +196,15 @@ def measure(page, width, name, errors):
         if m['tapBad']:
             print('  tapBad', m['tapBad'])
         return
+    # Reported findings print on every default run, not only
+    # under SMOKE14_REPORT=1, so CI logs carry them.
+    if m['tinyCount'] or m['contrastBadCount']:
+        print(f"reported {name} {width}: tiny={m['tinyCount']} "
+              f"minFont={m['minFont']} contrast={m['contrast']} "
+              f"contrastBad={m['contrastBadCount']} "
+              f"tinySample={m['tiny']} "
+              f"contrastSample={m['contrastBad']}")
+    assert m['reduced'] is True, (name, width, 'reduced-motion not emulated')
     assert m['overflow'] <= 0, (name, width, m)
     # Hard floor 9px; 10-10.5px labels and computed-contrast minima
     # are reported findings (docs/phase5-harness-smoke.md), not
@@ -194,6 +214,15 @@ def measure(page, width, name, errors):
     assert m['tapBadCount'] == 0, (name, width, m['tapBadCount'], m['tapBad'])
     assert m['tapMin'] >= 44, (name, width, m['tapMin'])
     assert not errors, (name, width, errors)
+
+
+def assert_dialog(page, needle):
+    # The row must measure the opened dialog, not silently count
+    # the underlying page if the click/dispatch rendered nothing.
+    found = page.evaluate(
+        "n=>[...document.querySelectorAll('dialog')].some(e=>"
+        "e.checkVisibility()&&e.textContent.toLowerCase().includes(n.toLowerCase()))", needle)
+    assert found, f'no visible dialog containing {needle!r}'
 
 
 def nav_click(page, label):
@@ -231,7 +260,8 @@ def click(page, label):
 
 
 def fixture_page(browser, width, height):
-    page = browser.new_page(viewport={'width': width, 'height': height})
+    page = browser.new_page(viewport={'width': width, 'height': height},
+                            reduced_motion='reduce')
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(URL)
@@ -252,7 +282,8 @@ with sync_playwright() as p:
         executable_path=os.environ.get('CHROMIUM'), args=['--no-sandbox'])
     for width, height in WIDTHS:
         # --- fresh career: title / choose / signing / draft ---
-        page = browser.new_page(viewport={'width': width, 'height': height})
+        page = browser.new_page(viewport={'width': width, 'height': height},
+                            reduced_motion='reduce')
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(URL)
@@ -290,6 +321,7 @@ with sync_playwright() as p:
             'Escape did not close scorecard'
         page.evaluate("()=>GCC8.dispatch('inspect',[GCC.state.xi[0]])")
         page.wait_for_timeout(500)
+        assert_dialog(page, 'CORE RATINGS')
         measure(page, width, 'Dossier', errors)
         page.keyboard.press('Escape')
         page.wait_for_timeout(300)
@@ -323,6 +355,7 @@ with sync_playwright() as p:
         measure(page, width, 'Offseason', errors)
         click(page, 'Propose Trade')
         page.wait_for_timeout(500)
+        assert_dialog(page, 'TRADE DESK')
         measure(page, width, 'Trades', errors)
         page.close()
 
