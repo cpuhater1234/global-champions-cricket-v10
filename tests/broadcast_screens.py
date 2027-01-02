@@ -146,6 +146,8 @@ for(const [name,html] of Object.entries(screens)){
 const hubStandings=S.renderHub({...hubData,activeTab:'standings'});
 assert(hubStandings.includes('Qualified')&&hubStandings.includes('—'),'nullable ladder');
 assert(screens.hub.includes('XI incomplete'),'next match blocker');
+assert(screens.hub.includes('<th scope="col">')&&screens.hub.includes('<table aria-label="'),
+  'tables have scoped column headers and accessible names');
 assert(screens.hub.includes('S. Abbott'),'hub bowling stats');
 assert(screens.hub.includes('<td>412</td><td>41.20</td><td>132.90</td><td>—</td><td>—</td>')
   && screens.hub.includes('<td>22</td><td>—</td><td>7.45</td>'), 'hub nullable statistics');

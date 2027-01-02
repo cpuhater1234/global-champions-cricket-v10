@@ -13,10 +13,10 @@ const clubText = (c) => c?.shortName || c?.abbreviation || c?.abbr || c?.name ||
 const club = (c) => esc(clubText(c));
 
 const CSS = `
-.bc{font:14px/1.45 system-ui,sans-serif;color:#f3efe5;background:#101a2e;
+.bc{font:14px/1.45 system-ui,sans-serif;color:var(--gcc-paper,#f3efe5);background:#101a2e;
   border-radius:12px;padding:12px;max-width:100%;box-sizing:border-box}
 .bc *{box-sizing:border-box}
-.bc-head{background:#0c151c;border-bottom:3px solid #3ec6e0;padding:10px 12px;border-radius:8px}
+.bc-head{background:var(--gcc-surface-base,#0c151c);border-bottom:3px solid var(--gcc-accent,#3ec6e0);padding:10px 12px;border-radius:8px}
 .bc-head h2{margin:0;font-size:20px;letter-spacing:.02em}
 .bc-sub{font-size:12px;color:#c9d6e4;margin-top:2px}
 .bc-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
@@ -25,24 +25,24 @@ const CSS = `
 .bc .bc-scroll{overflow-x:auto;max-width:100%}
 .bc-card h3{margin:0 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#9fd8ea}
 .bc table{width:100%;border-collapse:collapse;font-size:13px}
-.bc th{background:#0c151c;color:#f3efe5;text-align:left;padding:5px 6px;font-size:11px;white-space:nowrap}
+.bc th{background:var(--gcc-surface-base,#0c151c);color:var(--gcc-paper,#f3efe5);text-align:left;padding:5px 6px;font-size:11px;white-space:nowrap}
 .bc td{padding:5px 6px;font-variant-numeric:tabular-nums;vertical-align:top}
 .bc tr.bc-user td{background:#24365a;font-weight:700}
 .bc .bc-note{font-size:12px;color:#c9d6e4}
 .bc .bc-alert{margin-top:10px;padding:10px 12px;border-radius:8px;font-weight:700;
   background:#3a1020;color:#ffe3e8;border-left:5px solid #c75649}
 .bc .bc-good{margin-top:10px;padding:10px 12px;border-radius:8px;
-  background:#0d2b1d;color:#eafff2;border-left:5px solid #3ec6e0}
+  background:#0d2b1d;color:#eafff2;border-left:5px solid var(--gcc-accent,#3ec6e0)}
 .bc-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .bc button{min-width:44px;min-height:44px;padding:8px 14px;border-radius:8px;
-  border:1px solid #3ec6e0;background:#16233c;color:#f3efe5;font-size:14px;cursor:pointer}
+  border:1px solid var(--gcc-accent,#3ec6e0);background:#16233c;color:var(--gcc-paper,#f3efe5);font-size:14px;cursor:pointer}
 .bc button:disabled{opacity:.6;cursor:default}
-.bc button.bc-primary{background:#e7a842;border-color:#e7a842;color:#0c151c;font-weight:800}
+.bc button.bc-primary{background:#e7a842;border-color:#e7a842;color:var(--gcc-surface-base,#0c151c);font-weight:800}
 .bc button:focus-visible,.bc summary:focus-visible,.bc .bc-scroll:focus-visible{outline:3px solid #e7a842;outline-offset:2px}
 .bc .bc-pill{display:inline-block;padding:2px 8px;border-radius:10px;background:#24365a;
-  color:#f3efe5;font-size:11px;font-weight:700}
-.bc .bc-bar{height:10px;border-radius:5px;background:#0c151c;min-width:60px}
-.bc .bc-bar i{display:block;height:10px;border-radius:5px;background:#3ec6e0}
+  color:var(--gcc-paper,#f3efe5);font-size:11px;font-weight:700}
+.bc .bc-bar{height:10px;border-radius:5px;background:var(--gcc-surface-base,#0c151c);min-width:60px}
+.bc .bc-bar i{display:block;height:10px;border-radius:5px;background:var(--gcc-accent,#3ec6e0)}
 .bc details{margin-top:10px}.bc summary{min-height:44px;cursor:pointer;font-weight:700;padding:10px 0}
 .bc .bc-row-actions{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .bc .bc-row-actions button{padding:6px 6px}
@@ -176,8 +176,8 @@ const rowActionsCell = (buttons) => buttons.filter(Boolean).length
   ? `<span class="bc-row-actions">${buttons.filter(Boolean).join(' ')}</span>`
   : val(null);
 const table = (title, cols, rows, wide) => `<div class="bc-card${wide ? ' bc-wide' : ''}">
-  <h3>${esc(title)}</h3>${rows.length ? `<div class="bc-scroll" tabindex="0" role="region" aria-label="${esc(title)} table"><table><thead><tr>${
-    cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${
+  <h3>${esc(title)}</h3>${rows.length ? `<div class="bc-scroll" tabindex="0" role="region" aria-label="${esc(title)} table"><table aria-label="${esc(title)}"><thead><tr>${
+    cols.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${
     rows.join('')}</tbody></table></div>` : '<p class="bc-note">Nothing to show yet.</p>'}</div>`;
 const row = (cells, user) =>
   `<tr${user ? ' class="bc-user"' : ''}>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
