@@ -33,6 +33,7 @@ const CSS = `
 .bc-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .bc button{min-width:44px;min-height:44px;padding:8px 14px;border-radius:8px;
   border:1px solid #3ec6e0;background:#16233c;color:#f3efe5;font-size:14px;cursor:pointer}
+.bc button:disabled{opacity:.6;cursor:default}
 .bc button.bc-primary{background:#e7a842;border-color:#e7a842;color:#0c151c;font-weight:800}
 .bc button:focus-visible,.bc summary:focus-visible{outline:3px solid #e7a842;outline-offset:2px}
 .bc .bc-pill{display:inline-block;padding:2px 8px;border-radius:10px;background:#24365a;
@@ -46,14 +47,19 @@ const head = (title, sub) => `<div class="bc-head"><h2>${esc(title)}</h2>${
   sub ? `<div class="bc-sub">${esc(sub)}</div>` : ''}</div>`;
 const shell = (label, inner) =>
   `<section class="bc" aria-label="${esc(label)}">${inner}</section>`;
-const actions = (vm) => (vm.actions || []).map((a) =>
-  `<button type="button" data-action="${esc(a.type)}"${
-    a.playerId != null ? ` data-player-id="${esc(a.playerId)}"` : ''}${
-    a.clubId != null ? ` data-club-id="${esc(a.clubId)}"` : ''}${
-    a.matchId != null ? ` data-match-id="${esc(a.matchId)}"` : ''}${
-    a.primary ? ' class="bc-primary"' : ''}>${esc(a.label || a.type)}</button>`).join('');
-const controls = (vm) => {
-  const a = actions(vm);
+const LABELS = { CONFIRM_CLUB: 'Confirm club', SELECT_CLUB: 'Choose' };
+const kebab = (k) => k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+const words = (t) => (LABELS[t] || String(t).toLowerCase().replace(/_/g, ' ')
+  .replace(/\bxi\b/g, 'XI').replace(/^./, (c) => c.toUpperCase()));
+/* Contract actions are {type, ...params}; every param becomes a data-attribute. */
+const button = (a, label, primary, off) => `<button type="button" data-action="${esc(a.type)}"${
+  Object.entries(a).filter(([k]) => k !== 'type').map(([k, v]) =>
+    ` data-${kebab(k)}="${esc(v)}"`).join('')}${primary ? ' class="bc-primary"' : ''}${
+  off ? ' disabled' : ''}>${esc(label || words(a.type))}</button>`;
+const actions = (vm, skip = []) => (vm.actions || [])
+  .filter((a) => !skip.includes(a.type)).map((a) => button(a)).join('');
+const controls = (vm, skip, lead = '') => {
+  const a = lead + actions(vm, skip);
   return a ? `<div class="bc-controls" role="group" aria-label="Actions">${a}</div>` : '';
 };
 const table = (title, cols, rows, wide) => `<div class="bc-card${wide ? ' bc-wide' : ''}">
@@ -65,142 +71,149 @@ const row = (cells, user) =>
 const alert = (t) => (t ? `<div class="bc-alert" role="alert">${esc(t)}</div>` : '');
 
 /* Batch A */
+const good = (t) => (t ? `<div class="bc-good">${esc(t)}</div>` : '');
+const note = (t) => (t ? `<p class="bc-note">${esc(t)}</p>` : '');
+const grid = (inner) => `<div class="bc-grid">${inner}</div>`;
 function renderHub(vm = {}) {
-  const ladder = (vm.ladder || []).map((r) => row([
-    val(r.position), club(r.club), val(r.played), val(r.won), val(r.lost),
-    val(r.nrr), val(r.points),
-    r.qualified == null ? '—' : r.qualified ? 'Qualified' : '—',
-  ], r.club?.isUser));
-  const fixtures = (vm.fixtures || []).map((f) => row([
-    val(f.round), `${club(f.homeClub)} v ${club(f.awayClub)}`, val(f.ground),
-    val(f.resultText || f.status)]));
-  const leaders = (vm.leaders || []).map((l) => row([
-    val(l.rank), val(l.name), val(l.clubShortName), val(l.valueText ?? l.runs ?? l.wickets)]));
-  const next = vm.nextMatch ? `<div class="bc-good">Next: round ${val(vm.nextMatch.round)} v ${
-    club(vm.nextMatch.opponent)} (${val(vm.nextMatch.homeAway)}) at ${val(vm.nextMatch.ground)}${
-    vm.nextMatch.xiReady === false && vm.nextMatch.xiBlockingReason
-      ? ` — ${esc(vm.nextMatch.xiBlockingReason)}` : ''}</div>` : '';
-  return shell('Season hub', `${head(vm.title || 'Season Hub', vm.subtitle)}${next}
-    <div class="bc-grid">${table('Ladder', ['#', 'Club', 'P', 'W', 'L', 'NRR', 'Pts', ''], ladder, true)}
-    ${table('Fixtures', ['Rd', 'Match', 'Ground', 'Result'], fixtures)}
-    ${table('Leaders', ['#', 'Player', 'Club', 'Value'], leaders)}</div>${controls(vm)}`);
-}
-
-function playerRows(players, actionType) {
-  return (players || []).map((p) => row([
-    val(p.name), val(p.role), val(p.ovr), val(p.age),
-    val(p.battingStyle), val(p.bowlingStyle),
-    actionType ? `<button type="button" data-action="${esc(actionType)}" data-player-id="${esc(p.playerId)}">Select</button>` : '',
-  ]));
+  const n = vm.nextMatch;
+  const ladder = (vm.standings || []).map((r) => row([val(r.position), club(r.club),
+    val(r.played), val(r.won), val(r.lost), val(r.nrr), val(r.points),
+    r.qualified ? 'Qualified' : '—'], r.club?.isUser));
+  const fixtures = (vm.fixtures || []).map((f) => row([val(f.round),
+    `${club(f.homeClub)} v ${club(f.awayClub)}`, val(f.ground), val(f.resultText || f.status)]));
+  const bat = (vm.battingStats || []).map((p) => row([val(p.name), val(p.clubShortName), val(p.runs)]));
+  const bowl = (vm.bowlingStats || []).map((p) => row([val(p.name), val(p.clubShortName), val(p.wickets)]));
+  return shell('Season hub', `${head('Season Hub', vm.year && `${vm.year} · Round ${vm.currentRound} of ${vm.totalRounds}`)}
+    ${n ? good(`Next: round ${n.round} v ${n.opponent?.shortName} (${n.homeAway}) at ${n.ground}${
+      n.xiBlockingReason ? ` — ${n.xiBlockingReason}` : ''}`) : ''}
+    ${grid(table('Ladder', ['#', 'Club', 'P', 'W', 'L', 'NRR', 'Pts', ''], ladder, true)
+      + table('Fixtures', ['Rd', 'Match', 'Ground', 'Result'], fixtures)
+      + table('Batting', ['Player', 'Club', 'Runs'], bat)
+      + table('Bowling', ['Player', 'Club', 'Wkts'], bowl))}${controls(vm)}`);
 }
 function renderDraft(vm = {}) {
-  const board = (vm.board || vm.selections || []).map((b) => row([
-    val(b.overall), club(b.club), val(b.player?.name), val(b.status)]));
-  return shell('Draft room', `${head(vm.title || 'Draft Room',
-    vm.onTheClock ? `On the clock: ${vm.onTheClock}` : vm.subtitle)}${alert(vm.alert)}
-    <div class="bc-grid">${table('Draft pool', ['Player', 'Role', 'OVR', 'Age', 'Bat', 'Bowl', ''],
-      playerRows(vm.pool, vm.poolAction), true)}
-    ${table('Board', ['Pick', 'Club', 'Player', 'Status'], board, true)}</div>${controls(vm)}`);
+  const pool = (vm.pool || []).map((p) => row([val(p.name), val(p.role), val(p.ovr), val(p.age),
+    val(p.battingStyle), val(p.bowlingStyle),
+    vm.canUserPick ? button({ type: 'DRAFT_PLAYER', playerId: p.playerId }, 'Draft') : '']));
+  const board = (vm.board || []).map((b) => row([val(b.overall), club(b.club),
+    val(b.player?.name), val(b.status)], b.club?.isUser));
+  return shell('Draft room', `${head('Draft Room', vm.onTheClock
+    ? `Pick ${vm.currentOverallPick} of ${vm.totalPicks} · On the clock: ${vm.onTheClock.shortName}` : '')}
+    ${grid(table('Draft pool', ['Player', 'Role', 'OVR', 'Age', 'Bat', 'Bowl', ''], pool, true)
+      + table('Board', ['Pick', 'Club', 'Player', 'Status'], board, true))}${controls(vm, ['DRAFT_PLAYER'])}`);
 }
 function renderSigning(vm = {}) {
-  return shell('Signing window', `${head(vm.title || 'Signing Window', vm.subtitle)}${alert(vm.alert)}
-    <div class="bc-grid">${table('Available players', ['Player', 'Role', 'OVR', 'Age', 'Bat', 'Bowl', ''],
-      playerRows(vm.players || vm.pool, vm.playerAction), true)}</div>
-    ${vm.budgetText ? `<p class="bc-note">${esc(vm.budgetText)}</p>` : ''}${controls(vm)}`);
+  const wire = (vm.filteredWire || []).map((w) => row([val(w.day), val(w.playerName),
+    val(w.clubShortName), val(w.status), val(w.headline)]));
+  return shell('Signing window', `${head('Signing Window', vm.day != null && `Day ${vm.day} of ${
+    vm.totalDays} · ${vm.joinedCount} joined · ${vm.declinedCount} declined`)}
+    ${grid(table('Wire', ['Day', 'Player', 'Club', 'Status', 'Headline'], wire, true))}${controls(vm)}`);
 }
 function renderTrades(vm = {}) {
-  const offers = (vm.offers || []).map((o) => row([
-    val(o.fromClub ? club(o.fromClub) : o.from), val(o.giveText), val(o.getText),
-    val(o.status),
-    o.action ? `<button type="button" data-action="${esc(o.action)}" data-offer-id="${esc(o.id)}">Review</button>` : '',
-  ]));
-  return shell('Trades', `${head(vm.title || 'Trades', vm.subtitle)}${alert(vm.alert)}
-    <div class="bc-grid">${table('Offers', ['From', 'You give', 'You get', 'Status', ''], offers, true)}
-    </div>${vm.allowanceText ? `<p class="bc-note">${esc(vm.allowanceText)}</p>` : ''}${controls(vm)}`);
+  const t = vm.trade || {};
+  const side = (x = {}) => table(x.clubName || 'Club', ['Asset', 'OVR'], [
+    ...[x.playerSlot1Id, x.playerSlot2Id].filter((id) => id != null).map((id) =>
+      (x.availablePlayers || []).find((p) => p.id === id)).filter(Boolean)
+      .map((p) => row([val(p.label), val(p.ovr)])),
+    ...[x.pickRound1Id, x.pickRound2Id].filter((id) => id != null).map((id) =>
+      (x.availablePicks || []).find((p) => p.pickId === id)).filter(Boolean)
+      .map((p) => row([val(p.label), '—']))]);
+  const e = t.evaluation;
+  return shell('Trades', `${head('Trades', t.tradesRemaining != null &&
+    `${t.tradesRemaining} of ${t.tradesLimit} trades left`)}
+    ${e ? (e.severity === 'ok' ? good(e.message) : alert(e.message)) : ''}
+    ${grid(side(t.userSide) + side(t.partnerSide))}${note(t.rulesNote)}${controls(vm)}`);
 }
 
 /* Batch B */
 function renderScorecard(vm = {}) {
-  const innings = (vm.innings || []).map((inn) => {
-    const bat = (inn.batting || []).map((b) => row([
-      val(b.name), val(b.dismissal), val(b.runs), val(b.balls), val(b.fours), val(b.sixes)]));
-    const bowl = (inn.bowling || []).map((b) => row([
-      val(b.name), val(b.oversText ?? b.overs), val(b.maidens), val(b.runs),
-      val(b.wickets), val(b.economy)]));
-    return `${table(`${club(inn.club)} batting${inn.totalText ? ` — ${inn.totalText}` : ''}`,
-      ['Batter', 'Dismissal', 'R', 'B', '4s', '6s'], bat, true)}
-      ${table('Bowling', ['Bowler', 'O', 'M', 'R', 'W', 'Econ'], bowl, true)}`;
-  }).join('');
-  return shell('Scorecard', `${head(vm.title || 'Scorecard', vm.subtitle)}
-    <details open><summary>Full scorecard</summary><div class="bc-grid">${innings ||
-      '<p class="bc-note">Scorecard not available yet.</p>'}</div></details>${controls(vm)}`);
+  const innings = (vm.innings || []).map((i) => table(
+    `${i.teamName} batting — ${i.totalRuns}/${i.wickets} (${i.oversText})`,
+    ['Batter', 'Dismissal', 'R', 'B', '4s', '6s'], (i.batting || []).map((b) => row([val(b.name),
+      val(b.dismissal), val(b.runs), val(b.balls), val(b.fours), val(b.sixes)])), true)
+    + table('Bowling', ['Bowler', 'O', 'M', 'R', 'W', 'Econ'], (i.bowling || []).map((b) => row([
+      val(b.name), val(b.overs), val(b.maidens), val(b.runs), val(b.wickets), val(b.economy)])), true)
+    + note(i.extrasText && `Extras: ${i.extrasText}`)).join('');
+  const so = (vm.superOverRounds || []).map((r) => note(`Super Over ${r.roundNumber}: ${
+    r.firstInnings?.shortName} ${r.firstInnings?.totalText}, ${r.secondInnings?.shortName} ${
+    r.secondInnings?.totalText}. ${r.outcomeText}`)).join('');
+  return shell('Scorecard', `${head(vm.title || 'Scorecard', vm.subtitle)}${good(vm.resultHeadline)}
+    ${note(vm.legacyNotice)}${note(vm.potm && `Player of the match: ${vm.potm.name}`)}
+    <details open><summary>Full scorecard</summary>${grid(innings ||
+      '<p class="bc-note">Scorecard not available yet.</p>')}${so}</details>${controls(vm)}`);
 }
 function renderResult(vm = {}) {
-  const cards = (vm.innings || []).map((i) => row([
+  const cards = [vm.homeInnings, vm.awayInnings].filter(Boolean).map((i) => row([
     club(i.club), `${val(i.runs)}/${val(i.wickets)}`, val(i.oversText), val(i.runRate)]));
-  return shell('Match result', `${head(vm.headline || vm.title || 'Match Result', vm.subtitle)}
-    ${vm.potm ? `<div class="bc-good">Player of the match: ${esc(vm.potm)}</div>` : ''}
-    <div class="bc-grid">${table('Innings', ['Club', 'Score', 'Overs', 'RR'], cards, true)}</div>
-    ${vm.ladderImpact ? `<p class="bc-note">${esc(vm.ladderImpact)}</p>` : ''}${controls(vm)}`);
+  const pa = vm.primaryAction;
+  return shell('Match result', `${head(vm.resultHeadline || 'Match Result',
+    [vm.stageLabel, vm.venue].filter(Boolean).join(' · '))}
+    ${good(vm.potm && `Player of the match: ${vm.potm.playerName} — ${vm.potm.summaryText}`)}
+    ${note(vm.noResultReason)}${grid(table('Innings', ['Club', 'Score', 'Overs', 'RR'], cards, true))}
+    ${(vm.superOver || []).map((r) => note(`Super Over ${r.roundNumber}: ${r.outcomeText}`)).join('')}
+    ${controls(vm, pa ? [pa.type] : [], pa ? button(pa, vm.continuationLabel, true) : '')}`);
 }
 function renderFinals(vm = {}) {
-  const bracket = (vm.bracket || []).map((m) => row([
-    val(m.stage), `${club(m.homeClub || m.homeClubId)} v ${club(m.awayClub || m.awayClubId)}`,
-    val(m.venue), val(m.resultText || (m.winnerClubId ? `Winner: ${m.winnerClubId}` : 'To play'))]));
-  return shell('Finals', `${head(vm.title || 'Finals', vm.subtitle)}${alert(vm.xiProblem)}
-    ${vm.championText ? `<div class="bc-good">${esc(vm.championText)}</div>` : ''}
-    <div class="bc-grid">${table('Bracket', ['Stage', 'Match', 'Venue', 'Result'], bracket, true)}
-    </div>${controls(vm)}`);
+  if (vm.status !== 'ready') return shell('Finals', `${head('Finals')}${
+    vm.status === 'error' ? alert(vm.errorMessage) : note(vm.status === 'loading' ? 'Loading…' : 'No finals yet.')}`);
+  const name = (id) => val(vm.clubsMap?.[id]?.abbreviation || id);
+  const bracket = (vm.bracket || []).map((m) => row([m.stage === 'final' ? 'Final' : 'Semi-final',
+    `${name(m.homeClubId)} v ${name(m.awayClubId)}`, val(m.venue),
+    m.winnerClubId ? `${name(m.winnerClubId)}${m.marginText ? ` ${esc(m.marginText)}` : ''}` : 'To play']));
+  const pa = vm.primaryAction;
+  return shell('Finals', `${head('Finals', `${vm.year} finals`)}${alert(vm.xiProblem)}
+    ${good(vm.championClubId && `Champions: ${vm.clubsMap?.[vm.championClubId]?.name || vm.championClubId}`)}
+    ${grid(table('Bracket', ['Stage', 'Match', 'Venue', 'Result'], bracket, true))}
+    ${controls(vm, [], pa ? button(pa.action, pa.label, true) : '')}`);
 }
 function renderOffseason(vm = {}) {
-  const retired = (vm.retirements || vm.retired || []).map((r) => row([
-    val(r.name), val(r.clubShortName), val(r.summaryText || r.careerText)]));
-  const market = playerRows(vm.market || vm.players, vm.playerAction);
-  return shell('Offseason', `${head(vm.title || 'Offseason',
-    vm.phase ? `Phase: ${vm.phase}` : vm.subtitle)}${alert(vm.alert)}
-    <div class="bc-grid">${table('Retirements', ['Player', 'Club', 'Career'], retired)}
-    ${table('Market', ['Player', 'Role', 'OVR', 'Age', 'Bat', 'Bowl', ''], market)}</div>${controls(vm)}`);
+  const retired = (vm.movements?.retired || []).map((r) => row([val(r.name), val(r.role), val(r.age)]));
+  const roster = (vm.managedRoster || []).map((p) => row([val(p.name), val(p.role), val(p.ovr),
+    p.releaseDisabled ? val(p.releaseDisabledReason)
+      : button({ type: 'REQUEST_RELEASE', playerId: p.playerId }, 'Release')]));
+  return shell('Offseason', `${head('Offseason', vm.phase && `${vm.year} · ${words(vm.phase)}`)}
+    ${alert(vm.saveStatus?.message)}
+    ${grid(table('Retirements', ['Player', 'Role', 'Age'], retired)
+      + table('Squad', ['Player', 'Role', 'OVR', ''], roster))}${controls(vm, ['REQUEST_RELEASE'])}`);
 }
 function renderDossier(vm = {}) {
-  const p = vm.player || vm;
-  const ratings = (vm.ratings || []).map((r) => {
-    const n = r.value == null || r.value === '' ? NaN : Number(r.value);
-    const pct = Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null;
+  const p = vm.identity || {};
+  const ratings = (vm.skills || []).map((r) => {
+    const pct = Number.isFinite(r.value) ? Math.max(0, Math.min(100, r.value)) : null;
     return row([val(r.label), pct == null ? '—' :
       `<div class="bc-bar" role="img" aria-label="${esc(r.label)} ${pct} of 100"><i style="width:${pct}%"></i></div>`,
-      pct == null ? '—' : pct]);
+      val(pct)]);
   });
+  const pa = vm.primaryFooterAction;
   return shell('Player dossier', `${head(p.name || 'Player Dossier',
     [p.role, p.clubShortName, p.age != null ? `Age ${p.age}` : null].filter(Boolean).join(' · '))}
-    ${vm.keeperText ? `<p><span class="bc-pill">${esc(vm.keeperText)}</span></p>` : ''}
-    <div class="bc-grid">${table('Ratings', ['Skill', '', 'Value'], ratings, true)}</div>
-    ${vm.summaryText ? `<p class="bc-note">${esc(vm.summaryText)}</p>` : ''}${controls(vm)}`);
+    ${alert(p.injuryLabel)}${grid(table('Ratings', ['Skill', '', 'Value'], ratings, true))}
+    ${controls(vm, pa ? [pa.type] : [], pa ? button(pa, vm.primaryFooterLabel, true) : '')}`);
 }
 function renderLegacy(vm = {}) {
-  const honours = (vm.honours || vm.seasons || []).map((h) => row([
-    val(h.year), val(h.clubShortName || h.club), val(h.resultText || h.finishText)]));
-  const leaders = (vm.leaders || []).map((l) => row([
+  const v = vm.verdict || {};
+  const honours = (vm.clubHonours || []).map((h) => row([val(h.rank), val(h.shortName),
+    val(h.titles), val(h.wins)], h.isUser));
+  const leaders = [vm.leadingRunScorer, vm.leadingWicketTaker].filter(Boolean).map((l) => row([
     val(l.name), val(l.clubShortName), val(l.valueText), val(l.subtitle)]));
-  return shell('Career legacy', `${head(vm.title || 'Career Legacy',
-    vm.tierBand || vm.subtitle)}
-    <div class="bc-grid">${table('Seasons', ['Year', 'Club', 'Finish'], honours)}
-    ${table('Legacy leaders', ['Player', 'Club', 'Value', ''], leaders)}</div>${controls(vm)}`);
+  return shell('Career legacy', `${head('Career Legacy', v.tierBand)}
+    ${good(v.headline && `${v.headline} — ${v.managerScore}/${v.maxScore}`)}${note(v.narrative)}
+    ${grid(table('Club honours', ['#', 'Club', 'Titles', 'Wins'], honours)
+      + table('Leaders', ['Player', 'Club', 'Value', ''], leaders))}${controls(vm)}`);
 }
 function renderTitle(vm = {}) {
+  const i = vm.saveInfo || {};
   return shell('Title', `${head(vm.title || 'Global Champions Cricket', vm.subtitle)}
-    ${vm.saveSummary ? `<div class="bc-good">${esc(vm.saveSummary)}</div>` : ''}
-    <details><summary>How to play</summary><p class="bc-note">${
-      esc(vm.howToPlay || 'Draft a squad, pick your XI, and chase the title season after season.')}</p></details>
-    ${controls(vm)}`);
+    ${good(i.saved && [i.clubName, i.seasonLabel, i.resumeNote].filter(Boolean).join(' · '))}
+    ${alert(vm.storageWarning)}<div class="bc-controls">${(vm.actions || []).map((a) => button(a, null,
+      a.type === vm.primaryCta, a.type === 'CONTINUE_CAREER' && vm.continueDisabled)).join('')}</div>`);
 }
 function renderChooseClub(vm = {}) {
-  const clubs = (vm.clubs || []).map((c) => row([
-    val(c.clubName || c.name), val(c.shortName), val(c.ground), val(c.traitPill || c.trait),
-    `<button type="button" data-action="${esc(vm.clubAction || 'CHOOSE_CLUB')}" data-club-id="${esc(c.clubId ?? c.id)}">Choose</button>`,
-  ]));
-  return shell('Choose club', `${head(vm.title || 'Choose Your Club', vm.subtitle)}
-    <div class="bc-grid">${table('Clubs', ['Club', 'Short', 'Ground', 'Trait', ''], clubs, true)}
-    </div>${controls(vm)}`);
+  const clubs = (vm.clubs || []).map((c) => row([val(c.clubName), val(c.shortName), val(c.ground),
+    val(c.traitPill), button({ type: 'SELECT_CLUB', clubId: c.clubId }, 'Choose')],
+    c.clubId === vm.selectedClubId));
+  return shell('Choose club', `${head('Choose Your Club')}
+    ${grid(table('Clubs', ['Club', 'Short', 'Ground', 'Trait', ''], clubs, true))}${controls(vm, ['SELECT_CLUB'])}`);
 }
 
 module.exports = {

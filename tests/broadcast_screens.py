@@ -17,39 +17,26 @@ const club=(n,u)=>({shortName:n,name:n,isUser:!!u});
 const player=(id,name)=>({playerId:id,name,role:'BAT',ovr:88,age:27,
   battingStyle:'RHB',bowlingStyle:'—'});
 const screens={
- hub:S.renderHub({subtitle:'2012 · Round 8',nextMatch:{round:9,opponent:club('SYS'),
-   homeAway:'HOME',ground:'MCG',xiReady:false,xiBlockingReason:'XI incomplete'},
-   ladder:[{position:1,club:club('MLS',1),played:8,won:6,lost:2,nrr:'+0.812',points:12,qualified:true},
-           {position:2,club:club('SYS'),played:8,won:5,lost:3,nrr:null,points:10,qualified:null}],
-   fixtures:[{round:8,homeClub:club('MLS'),awayClub:club('SYS'),ground:'MCG',resultText:'MLS won by 7 wickets'}],
-   leaders:[{rank:1,name:evil,clubShortName:'MLS',valueText:'412 runs'}],
-   actions:[{type:'OPEN_XI',label:'Pick XI',primary:true}]}),
- draft:S.renderDraft({onTheClock:'MLS',poolAction:'DRAFT_PLAYER',
-   pool:[player(1,evil)],board:[{overall:1,club:club('MLS'),player:{name:'A. Finch'},status:'picked'}]}),
- signing:S.renderSigning({subtitle:'Budget remaining shown by host',budgetText:'Cap room: host supplied',
-   playerAction:'SIGN_PLAYER',players:[player(2,'G. Maxwell')]}),
- trades:S.renderTrades({allowanceText:'Trade allowance: host supplied',
-   offers:[{id:7,fromClub:club('SYS'),giveText:'Pick 12',getText:'S. Abbott',status:'Open',action:'REVIEW_TRADE'}]}),
- scorecard:S.renderScorecard({subtitle:'MLS v SYS · MCG',innings:[{club:club('MLS'),
-   totalText:'175/6 (20 ov)',batting:[{name:evil,dismissal:'c Smith b Abbott',runs:84,balls:51,fours:9,sixes:3}],
-   bowling:[{name:'S. Abbott',oversText:'4.0',maidens:0,runs:31,wickets:2,economy:'7.75'}]}]}),
- result:S.renderResult({headline:'MLS won by 7 wickets',potm:evil+' 84*',
-   ladderImpact:'MLS move to 2nd',innings:[{club:club('MLS'),runs:175,wickets:3,oversText:'18.2',runRate:'9.55'}],
-   actions:[{type:'CONTINUE',label:'Continue',primary:true}]}),
- finals:S.renderFinals({subtitle:'2012 finals',xiProblem:'Keeper check unavailable',
-   bracket:[{stage:'semiFinal',homeClub:club('MLS'),awayClub:club('SYS'),venue:'MCG',resultText:null}]}),
- offseason:S.renderOffseason({phase:'market',alert:'Needs wicketkeeper cover',
-   retirements:[{name:'M. Clarke',clubShortName:'SYS',summaryText:'1 season · 442 runs'}],
-   market:[player(3,'Young Prospect')],playerAction:'SIGN_PLAYER'}),
- dossier:S.renderDossier({player:{name:evil,role:'WK-BAT',clubShortName:'MLS',age:29},
-   keeperText:'Emergency WK · WK rating 11/100',
-   ratings:[{label:'Batting',value:91},{label:'Keeping',value:11},{label:'Unknown',value:null}]}),
- legacy:S.renderLegacy({tierBand:'Dynasty Builder',
-   honours:[{year:2012,clubShortName:'MLS',resultText:'Champions'}],
-   leaders:[{name:'A. Finch',clubShortName:'MLS',valueText:'3,412 runs',subtitle:'Career'}]}),
- title:S.renderTitle({saveSummary:'Continue: MLS · 2012 · Round 9',
-   actions:[{type:'CONTINUE',label:'Continue career',primary:true},
-            {type:'NEW_CAREER',label:'New career'}]}),
+ hub:S.renderHub({year:2012,currentRound:8,totalRounds:14,standings:[{position:1,club:club('MLS',1),played:8,won:6,lost:2,nrr:'+0.812',points:12,qualified:true}],
+   nextMatch:{round:9,opponent:club('SYS'),homeAway:'HOME',ground:'MCG',xiBlockingReason:'XI incomplete'},
+   battingStats:[{name:evil,clubShortName:'MLS',runs:412}]}),
+ draft:S.renderDraft({canUserPick:true,currentOverallPick:1,totalPicks:80,onTheClock:club('MLS'),pool:[player(1,evil)],
+   board:[{overall:1,club:club('MLS'),status:'onTheClock'}]}),
+ signing:S.renderSigning({day:2,totalDays:10,joinedCount:1,declinedCount:0,filteredWire:[{day:2,playerName:'G. Maxwell',clubShortName:'MLS',status:'signed',headline:'Signed'}]}),
+ trades:S.renderTrades({trade:{tradesRemaining:2,tradesLimit:3,userSide:{clubName:'MLS',playerSlot1Id:4,availablePlayers:[{id:4,label:'S. Abbott',ovr:80}]},
+   evaluation:{severity:'warning',message:'Keeper cover'}},actions:[{type:'SET_TRADE_PLAYER',side:'user',slot:1,playerId:null}]}),
+ scorecard:S.renderScorecard({innings:[{teamName:'MLS',totalRuns:175,wickets:6,oversText:'20.0',batting:[{name:evil,dismissal:'not out',runs:84,balls:51,fours:9,sixes:3}],
+   bowling:[{name:'S. Abbott',overs:'4.0',maidens:0,runs:31,wickets:2,economy:'7.75'}]}]}),
+ result:S.renderResult({resultHeadline:'MLS won',potm:{playerName:evil,summaryText:'84*'},homeInnings:{club:club('MLS'),runs:175,wickets:3,oversText:'18.2',runRate:'9.55'},
+   primaryAction:{type:'CONTINUE_SEASON_HUB'},continuationLabel:'Continue'}),
+ finals:S.renderFinals({status:'ready',year:2012,xiProblem:'Keeper check unavailable',clubsMap:{a:{name:'Stars',abbreviation:'MLS'}},
+   bracket:[{stage:'semiFinal',homeClubId:'a',awayClubId:'b',winnerClubId:null,venue:'MCG'}],primaryAction:{label:'Play',action:{type:'PLAY_FINALS',stage:'ready'}}}),
+ offseason:S.renderOffseason({year:2012,phase:'market',movements:{retired:[{name:'M. Clarke',role:'BAT',age:36}]},
+   managedRoster:[{playerId:3,name:'Prospect',role:'BAT',ovr:60,releaseDisabled:false}]}),
+ dossier:S.renderDossier({identity:{name:evil,role:'WK',clubShortName:'MLS',age:29},skills:[{label:'Batting',value:91}]}),
+ legacy:S.renderLegacy({verdict:{tierBand:'Dynasty Builder',headline:'Great run',managerScore:700,maxScore:1000},
+   leadingRunScorer:{name:'A. Finch',clubShortName:'MLS',valueText:'3,412 runs',subtitle:'Career'}}),
+ title:S.renderTitle({primaryCta:'CONTINUE_CAREER',saveInfo:{saved:true,clubName:'MLS'},actions:[{type:'CONTINUE_CAREER'},{type:'NEW_CAREER'}]}),
  choose:S.renderChooseClub({clubs:[{clubId:1,clubName:evil,shortName:'MLS',ground:'MCG',traitPill:'Pace'}]}),
 };
 for(const [name,html] of Object.entries(screens)){
@@ -61,11 +48,11 @@ for(const [name,html] of Object.entries(screens)){
 assert(screens.hub.includes('Qualified')&&screens.hub.includes('—'),'nullable ladder');
 assert(screens.hub.includes('XI incomplete'),'next match blocker');
 assert(screens.draft.includes('data-action="DRAFT_PLAYER"'),'draft action');
-assert(!S.renderResult({headline:'Drawn'}).includes('Player of the match'),'invented POTM');
+assert(!S.renderResult({resultHeadline:'Drawn'}).includes('Player of the match'),'invented POTM');
 assert(screens.finals.includes('To play'),'finals pending');
-assert(screens.offseason.includes('Needs wicketkeeper cover'),'offseason alert');
-assert(screens.dossier.includes('WK rating 11/100'),'keeper rating label');
-assert(screens.dossier.includes('width:91%')&&screens.dossier.includes('—'),'rating bar/null');
+assert(screens.offseason.includes('data-action="REQUEST_RELEASE"'),'release action');
+assert(screens.trades.includes('data-side="user"'),'action params');
+assert(screens.dossier.includes('width:91%'),'rating bar/null');
 assert(screens.choose.includes('data-club-id="1"'),'choose action');
 const empty=S.renderHub({});
 assert(empty.includes('Nothing to show yet'),'empty state');

@@ -9,8 +9,7 @@ stats (null → `—`), touch no globals/storage/engine, and emit
 - Batch A: `renderHub` (ladder/fixtures/leaders/next match),
   `renderDraft`, `renderSigning`, `renderTrades`
 - Batch B: `renderScorecard`, `renderResult`, `renderFinals`,
-  `renderOffseason`, `renderDossier` (keeper text host-supplied,
-  e.g. `Emergency WK · WK rating 11/100`), `renderLegacy`,
+  `renderOffseason`, `renderDossier`, `renderLegacy`,
   `renderTitle`, `renderChooseClub`
 
 Gate: `tests/broadcast_screens.py` — 12 screens × 320/390/1280,
