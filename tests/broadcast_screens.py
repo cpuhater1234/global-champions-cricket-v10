@@ -27,9 +27,10 @@ const hubData={
   hubBrief:{managerBrief:[{label:'Selection',text:'XI unchanged'}]},
   postSeason:{isSeasonComplete:false,qualifiedTopFour:null,xiIssueBlocking:false,
     xiBlockingReason:null,primaryRoute:null,primaryLabel:null},
-  battingStats:[{playerId:10,name:evil,clubShortName:'MLS',runs:412}],
+  battingStats:[{playerId:10,name:evil,clubShortName:'MLS',runs:412,average:'41.20',strikeRate:'132.90',
+    fifties:null,hundreds:null}],
   bowlingStats:[{playerId:10,name:evil,clubShortName:'MLS',wickets:4},
-    {playerId:11,name:'S. Abbott',clubShortName:'MLS',wickets:22}],
+    {playerId:11,name:'S. Abbott',clubShortName:'MLS',wickets:22,average:null,economy:'7.45'}],
   squadInfo:{roster:[{playerId:12,name:'K. Keeper',role:'WK',ovr:82,inXI:true,injured:false,form:'Good'},
       {playerId:13,name:'P. Pacer',role:'BOWL',ovr:79,inXI:false,injured:true,
         injuryLabel:'<img src=x onerror=alert(2)>Hamstring',form:null}],
@@ -146,6 +147,8 @@ const hubStandings=S.renderHub({...hubData,activeTab:'standings'});
 assert(hubStandings.includes('Qualified')&&hubStandings.includes('—'),'nullable ladder');
 assert(screens.hub.includes('XI incomplete'),'next match blocker');
 assert(screens.hub.includes('S. Abbott'),'hub bowling stats');
+assert(screens.hub.includes('<td>412</td><td>41.20</td><td>132.90</td><td>—</td><td>—</td>')
+  && screens.hub.includes('<td>22</td><td>—</td><td>7.45</td>'), 'hub nullable statistics');
 assert(screens.hub.includes('aria-label="View dossier S. Abbott"'),'hub row dossier');
 assert(screens.hub.includes('aria-label="View dossier &lt;img src=x onerror=alert(1)&gt;"'),'hub row dossier escaped');
 assert((screens.hub.match(/data-action="OPEN_PLAYER_DOSSIER" data-player-id="10"/g)||[]).length===2,
@@ -376,6 +379,15 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as p:
                 assert ratio >= (7 if tag == 'TH' else 4.5), (name, w, tag, fg, bg, ratio)
             print(f"screens {name} {w}px OK overflow=0 cardOverflow=0 minBtn={m['minBtn']} "
                   f"minFont={m['minFont']} minContrast={worst:.2f}")
+            pg.emulate_media(reduced_motion='reduce')
+            active_motion = pg.evaluate("""() => [...document.querySelectorAll('.bc, .bc *')]
+              .filter(el => {
+                const s = getComputedStyle(el);
+                return s.animationName !== 'none' ||
+                  (s.transitionProperty !== 'none' &&
+                    s.transitionDuration.split(',').some(duration => parseFloat(duration) > 0));
+              }).map(el => el.outerHTML.slice(0, 120))""")
+            assert not active_motion, (name, w, active_motion)
             pg.close()
     # focus ring + reduced motion + Escape on native details/summary
     f = Path(td) / 'title.html'

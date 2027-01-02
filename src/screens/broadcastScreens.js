@@ -243,11 +243,13 @@ function renderHub(vm = {}) {
     body = grid(table('Ladder', ['#', 'Club', 'P', 'W', 'L', 'NRR', 'Pts', ''], ladder, true));
   } else if (tab === 'statistics') {
     const batting = (vm.battingStats || []).map((p) => row([val(p.name),
-      val(p.clubShortName), val(p.runs), dossierBtn(p, p.name) || val(null)]));
+      val(p.clubShortName), val(p.runs), val(p.average), val(p.strikeRate),
+      val(p.fifties), val(p.hundreds), dossierBtn(p, p.name) || val(null)]));
     const bowling = (vm.bowlingStats || []).map((p) => row([val(p.name),
-      val(p.clubShortName), val(p.wickets), dossierBtn(p, p.name) || val(null)]));
-    body = grid(table('Batting', ['Player', 'Club', 'Runs', ''], batting)
-      + table('Bowling', ['Player', 'Club', 'Wkts', ''], bowling));
+      val(p.clubShortName), val(p.wickets), val(p.average), val(p.economy),
+      dossierBtn(p, p.name) || val(null)]));
+    body = grid(table('Batting', ['Player', 'Club', 'Runs', 'Avg', 'SR', '50s', '100s', ''], batting)
+      + table('Bowling', ['Player', 'Club', 'Wkts', 'Avg', 'Econ', ''], bowling));
   } else if (tab === 'squad-info') {
     const sq = vm.squadInfo || {};
     const meta = [sq.groundName, sq.pitchProfile].filter((v) => v != null && v !== '').join(' · ');
