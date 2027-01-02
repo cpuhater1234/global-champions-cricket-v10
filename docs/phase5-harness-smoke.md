@@ -19,9 +19,12 @@ Gate: two full runs per seed byte-identical canonical JSON, zero
 pageerrors, per-phase invariants. Smoke tier: alpha twice. Full tier
 (`GCC_DIFF_FULL=1`): alpha + beta twice, seeds must differ.
 
-Measured (playwright 1.55.0): full tier exit 0, 37.9s —
-alpha champion1=GT champion2=THU retired=3 sha `3dae6c1f24c00f5d`;
-beta champion1=SRH champion2=HEA retired=3 sha `f2393be8663faac0`.
+Measured (playwright 1.55.0): full tier exit 0, 41.3s —
+alpha champion1=GT champion2=THU retired=3 sha `ac30e729577c6170`;
+beta champion1=SRH champion2=HEA retired=3 sha `6b1a9c2c90f0c881`.
+Outcome hash excludes the seed field, so differing hashes prove
+the outcomes differ; trade allowance/cap/values must be finite
+numbers (booleans rejected).
 
 ## 14-screen smoke gate
 
@@ -34,7 +37,8 @@ offseason via engine+reload sync; Career Legacy adapter-mounted with an explicit
 
 Hard-asserted, all 42 rows: horizontal overflow 0, pageerrors 0,
 tap targets ≥44px (min 44), font ≥9px, Escape closes scorecard,
-focus ring on Tab.
+focus ring on Tab (solid/auto outline ≥2px or ring-shaped
+`0 0 0 Npx` shadow spread — a decorative shadow does not pass).
 
 Reported findings (not asserted, Phase 6 broadcast rollout):
 - Sub-11px labels: 10–10.5px on Title/Choose/Signing/Draft/
