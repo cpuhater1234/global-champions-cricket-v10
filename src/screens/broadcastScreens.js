@@ -404,7 +404,10 @@ function renderScorecard(vm = {}) {
     ? table('Player of the match', ['Player', 'Reason', ''], [row([val(potmName), val(potm.reason),
       dossierBtn(potm.playerId, potmName) || val(null)])], true)
     : '';
-  const innings = (vm.innings || []).map((i) => {
+  const allInnings = vm.innings || [];
+  const selected = vm.activeInningsNumber == null ? null
+    : allInnings.find((i) => i.inningsNumber === vm.activeInningsNumber);
+  const innings = (selected ? [selected] : allInnings).map((i) => {
     const team = i.teamName || i.shortName || '—';
     const batting = (i.batting || []).map((b) => row([val(b.name), val(b.dismissal),
       val(b.runs), val(b.balls), val(b.fours), val(b.sixes),
@@ -435,8 +438,9 @@ function renderScorecard(vm = {}) {
     : '';
   return shell('Scorecard', `${head(vm.title || 'Scorecard', vm.subtitle)}
     ${good(vm.resultHeadline)}${note(vm.legacyNotice)}${potmTable}
-    <details open><summary>Full scorecard</summary>${grid(innings ||
-      '<p class="bc-note">Scorecard not available yet.</p>')}${superOver}</details>${controls(vm, used)}`);
+    <details open><summary>Full scorecard</summary>${controls(vm, (a) => a.type !== 'SELECT_INNINGS')}
+      ${grid(innings || '<p class="bc-note">Scorecard not available yet.</p>')}${superOver}</details>
+    ${controls(vm, (a) => used.has(a) || a.type === 'SELECT_INNINGS')}`);
 }
 function renderResult(vm = {}) {
   const list = vm.actions || [];
@@ -502,10 +506,13 @@ function renderFinals(vm = {}) {
   const pa = vm.primaryAction;
   const champion = vm.championClubId
     ? (vm.clubsMap?.[vm.championClubId]?.name || vm.championClubId) : '';
+  const primary = pa?.action ? button(pa.action, pa.label, true) : '';
+  const edit = vm.canEditXI && pa?.action?.type !== 'EDIT_FINALS_XI'
+    ? button({ type: 'EDIT_FINALS_XI' }, 'Edit Playing XI') : '';
   return shell('Finals', `${head('Finals', vm.year != null ? `${vm.year} finals` : '')}${alert(vm.xiProblem)}
     ${good(champion && `Champions: ${champion}`)}
     ${grid(table('Bracket', ['Stage', 'Match', 'Venue', 'Result', ''], bracket, true))}
-    ${controls(vm, [], pa && pa.action ? button(pa.action, pa.label, true) : '')}`);
+    ${controls(vm, edit || pa?.action?.type === 'EDIT_FINALS_XI' ? ['EDIT_FINALS_XI'] : [], primary + edit)}`);
 }
 function renderOffseason(vm = {}) {
   const list = vm.actions || [];

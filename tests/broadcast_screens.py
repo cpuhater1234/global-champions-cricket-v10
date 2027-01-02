@@ -103,7 +103,7 @@ const screens={
    actions:[{type:'CONTINUE_SEASON_HUB'},{type:'OPEN_FULL_SCORECARD',matchId:'m9'},
      {type:'OPEN_PLAYER_DOSSIER',playerId:30},{type:'OPEN_PLAYER_DOSSIER',playerId:31},
      {type:'OPEN_PLAYER_DOSSIER',playerId:98}]}),
- finals:S.renderFinals({status:'ready',year:2012,xiProblem:'Keeper check unavailable',
+ finals:S.renderFinals({status:'ready',year:2012,canEditXI:true,xiProblem:null,
    clubsMap:{a:{name:'Stars',abbreviation:'MLS'},b:{name:'Sixers',abbreviation:'SYS'}},
    bracket:[{stage:'semiFinal',homeClubId:'a',awayClubId:'b',winnerClubId:null,venue:'MCG'}],
    primaryAction:{label:'Play',action:{type:'PLAY_FINALS',stage:'ready'}}}),
@@ -214,12 +214,32 @@ assert(screens.scorecard.includes('data-innings-number="1"'),'scorecard action p
 assert(screens.scorecard.includes('aria-label="View dossier S. Abbott"'),'scorecard row dossier');
 assert(screens.scorecard.includes('aria-label="View dossier S. Bowler"'),'scorecard super-over dossier');
 assert(screens.scorecard.includes('aria-label="View dossier S. Other"'),'scorecard super-over second dossier');
-const scorecardControls=controlsOf(screens.scorecard);
+const scorecardControls=controlsOf(screens.scorecard.split('</details>')[1]);
 assert(!scorecardControls.includes('data-player-id="20"')&&!scorecardControls.includes('data-player-id="21"')
   &&!scorecardControls.includes('data-player-id="23"')&&!scorecardControls.includes('data-player-id="24"'),
   'scorecard handled dossiers excluded');
-assert(scorecardControls.includes('data-player-id="99"')&&scorecardControls.includes('data-innings-number="1"')
+assert(scorecardControls.includes('data-player-id="99"')&&!scorecardControls.includes('SELECT_INNINGS')
   &&scorecardControls.includes('data-action="CLOSE_SCORECARD"'),'scorecard fallback controls');
+global.window={};
+require(root+'/src/adapters/fullScorecard.js');
+const scorecardAdapter=window.GCCFullScorecardAdapter;
+delete global.window;
+const scorecardState={fullScorecard:{innings:[
+  {inningsNumber:1,teamName:'Stars',batting:[{name:'First batter'}]},
+  {inningsNumber:2,teamName:'Sixers',batting:[{name:'Second batter'}]},
+]}};
+const renderSelectedInnings=()=>S.renderScorecard(scorecardAdapter.model(scorecardState));
+const firstInnings=renderSelectedInnings();
+assert(firstInnings.includes('First batter')&&!firstInnings.includes('Second batter'),
+  'scorecard initially shows the first innings');
+assert(firstInnings.includes('data-action="SELECT_INNINGS" data-innings-number="2"'),
+  'scorecard offers the second innings');
+assert(scorecardAdapter.dispatch({type:'SELECT_INNINGS',inningsNumber:2},{state:scorecardState}).ok);
+const secondInnings=renderSelectedInnings();
+assert(secondInnings.includes('Second batter')&&!secondInnings.includes('First batter'),
+  'scorecard shows the selected innings after dispatch');
+assert(secondInnings.includes('data-action="SELECT_INNINGS" data-innings-number="1"'),
+  'scorecard can return to the first innings');
 assert(screens.result.includes('84*')&&screens.result.includes('175/3'),'result contract');
 assert(!S.renderResult({resultHeadline:'Drawn'}).includes('Player of the match'),'invented POTM');
 assert(screens.result.includes('aria-label="View dossier &lt;img src=x onerror=alert(1)&gt;"'),'result potm dossier row');
@@ -232,14 +252,25 @@ assert(resultControls.includes('data-action="CONTINUE_SEASON_HUB"')
   &&resultControls.includes('data-player-id="98"'),'result fallback controls');
 assert(screens.finals.includes('To play'),'finals pending');
 assert(screens.finals.includes('SYS')&&screens.finals.includes('data-action="PLAY_FINALS" data-stage="ready"'),'finals action');
+assert(screens.finals.includes('data-action="EDIT_FINALS_XI">Edit Playing XI</button>'),
+  'finals offers a secondary edit with a valid XI');
+const finalsEditPrimary=S.renderFinals({status:'ready',canEditXI:true,xiProblem:'Keeper required',
+  primaryAction:{label:'Edit Playing XI',action:{type:'EDIT_FINALS_XI'}}});
+assert((finalsEditPrimary.match(/data-action="EDIT_FINALS_XI"/g)||[]).length===1
+  &&finalsEditPrimary.includes('data-action="EDIT_FINALS_XI" class="bc-primary"'),
+  'finals shows only one edit when editing is primary');
+assert(!S.renderFinals({status:'ready',canEditXI:false,
+  primaryAction:{label:'Watch',action:{type:'PLAY_FINALS',stage:'ready'}}}).includes('EDIT_FINALS_XI'),
+  'finals hides edit when unavailable');
 assert(screens.offseason.includes('data-action="REQUEST_RELEASE"'),'release action');
 assert(screens.offseason.includes('R. New')&&screens.offseason.includes('Final roster'),'offseason collections');
 assert(screens.offseason.includes('T. Trade')&&screens.offseason.includes('I. In'),'offseason movements');
 assert(screens.offseason.includes('aria-label="View dossier Prospect"'),'offseason row dossier');
-const disabledRow=screens.offseason.match(/<tr[^>]*>[\s\S]*?Cover Keeper[\s\S]*?<\/tr>/);
-assert(disabledRow&&disabledRow[0].includes('aria-label="View dossier Cover Keeper"')
-  &&disabledRow[0].includes('Injury-cover replacement cannot be released in market')
-  &&!disabledRow[0].includes('aria-label="Release Cover Keeper"'),
+const disabledRow=(screens.offseason.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/g)||[])
+  .find((row)=>row.includes('<td>Cover Keeper</td>'));
+assert(disabledRow&&disabledRow.includes('aria-label="View dossier Cover Keeper"')
+  &&disabledRow.includes('Injury-cover replacement cannot be released in market')
+  &&!disabledRow.includes('data-action="REQUEST_RELEASE"'),
   'disabled release reason shown beside dossier button');
 assert(!controlsOf(screens.offseason).includes('data-player-id="3"')
   &&!controlsOf(screens.offseason).includes('data-player-id="7"')
