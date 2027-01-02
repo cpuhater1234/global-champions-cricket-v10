@@ -94,13 +94,15 @@ MEASURE = r"""() => {
         !e.closest('table')) ? 11 : 10;
       if (f < floor) out.tiny.push([e.tagName, f,
         e.textContent.trim().slice(0, 24)]);
+      // Gradient/image background: contrast is unmeasurable, but
+      // the tap-target check below must still run for this element.
       const bgc = bgOf(e);
       if (bgc) {
-      const L1 = lum(cs.color), L2 = lum(bgc);
-      const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
-      if (ratio < out.contrast) out.contrast = Math.round(ratio * 100) / 100;
-      if (ratio < 4.5) out.contrastBad.push(
-        [Math.round(ratio * 100) / 100, e.textContent.trim().slice(0, 24)]);
+        const L1 = lum(cs.color), L2 = lum(bgc);
+        const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+        if (ratio < out.contrast) out.contrast = Math.round(ratio * 100) / 100;
+        if (ratio < 4.5) out.contrastBad.push(
+          [Math.round(ratio * 100) / 100, e.textContent.trim().slice(0, 24)]);
       }
     }
     if (e.matches('button,a[href],[role=button]') && !e.disabled) {
@@ -129,9 +131,47 @@ MEASURE = r"""() => {
 rows = []
 
 
+def check_focus(page, width, name):
+    # Every row: Tab from a blurred start must land on an
+    # interactive element with a visible ring. A decorative
+    # shadow must not pass: outline counts only solid/auto
+    # >=2px, shadow only as a ring (0 0 0 Npx spread, N>=2).
+    # PlayingXI/Scorecard: first Tab lands on a tabindex DIV
+    # scroll container with no ring (frozen-game finding), so
+    # walk Tab (max 6) to the first interactive element and
+    # assert its ring; docs state this scope exactly.
+    page.evaluate("()=>document.activeElement?.blur()")
+    focus = None
+    for _ in range(6):
+        page.keyboard.press('Tab')
+        focus = page.evaluate(
+            "()=>{const e=document.activeElement;if(!e)return null;"
+            "const cs=getComputedStyle(e);return{tag:e.tagName,"
+            "outline:cs.outlineStyle+' '+cs.outlineWidth,"
+            "shadow:cs.boxShadow}}")
+        if focus and focus['tag'] in (
+                'BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA', 'SUMMARY'):
+            break
+    if REPORT:
+        print(f"  focus {name} {width}: {focus}")
+        return
+    outline_ok = bool(focus and re.match(
+        r'(solid|auto) ([2-9]|\d{2,})px$', focus['outline']))
+    shadow_ok = bool(focus and re.search(
+        r'0px 0px 0px ([2-9]|\d{2,})px', focus['shadow']))
+    if focus and focus['tag'] in (
+            'BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA', 'SUMMARY'):
+        assert outline_ok or shadow_ok, (name, width, focus)
+    else:
+        # Known frozen-game exception only; a new trapped screen
+        # must fail here rather than silently pass.
+        assert name in ('PlayingXI', 'Scorecard'), (name, width, focus)
+
+
 def measure(page, width, name, errors):
     page.wait_for_timeout(450)
     m = page.evaluate(MEASURE)
+    check_focus(page, width, name)
     rows.append((name, width, m, list(errors)))
     if REPORT:
         print(f"{name:14s} {width:4d} overflow={m['overflow']} "
@@ -165,6 +205,24 @@ def nav_click(page, label):
         "if(b&&!vis)b.click()}")
     page.wait_for_timeout(300)
     click(page, label)
+
+
+def finish_finals(page, width, year=None):
+    # simulateFinals alone can stall at a stage gate (semi -> final):
+    # advanceFinals moves the stage on, as in extended.js. Assert a
+    # champion actually emerged; a silent no-champion loop must not
+    # let offseason/finale rows pass vacuously.
+    result = page.evaluate(
+        "async(year)=>{if(year)GCC.state.year=year;"
+        "GCC.proceedPostSeason();"
+        "for(let i=0;i<12&&!GCC.state.champion;i++){"
+        "GCC.simulateFinals();await new Promise(r=>setTimeout(r,10));"
+        "if(!GCC.state.champion&&GCC.state.finals?.stage!=='done'){"
+        "try{GCC.advanceFinals()}catch(e){/* stage-gated */}}}"
+        "return{champion:GCC.state.champion?.abbr??GCC.state.champion??null,"
+        "stage:GCC.state.finals?.stage??null}}", year)
+    assert result['champion'], (width, year, result)
+    return result
 
 
 def click(page, label):
@@ -249,34 +307,12 @@ with sync_playwright() as p:
         click(page, 'Skip to Result')
         page.wait_for_timeout(800)
         measure(page, width, 'MatchResult', errors)
-        # Focus ring: Tab to first control, outline/shadow must show.
-        page.keyboard.press('Tab')
-        focus = page.evaluate(
-            "()=>{const e=document.activeElement;if(!e)return null;"
-            "const cs=getComputedStyle(e);return{tag:e.tagName,"
-            "outline:cs.outlineStyle+' '+cs.outlineWidth,"
-            "shadow:cs.boxShadow}}")
-        if not REPORT:
-            # A decorative shadow must not pass as a focus ring:
-            # outline counts only solid/auto >=2px, shadow only as
-            # a ring (0 0 0 Npx spread, N>=2, optionally inset-layered
-            # after another shadow).
-            outline_ok = bool(focus and re.match(
-                r'(solid|auto) ([2-9]|\d{2,})px$', focus['outline']))
-            shadow_ok = bool(focus and re.search(
-                r'0px 0px 0px ([2-9]|\d{2,})px', focus['shadow']))
-            assert focus and focus['tag'] in (
-                'BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA',
-                'SUMMARY') and (outline_ok or shadow_ok), focus
         page.close()
 
         # --- offseason / trades / legacy ---
         page, errors = fixture_page(browser, width, height)
-        page.evaluate(
-            "async()=>{GCC.proceedPostSeason();"
-            "for(let i=0;i<12&&!GCC.state.champion;i++){"
-            "GCC.simulateFinals();await new Promise(r=>setTimeout(r,10))}"
-            "Dynasty.beginOffseason()}")
+        finish_finals(page, width)
+        page.evaluate("()=>Dynasty.beginOffseason()")
         page.wait_for_timeout(2500)
         page.reload()
         page.wait_for_timeout(700)
@@ -292,12 +328,9 @@ with sync_playwright() as p:
 
         # Real finale route: jump the fixture career to its last year.
         page, errors = fixture_page(browser, width, height)
+        finish_finals(page, width, year=2026)
         # beginOffseason archives the season, then closes the career.
-        page.evaluate(
-            "async()=>{GCC.state.year=2026;GCC.proceedPostSeason();"
-            "for(let i=0;i<12&&!GCC.state.champion;i++){"
-            "GCC.simulateFinals();await new Promise(r=>setTimeout(r,10))}"
-            "Dynasty.beginOffseason()}")
+        page.evaluate("()=>Dynasty.beginOffseason()")
         assert page.evaluate("()=>GCC.state.dynasty?.careerClosed")
         page.wait_for_timeout(2500)
         page.reload()
