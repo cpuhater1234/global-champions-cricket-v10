@@ -32,13 +32,16 @@ numbers (booleans rejected).
 Club, Signing, Draft Pool, Season Hub, Playing XI, Scorecard,
 Dossier, Finals, Live Match, Match Result, Offseason, Trades,
 Career Legacy × 320/390/1280 = 42 rows. Real button navigation;
-offseason via engine+reload sync; Career Legacy adapter-mounted with an explicit renderView
-(no in-career route before 2026; mount alone renders nothing).
+offseason via engine+reload sync; Career Legacy is the game's own
+finale (fixture career moved to 2026, then closed).
 
 Hard-asserted, all 42 rows: horizontal overflow 0, pageerrors 0,
-tap targets ≥44px (min 44), font ≥9px, Escape closes scorecard,
-focus ring on Tab (solid/auto outline ≥2px or ring-shaped
-`0 0 0 Npx` shadow spread — a decorative shadow does not pass).
+tap targets ≥44px (min 44), font ≥9px.
+
+Screen-specific checks, once per width (not every row): Escape closes
+the Scorecard; Tab shows a focus ring on Match Result (solid/auto
+outline ≥2px or ring-shaped `0 0 0 Npx` shadow spread — a decorative
+shadow does not pass).
 
 Reported findings (not asserted, Phase 6 broadcast rollout):
 - Sub-11px labels: 10–10.5px on Title/Choose/Signing/Draft/
@@ -47,7 +50,7 @@ Reported findings (not asserted, Phase 6 broadcast rollout):
   (solid-background ratio not meaningful there) with recurring
   2.07/2.41 label pairs; clean screens: Title 8.51, Playing XI
   4.85–6.86, Finals 4.7–6.86, Live 5.79, Result 4.7–5.69.
-- Dossier/Trades/Legacy rows include the underlying page behind
+- Dossier/Trades rows include the underlying page behind
   the modal/overlay.
 
 ## Logic score (honest)

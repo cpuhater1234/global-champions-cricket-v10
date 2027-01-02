@@ -6,12 +6,12 @@ Match Result, Offseason, Trades, Career Legacy.
 
 Navigation is real button clicks where the playable offers them
 (fresh career for early screens, fixture save for season screens,
-engine+reload sync for offseason). Career Legacy has no in-career
-route before 2026, so its adapter surface is mounted directly
-(GCCCareerFinale.mountCareerFinale) and measured as rendered.
+engine+reload sync for offseason). Career Legacy uses the game's own
+finale: the fixture career is moved to 2026, finals are played and
+beginOffseason closes it.
 
-Per screen/width: horizontal overflow, pageerrors, font floor
-(>=11px document, >=10px shadow/table), computed contrast of visible
+Per screen/width: horizontal overflow, pageerrors, hard font floor
+9px (labels under 11px document / 10px shadow/table are reported), computed contrast of visible
 text (background walked up the tree, never guessed), tap targets
 >=44px, focus ring on Tab, Escape closes dialogs, reduced-motion
 media honoured. SMOKE14_REPORT=1 prints the matrix without asserting
@@ -94,12 +94,14 @@ MEASURE = r"""() => {
         !e.closest('table')) ? 11 : 10;
       if (f < floor) out.tiny.push([e.tagName, f,
         e.textContent.trim().slice(0, 24)]);
-      const bgc = bgOf(e); if (!bgc) continue;
+      const bgc = bgOf(e);
+      if (bgc) {
       const L1 = lum(cs.color), L2 = lum(bgc);
       const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
       if (ratio < out.contrast) out.contrast = Math.round(ratio * 100) / 100;
       if (ratio < 4.5) out.contrastBad.push(
         [Math.round(ratio * 100) / 100, e.textContent.trim().slice(0, 24)]);
+      }
     }
     if (e.matches('button,a[href],[role=button]') && !e.disabled) {
       const r2 = e.getBoundingClientRect();
@@ -286,19 +288,22 @@ with sync_playwright() as p:
         click(page, 'Propose Trade')
         page.wait_for_timeout(500)
         measure(page, width, 'Trades', errors)
-        page.keyboard.press('Escape')
-        page.wait_for_timeout(300)
+        page.close()
+
+        # Real finale route: jump the fixture career to its last year.
+        page, errors = fixture_page(browser, width, height)
+        # beginOffseason archives the season, then closes the career.
         page.evaluate(
-            "()=>{const d=document.createElement('div');d.id='legacyMount';"
-            "d.style.cssText='position:fixed;inset:0;overflow:auto;"
-            "background:#0c151c;z-index:99999';document.body.append(d);"
-            "GCCCareerFinale.mountCareerFinale(d,{renderView:(c,vm)=>{"
-            "c.innerHTML='<h1 style=\"font-size:24px;color:#f3efe5\">Career Legacy</h1>"
-            "<p style=\"font-size:14px;color:#f3efe5\">Manager score '+vm.verdict.managerScore+' / '+vm.verdict.maxScore+' — '+vm.verdict.tierBand+'</p>"
-            "<button style=\"min-width:44px;min-height:44px\">Return home</button>'}})}")
-        page.wait_for_timeout(500)
-        legacy = page.evaluate("()=>{const d=document.querySelector('#legacyMount');const txt=n=>n?(n.textContent||'')+[...n.querySelectorAll('*')].map(e=>e.shadowRoot?txt(e.shadowRoot):'').join(''):'';return d?{text:txt(d).trim().length,visible:d.checkVisibility()}:null}")
-        assert legacy and legacy['visible'] and legacy['text'] > 20, legacy
+            "async()=>{GCC.state.year=2026;GCC.proceedPostSeason();"
+            "for(let i=0;i<12&&!GCC.state.champion;i++){"
+            "GCC.simulateFinals();await new Promise(r=>setTimeout(r,10))}"
+            "Dynasty.beginOffseason()}")
+        assert page.evaluate("()=>GCC.state.dynasty?.careerClosed")
+        page.wait_for_timeout(2500)
+        page.reload()
+        page.wait_for_timeout(700)
+        click(page, 'Continue career')
+        page.get_by_text('CAREER COMPLETE').first.wait_for(timeout=10000)
         measure(page, width, 'CareerLegacy', errors)
         page.close()
     browser.close()

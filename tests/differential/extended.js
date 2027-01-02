@@ -91,7 +91,7 @@ async () => {
     cap: window.GCC8?.read?.tradeCap ? GCC8.read.tradeCap() : null,
     values: s().xi.map(id => {
       const p = s().pool.find(x => x.id === id);
-      try { return Dynasty.tradeValue(p); } catch (e) { return null; }
+      return Dynasty.tradeValue(p);
     }),
     transactions: (s().dynasty.transactions || []).length,
   };
