@@ -19,25 +19,63 @@ const player=(id,name)=>({playerId:id,name,role:'BAT',ovr:88,age:27,
 const screens={
  hub:S.renderHub({year:2012,currentRound:8,totalRounds:14,standings:[{position:1,club:club('MLS',1),played:8,won:6,lost:2,nrr:'+0.812',points:12,qualified:true}],
    nextMatch:{round:9,opponent:club('SYS'),homeAway:'HOME',ground:'MCG',xiBlockingReason:'XI incomplete'},
-   battingStats:[{name:evil,clubShortName:'MLS',runs:412}]}),
+   battingStats:[{name:evil,clubShortName:'MLS',runs:412}],
+   bowlingStats:[{name:'S. Abbott',clubShortName:'MLS',wickets:22}]}),
  draft:S.renderDraft({canUserPick:true,currentOverallPick:1,totalPicks:80,onTheClock:club('MLS'),pool:[player(1,evil)],
    board:[{overall:1,club:club('MLS'),status:'onTheClock'}]}),
- signing:S.renderSigning({day:2,totalDays:10,joinedCount:1,declinedCount:0,filteredWire:[{day:2,playerName:'G. Maxwell',clubShortName:'MLS',status:'signed',headline:'Signed'}]}),
- trades:S.renderTrades({trade:{tradesRemaining:2,tradesLimit:3,userSide:{clubName:'MLS',playerSlot1Id:4,availablePlayers:[{id:4,label:'S. Abbott',ovr:80}]},
-   evaluation:{severity:'warning',message:'Keeper cover'}},actions:[{type:'SET_TRADE_PLAYER',side:'user',slot:1,playerId:null}]}),
- scorecard:S.renderScorecard({innings:[{teamName:'MLS',totalRuns:175,wickets:6,oversText:'20.0',batting:[{name:evil,dismissal:'not out',runs:84,balls:51,fours:9,sixes:3}],
-   bowling:[{name:'S. Abbott',overs:'4.0',maidens:0,runs:31,wickets:2,economy:'7.75'}]}]}),
- result:S.renderResult({resultHeadline:'MLS won',potm:{playerName:evil,summaryText:'84*'},homeInnings:{club:club('MLS'),runs:175,wickets:3,oversText:'18.2',runRate:'9.55'},
+ signing:S.renderSigning({day:2,totalDays:10,joinedCount:1,declinedCount:0,
+   filteredWire:[{day:2,playerName:'G. Maxwell',clubShortName:'MLS',status:'signed',headline:'Signed'}],
+   actions:[{type:'SET_SPEED',speed:1},{type:'SET_SPEED',speed:4},{type:'SET_WIRE_FILTER',filter:'all'}]}),
+ trades:S.renderTrades({mode:'trade',trade:{tradesRemaining:2,tradesLimit:3,departuresRemaining:1,rulesNote:'Keep 11',
+   partnerOptions:[{clubId:2,clubName:'Stars',shortName:'SYS'},{clubId:3,clubName:'Royals',shortName:'ROY'}],
+   userSide:{clubId:1,clubName:'MLS',shortName:'MLS',playerSlot1Id:4,playerSlot2Id:null,pickRound1Id:null,pickRound2Id:null,
+     availablePlayers:[{id:4,label:'S. Abbott',ovr:80},{id:5,label:'A. Finch',ovr:84}],
+     availablePicks:[{pickId:'u1',round:1,label:'MLS R1'}]},
+   partnerSide:{clubId:2,clubName:'Stars',shortName:'SYS',playerSlot1Id:null,playerSlot2Id:null,pickRound1Id:'p2',pickRound2Id:null,
+     availablePlayers:[{id:9,label:'B. Stokes',ovr:82}],availablePicks:[{pickId:'p2',round:1,label:'SYS R1'}]},
+   evaluation:{severity:'warning',message:'Keeper cover',keeperWarning:true,canReviewOffer:true}},
+   preview:null,toss:null,actions:[{type:'SELECT_TRADE_PARTNER',clubId:2},{type:'SELECT_TRADE_PARTNER',clubId:3},
+     {type:'SET_TRADE_PLAYER',side:'user',slot:1,playerId:null},
+     {type:'SET_TRADE_PLAYER',side:'user',slot:2,playerId:null},
+     {type:'SET_TRADE_PLAYER',side:'partner',slot:1,playerId:null},
+     {type:'SET_TRADE_PLAYER',side:'partner',slot:2,playerId:null},
+     {type:'SET_TRADE_PICK',side:'user',round:1,pickId:null},
+     {type:'SET_TRADE_PICK',side:'partner',round:1,pickId:null},
+     {type:'REVIEW_TRADE_OFFER'},{type:'CANCEL_TRADE'}]}),
+ scorecard:S.renderScorecard({resultHeadline:'MLS won',legacyNotice:'Archive only',
+   superOverRounds:[{roundNumber:1,firstInnings:{shortName:'MLS',totalText:'12/1'},
+     secondInnings:{shortName:'SYS',totalText:'11/2'},outcomeText:'MLS won the super over'}],
+   innings:[{teamName:'MLS',shortName:'MLS',totalRuns:175,wickets:6,oversText:'20.0',
+     batting:[{name:evil,dismissal:'not out',runs:84,balls:51,fours:9,sixes:3}],
+     bowling:[{name:'S. Abbott',overs:'4.0',maidens:0,runs:31,wickets:2,economy:'7.75'}],extrasText:'12'}],
+   actions:[{type:'SELECT_INNINGS',inningsNumber:1}]}),
+ result:S.renderResult({resultHeadline:'MLS won',potm:{playerName:evil,summaryText:'84*'},
+   homeInnings:{club:club('MLS'),runs:175,wickets:3,oversText:'18.2',runRate:'9.55'},awayInnings:null,
    primaryAction:{type:'CONTINUE_SEASON_HUB'},continuationLabel:'Continue'}),
- finals:S.renderFinals({status:'ready',year:2012,xiProblem:'Keeper check unavailable',clubsMap:{a:{name:'Stars',abbreviation:'MLS'}},
-   bracket:[{stage:'semiFinal',homeClubId:'a',awayClubId:'b',winnerClubId:null,venue:'MCG'}],primaryAction:{label:'Play',action:{type:'PLAY_FINALS',stage:'ready'}}}),
- offseason:S.renderOffseason({year:2012,phase:'market',movements:{retired:[{name:'M. Clarke',role:'BAT',age:36}]},
-   managedRoster:[{playerId:3,name:'Prospect',role:'BAT',ovr:60,releaseDisabled:false}]}),
+ finals:S.renderFinals({status:'ready',year:2012,xiProblem:'Keeper check unavailable',
+   clubsMap:{a:{name:'Stars',abbreviation:'MLS'},b:{name:'Sixers',abbreviation:'SYS'}},
+   bracket:[{stage:'semiFinal',homeClubId:'a',awayClubId:'b',winnerClubId:null,venue:'MCG'}],
+   primaryAction:{label:'Play',action:{type:'PLAY_FINALS',stage:'ready'}}}),
+ offseason:S.renderOffseason({year:2012,phase:'market',
+   movements:{retired:[{name:'M. Clarke',role:'BAT',age:36}],released:[{name:'R. Reed',role:'BOWL',ovr:70}],
+     tradedOut:[{name:'T. Trade',role:'AR',ovr:72}],incoming:[{name:'I. In',role:'WK',ovr:73}]},
+   arrivals:[{name:'R. New',role:'BOWL',ovr:68}],
+   managedRoster:[{playerId:3,name:'Prospect',role:'BAT',ovr:60,releaseDisabled:false}],
+   finalRoster:{locked:false,players:[{name:'Prospect',role:'BAT',ovr:60}],overfullBy:0},
+   actions:[{type:'OPEN_ARCHIVE'},{type:'REQUEST_RELEASE',playerId:3}]}),
  dossier:S.renderDossier({identity:{name:evil,role:'WK',clubShortName:'MLS',age:29},skills:[{label:'Batting',value:91}]}),
  legacy:S.renderLegacy({verdict:{tierBand:'Dynasty Builder',headline:'Great run',managerScore:700,maxScore:1000},
-   leadingRunScorer:{name:'A. Finch',clubShortName:'MLS',valueText:'3,412 runs',subtitle:'Career'}}),
- title:S.renderTitle({primaryCta:'CONTINUE_CAREER',saveInfo:{saved:true,clubName:'MLS'},actions:[{type:'CONTINUE_CAREER'},{type:'NEW_CAREER'}]}),
- choose:S.renderChooseClub({clubs:[{clubId:1,clubName:evil,shortName:'MLS',ground:'MCG',traitPill:'Pace'}]}),
+   leadingRunScorer:{name:'A. Finch',clubShortName:'MLS',valueText:'3,412 runs',subtitle:'Career'},
+   leadingWicketTaker:{name:'S. Abbott',clubShortName:'MLS',valueText:'88 wickets',subtitle:'Career'},
+   clubHonours:[{rank:1,shortName:'MLS',titles:2,wins:30,isUser:true}],
+   clubLegends:[{name:'A. Finch',role:'BAT',seasons:'2010-2012',matches:42,primaryStatText:'1,200 runs',secondaryStatText:'120 sixes'}],
+   leagueRecords:[{label:'Most runs',holderName:'A. Finch',clubShortName:'MLS',valueText:'3,412',seasonText:'2012'}],
+   actions:[{type:'RETURN_HOME'}]}),
+ title:S.renderTitle({primaryCta:'CONTINUE_CAREER',
+   saveInfo:{saved:true,clubName:'MLS',seasonLabel:'2012',resumeNote:'Resume T20'},
+   storageWarning:'Storage full',actions:[{type:'CONTINUE_CAREER'},{type:'NEW_CAREER'}]}),
+ choose:S.renderChooseClub({clubs:[{clubId:1,clubName:evil,shortName:'MLS',ground:'MCG',traitPill:'Pace'}],
+   actions:[{type:'SELECT_CLUB',clubId:1},{type:'CONFIRM_CLUB',clubId:1}]}),
 };
 for(const [name,html] of Object.entries(screens)){
   assert(!html.includes('<img'),name+' unescaped');
@@ -47,16 +85,42 @@ for(const [name,html] of Object.entries(screens)){
 }
 assert(screens.hub.includes('Qualified')&&screens.hub.includes('—'),'nullable ladder');
 assert(screens.hub.includes('XI incomplete'),'next match blocker');
+assert(screens.hub.includes('S. Abbott'),'hub bowling stats');
 assert(screens.draft.includes('data-action="DRAFT_PLAYER"'),'draft action');
+assert(screens.draft.includes('aria-label="Draft &lt;img'),'unique draft name');
+assert(screens.signing.includes('G. Maxwell')&&screens.signing.includes('Signed'),'signing wire');
+assert(screens.signing.includes('data-speed="1"')&&screens.signing.includes('data-speed="4"'),'action payload');
+assert(screens.signing.includes('Set speed: speed 1')&&screens.signing.includes('Set speed: speed 4'),'distinct action labels');
+assert(screens.trades.includes('Stars')&&screens.trades.includes('S. Abbott'),'trade builder');
+assert(screens.trades.includes('data-side="user"'),'action params');
+assert(screens.trades.includes('data-action="SET_TRADE_PLAYER" data-side="user" data-slot="1" data-player-id="4"'),'trade selector payload');
+assert(screens.trades.includes('aria-label="Slot 1 S. Abbott"'),'unique trade names');
+assert(screens.trades.includes('data-action="SELECT_TRADE_PARTNER" data-club-id="3"'),'partner selector');
+assert(screens.trades.includes('data-action="REVIEW_TRADE_OFFER"'),'trade review');
+assert(screens.scorecard.includes('MLS won')&&screens.scorecard.includes('Archive only')
+  &&screens.scorecard.includes('MLS won the super over'),'scorecard extras');
+assert(screens.scorecard.includes('data-innings-number="1"'),'scorecard action params');
+assert(screens.result.includes('84*')&&screens.result.includes('175/3'),'result contract');
 assert(!S.renderResult({resultHeadline:'Drawn'}).includes('Player of the match'),'invented POTM');
 assert(screens.finals.includes('To play'),'finals pending');
+assert(screens.finals.includes('SYS')&&screens.finals.includes('data-action="PLAY_FINALS" data-stage="ready"'),'finals action');
 assert(screens.offseason.includes('data-action="REQUEST_RELEASE"'),'release action');
-assert(screens.trades.includes('data-side="user"'),'action params');
+assert(screens.offseason.includes('R. New')&&screens.offseason.includes('Final roster'),'offseason collections');
+assert(screens.offseason.includes('T. Trade')&&screens.offseason.includes('I. In'),'offseason movements');
 assert(screens.dossier.includes('width:91%'),'rating bar/null');
+assert(screens.legacy.includes('S. Abbott')&&screens.legacy.includes('1,200 runs')
+  &&screens.legacy.includes('Most runs'),'legacy collections');
+assert(screens.title.includes('Resume T20')&&screens.title.includes('Storage full'),'title save info');
 assert(screens.choose.includes('data-club-id="1"'),'choose action');
 assert(screens.choose.includes('aria-label="Choose &lt;img'),'unique choose name');
+assert(!S.renderChooseClub({clubs:[{clubId:1,clubName:'MLS',shortName:'MLS'}]}).includes('data-action="SELECT_CLUB"'),'choose uses supplied action');
 assert(screens.offseason.includes('aria-label="Release Prospect"'),'unique release name');
 assert(screens.hub.includes('class="bc-scroll" tabindex="0" role="region"'),'scroll region');
+const cuts=S.renderOffseason({year:2012,phase:'cuts',
+  managedRoster:[{playerId:3,name:'Prospect',role:'BAT',ovr:60,releaseDisabled:false}],
+  finalRoster:{locked:false,players:[{name:'Prospect',role:'BAT',ovr:60}],overfullBy:1},
+  actions:[{type:'REQUEST_FINAL_CUT',playerId:3}]});
+assert(cuts.includes('data-action="REQUEST_FINAL_CUT"')&&cuts.includes('aria-label="Cut Prospect"'),'cut action');
 for(const [n,h] of Object.entries(screens)) assert(!h.includes('[object Object]'),n+' object text');
 const empty=S.renderHub({});
 assert(empty.includes('Nothing to show yet'),'empty state');
@@ -91,6 +155,9 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as p:
                 .map(x=>x.getBoundingClientRect());
               const fonts=[...document.querySelectorAll('.bc *')]
                 .map(x=>parseFloat(getComputedStyle(x).fontSize));
+              const cardOverflow=[...document.querySelectorAll('.bc-card,.bc-scroll')]
+                .filter(x=>x.scrollWidth>x.clientWidth)
+                .map(x=>({cls:x.className,sw:x.scrollWidth,cw:x.clientWidth}));
               const pairs=[];
               for(const el of document.querySelectorAll('.bc h2,.bc h3,.bc td,.bc th,.bc-sub,.bc-note,.bc-alert,.bc-good,.bc-pill,summary,button')){
                 if(!el.textContent.trim()) continue;
@@ -98,17 +165,17 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as p:
                 while(n&&bg==='rgba(0, 0, 0, 0)'){bg=getComputedStyle(n).backgroundColor;n=n.parentElement;}
                 pairs.push([el.tagName,getComputedStyle(el).color,bg]);
               }
-              return {overflow:d.scrollWidth>d.clientWidth,
+              return {overflow:d.scrollWidth>d.clientWidth,cardOverflow,
                 minBtn:btns.length?Math.min(...btns.map(r=>Math.min(r.width,r.height))):44,
                 minFont:Math.min(...fonts),pairs}}""")
-            assert not errs and not m['overflow'] and m['minBtn'] >= 44 \
-                and m['minFont'] >= 11, (name, w, m, errs)
+            assert not errs and not m['overflow'] and not m['cardOverflow'] \
+                and m['minBtn'] >= 44 and m['minFont'] >= 11, (name, w, m, errs)
             worst = 99
             for tag, fg, bg in m['pairs']:
                 ratio = (max(lum(fg), lum(bg)) + .05) / (min(lum(fg), lum(bg)) + .05)
                 worst = min(worst, ratio)
                 assert ratio >= (7 if tag == 'TH' else 4.5), (name, w, tag, fg, bg, ratio)
-            print(f"screens {name} {w}px OK overflow=0 minBtn={m['minBtn']} "
+            print(f"screens {name} {w}px OK overflow=0 cardOverflow=0 minBtn={m['minBtn']} "
                   f"minFont={m['minFont']} minContrast={worst:.2f}")
             pg.close()
     # focus ring + reduced motion + Escape on native details/summary
@@ -120,6 +187,35 @@ with tempfile.TemporaryDirectory() as td, sync_playwright() as p:
       return {tag:document.activeElement.tagName,outline:cs.outlineWidth,
         rm:matchMedia('(prefers-reduced-motion: reduce)').matches}}""")
     assert focus['rm'] and focus['outline'] == '3px', focus
-    print(f"screens focus/reduced-motion OK {focus}")
+    motion_css = (".bc .motion-probe{animation:probe-spin 1s linear infinite;"
+                  "transition:opacity 1s ease}"
+                  "@keyframes probe-spin{to{transform:rotate(360deg)}}")
+    motion_js = """()=>{
+      const b=document.querySelector('.bc');
+      const probe=document.createElement('button');
+      probe.className='motion-probe';probe.textContent='Motion probe';b.appendChild(probe);
+      const cs=getComputedStyle(probe);
+      const active=[...document.querySelectorAll('.bc *')].map(el=>{
+        const s=getComputedStyle(el);
+        return {tag:el.tagName,cls:el.className,animationName:s.animationName,
+          animationDuration:s.animationDuration,transitionProperty:s.transitionProperty,
+          transitionDuration:s.transitionDuration};}).filter(x=>
+        x.animationName!=='none'||
+        x.animationDuration.split(',').some(v=>parseFloat(v)!==0)||
+        x.transitionProperty!=='none'||
+        x.transitionDuration.split(',').some(v=>parseFloat(v)!==0));
+      return {probe:{animationName:cs.animationName,animationDuration:cs.animationDuration,
+        transitionProperty:cs.transitionProperty,transitionDuration:cs.transitionDuration},active};}"""
+    pg.add_style_tag(content=motion_css)
+    rm = pg.evaluate(motion_js)
+    assert rm['probe']['animationName'] == 'none' and rm['probe']['transitionProperty'] == 'none' \
+        and not rm['active'], rm
+    normal = b.new_page(viewport={'width': 390, 'height': 900}, reduced_motion='no-preference')
+    normal.goto(f.as_uri()); normal.add_style_tag(content=motion_css)
+    motion = normal.evaluate(motion_js)['probe']
+    assert motion['animationName'] == 'probe-spin' and motion['animationDuration'] == '1s' \
+        and motion['transitionProperty'] == 'opacity' and motion['transitionDuration'] == '1s', motion
+    normal.close()
+    print(f"screens focus/reduced-motion OK {focus} probe={motion}")
     pg.close(); b.close()
 print('broadcast_screens OK screens=12 widths=320,390,1280')
