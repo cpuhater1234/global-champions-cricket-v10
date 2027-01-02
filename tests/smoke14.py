@@ -18,7 +18,7 @@ media honoured. SMOKE14_REPORT=1 prints the matrix without asserting
 all thresholds (for triage); default asserts overflow/pageerror/
 tap/font-floor/Escape/focus and reports contrast + sub-11px labels.
 """
-import http.server, json, os, threading
+import http.server, json, os, re, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -255,9 +255,17 @@ with sync_playwright() as p:
             "outline:cs.outlineStyle+' '+cs.outlineWidth,"
             "shadow:cs.boxShadow}}")
         if not REPORT:
-            assert focus and focus['tag'] in ('BUTTON','A','INPUT','SELECT','TEXTAREA','SUMMARY') and (focus['outline'] not in
-                              ('none 0px', 'none medium') or
-                              focus['shadow'] != 'none'), focus
+            # A decorative shadow must not pass as a focus ring:
+            # outline counts only solid/auto >=2px, shadow only as
+            # a ring (0 0 0 Npx spread, N>=2, optionally inset-layered
+            # after another shadow).
+            outline_ok = bool(focus and re.match(
+                r'(solid|auto) ([2-9]|\d{2,})px$', focus['outline']))
+            shadow_ok = bool(focus and re.search(
+                r'0px 0px 0px ([2-9]|\d{2,})px', focus['shadow']))
+            assert focus and focus['tag'] in (
+                'BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA',
+                'SUMMARY') and (outline_ok or shadow_ok), focus
         page.close()
 
         # --- offseason / trades / legacy ---
