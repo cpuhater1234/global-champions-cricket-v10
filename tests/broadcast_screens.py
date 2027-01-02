@@ -16,23 +16,62 @@ const evil='<img src=x onerror=alert(1)>';
 const club=(n,u)=>({shortName:n,name:n,isUser:!!u});
 const player=(id,name)=>({playerId:id,name,role:'BAT',ovr:88,age:27,
   battingStyle:'RHB',bowlingStyle:'—'});
+const controlsOf=(html)=>{const m=html.match(/<div class="bc-controls"[\s\S]*?<\/div>/);return m?m[0]:'';};
+const hubData={
+  year:2012,currentRound:8,totalRounds:14,activeTab:'statistics',
+  standings:[{position:1,club:club('MLS',1),played:8,won:6,lost:2,nrr:'+0.812',points:12,qualified:true}],
+  nextMatch:{round:9,opponent:club('SYS'),homeAway:'HOME',ground:'MCG',xiBlockingReason:'XI incomplete'},
+  fixtures:[{round:8,homeClub:club('MLS',1),awayClub:club('SYS'),ground:'MCG',status:'completed',
+    resultText:'MLS won',scoreAvailable:true,matchId:'m1'}],
+  lastResult:{round:8,matchTitle:'MLS v SYS',headline:'MLS won',scoreAvailable:true,matchId:'m1'},
+  hubBrief:{managerBrief:[{label:'Selection',text:'XI unchanged'}]},
+  postSeason:{isSeasonComplete:false,qualifiedTopFour:null,xiIssueBlocking:false,
+    xiBlockingReason:null,primaryRoute:null,primaryLabel:null},
+  battingStats:[{playerId:10,name:evil,clubShortName:'MLS',runs:412}],
+  bowlingStats:[{playerId:10,name:evil,clubShortName:'MLS',wickets:4},
+    {playerId:11,name:'S. Abbott',clubShortName:'MLS',wickets:22}],
+  squadInfo:{roster:[{playerId:12,name:'K. Keeper',role:'WK',ovr:82,inXI:true,injured:false,form:'Good'}],
+    groundName:'MCG',pitchProfile:'Balanced T20 Surface',stories:['Derby week']},
+  actions:[{type:'OPEN_SCORECARD',matchId:'m1'},
+    {type:'OPEN_PLAYER_DOSSIER',playerId:10},{type:'OPEN_PLAYER_DOSSIER',playerId:11},
+    {type:'OPEN_PLAYER_DOSSIER',playerId:12},{type:'SELECT_TAB',tab:'squad-info'},
+    {type:'SET_STATS_SCOPE',scope:'league-leaders'}]
+};
+const dossierBase={
+  activeTab:'skills',availableTabs:['skills','phases','career','management'],
+  identity:{playerId:50,name:evil,role:'WK',clubShortName:'MLS',age:29,injuryLabel:null},
+  skills:[{key:'bat',label:'Batting',value:91,group:'core'}],
+  battingPhases:[{phase:'Powerplay',primaryValue:'120',secondaryValue:'150',rating:88}],
+  bowlingPhases:[{phase:'Death',primaryValue:'7.5',secondaryValue:'2',rating:72}],
+  latestSeason:{label:'Season 2012',matches:12,runs:430,battingAvg:'43.00',
+    strikeRate:'140.2',wickets:0,economy:null,bowlingAvg:null},
+  careerTotals:{label:'Career',matches:80,runs:2400,battingAvg:'32.00',
+    strikeRate:'135.5',wickets:12,economy:'7.10',bowlingAvg:'28.00'},
+  management:{contractYearsRemaining:2,salaryText:'$120k',morale:'High',fitnessPct:94,
+    workloadStatus:'Fresh',tradeValueText:'High',notes:['Renew soon']},
+  battingOrderStepper:{currentSlot:3,totalSlots:11,canMoveUp:true,canMoveDown:true},
+  primaryFooterAction:{type:'CLOSE_DOSSIER'},primaryFooterLabel:'Close',
+  actions:[{type:'SELECT_TAB',tab:'skills'},{type:'SELECT_TAB',tab:'phases'},
+    {type:'SELECT_TAB',tab:'career'},{type:'SELECT_TAB',tab:'management'},
+    {type:'CLOSE_DOSSIER'}]
+};
 const screens={
- hub:S.renderHub({year:2012,currentRound:8,totalRounds:14,standings:[{position:1,club:club('MLS',1),played:8,won:6,lost:2,nrr:'+0.812',points:12,qualified:true}],
-   nextMatch:{round:9,opponent:club('SYS'),homeAway:'HOME',ground:'MCG',xiBlockingReason:'XI incomplete'},
-   battingStats:[{name:evil,clubShortName:'MLS',runs:412}],
-   bowlingStats:[{name:'S. Abbott',clubShortName:'MLS',wickets:22}]}),
- draft:S.renderDraft({canUserPick:true,currentOverallPick:1,totalPicks:80,onTheClock:club('MLS'),pool:[player(1,evil)],
-   board:[{overall:1,club:club('MLS'),status:'onTheClock'}]}),
+ hub:S.renderHub(hubData),
+ draft:S.renderDraft({canUserPick:true,boardOpen:true,currentOverallPick:1,totalPicks:80,onTheClock:club('MLS'),
+   pool:[player(1,evil)],board:[{overall:1,club:club('MLS'),status:'onTheClock'}],
+   actions:[{type:'OPEN_PLAYER_DOSSIER',playerId:1},{type:'OPEN_PLAYER_DOSSIER',playerId:99},
+     {type:'TOGGLE_DRAFT_BOARD'}]}),
  signing:S.renderSigning({day:2,totalDays:10,joinedCount:1,declinedCount:0,
    filteredWire:[{day:2,playerName:'G. Maxwell',clubShortName:'MLS',status:'signed',headline:'Signed'}],
    actions:[{type:'SET_SPEED',speed:1},{type:'SET_SPEED',speed:4},{type:'SET_WIRE_FILTER',filter:'all'}]}),
- trades:S.renderTrades({mode:'trade',trade:{tradesRemaining:2,tradesLimit:3,departuresRemaining:1,rulesNote:'Keep 11',
+ trades:S.renderTrades({mode:'trade',trade:{tradesRemaining:2,tradesLimit:3,departuresRemaining:1,rulesNote:'Keep 11',draftLotteryActive:true,
    partnerOptions:[{clubId:2,clubName:'Stars',shortName:'SYS'},{clubId:3,clubName:'Royals',shortName:'ROY'}],
    userSide:{clubId:1,clubName:'MLS',shortName:'MLS',playerSlot1Id:4,playerSlot2Id:null,pickRound1Id:null,pickRound2Id:null,
      availablePlayers:[{id:4,label:'S. Abbott',ovr:80},{id:5,label:'A. Finch',ovr:84}],
-     availablePicks:[{pickId:'u1',round:1,label:'MLS R1'}]},
+     availablePicks:[{pickId:'u1',round:1,label:'MLS R1'},{pickId:'u2',round:2,label:'MLS R2'}]},
    partnerSide:{clubId:2,clubName:'Stars',shortName:'SYS',playerSlot1Id:null,playerSlot2Id:null,pickRound1Id:'p2',pickRound2Id:null,
-     availablePlayers:[{id:9,label:'B. Stokes',ovr:82}],availablePicks:[{pickId:'p2',round:1,label:'SYS R1'}]},
+     availablePlayers:[{id:9,label:'B. Stokes',ovr:82}],
+     availablePicks:[{pickId:'p2',round:1,label:'SYS R1'},{pickId:'p3',round:2,label:'SYS R2'}]},
    evaluation:{severity:'warning',message:'Keeper cover',keeperWarning:true,canReviewOffer:true}},
    preview:null,toss:null,actions:[{type:'SELECT_TRADE_PARTNER',clubId:2},{type:'SELECT_TRADE_PARTNER',clubId:3},
      {type:'SET_TRADE_PLAYER',side:'user',slot:1,playerId:null},
@@ -40,18 +79,28 @@ const screens={
      {type:'SET_TRADE_PLAYER',side:'partner',slot:1,playerId:null},
      {type:'SET_TRADE_PLAYER',side:'partner',slot:2,playerId:null},
      {type:'SET_TRADE_PICK',side:'user',round:1,pickId:null},
+     {type:'SET_TRADE_PICK',side:'user',round:2,pickId:null},
      {type:'SET_TRADE_PICK',side:'partner',round:1,pickId:null},
+     {type:'SET_TRADE_PICK',side:'partner',round:2,pickId:null},
      {type:'REVIEW_TRADE_OFFER'},{type:'CANCEL_TRADE'}]}),
  scorecard:S.renderScorecard({resultHeadline:'MLS won',legacyNotice:'Archive only',
-   superOverRounds:[{roundNumber:1,firstInnings:{shortName:'MLS',totalText:'12/1'},
-     secondInnings:{shortName:'SYS',totalText:'11/2'},outcomeText:'MLS won the super over'}],
+   superOverRounds:[{roundNumber:1,firstInnings:{shortName:'MLS',totalText:'12/1',bowlerId:23,bowlerName:'S. Bowler'},
+     secondInnings:{shortName:'SYS',totalText:'11/2',bowlerId:24,bowlerName:'S. Other'},
+     outcomeText:'MLS won the super over'}],
    innings:[{teamName:'MLS',shortName:'MLS',totalRuns:175,wickets:6,oversText:'20.0',
-     batting:[{name:evil,dismissal:'not out',runs:84,balls:51,fours:9,sixes:3}],
-     bowling:[{name:'S. Abbott',overs:'4.0',maidens:0,runs:31,wickets:2,economy:'7.75'}],extrasText:'12'}],
-   actions:[{type:'SELECT_INNINGS',inningsNumber:1}]}),
- result:S.renderResult({resultHeadline:'MLS won',potm:{playerName:evil,summaryText:'84*'},
+     batting:[{playerId:20,name:evil,dismissal:'not out',runs:84,balls:51,fours:9,sixes:3}],
+     bowling:[{playerId:21,name:'S. Abbott',overs:'4.0',maidens:0,runs:31,wickets:2,economy:'7.75'}],extrasText:'12'}],
+   actions:[{type:'SELECT_INNINGS',inningsNumber:1},{type:'CLOSE_SCORECARD'},
+     {type:'OPEN_PLAYER_DOSSIER',playerId:20},{type:'OPEN_PLAYER_DOSSIER',playerId:21},
+     {type:'OPEN_PLAYER_DOSSIER',playerId:23},{type:'OPEN_PLAYER_DOSSIER',playerId:24},
+     {type:'OPEN_PLAYER_DOSSIER',playerId:99}]}),
+ result:S.renderResult({resultHeadline:'MLS won',potm:{playerId:30,playerName:evil,summaryText:'84*'},
+   secondaryAwards:[{playerId:31,title:'Best Bowler',playerName:'S. Abbott',clubShortName:'MLS',summaryText:'3/20'}],
    homeInnings:{club:club('MLS'),runs:175,wickets:3,oversText:'18.2',runRate:'9.55'},awayInnings:null,
-   primaryAction:{type:'CONTINUE_SEASON_HUB'},continuationLabel:'Continue'}),
+   primaryAction:{type:'CONTINUE_SEASON_HUB'},continuationLabel:'Continue',
+   actions:[{type:'CONTINUE_SEASON_HUB'},{type:'OPEN_FULL_SCORECARD',matchId:'m9'},
+     {type:'OPEN_PLAYER_DOSSIER',playerId:30},{type:'OPEN_PLAYER_DOSSIER',playerId:31},
+     {type:'OPEN_PLAYER_DOSSIER',playerId:98}]}),
  finals:S.renderFinals({status:'ready',year:2012,xiProblem:'Keeper check unavailable',
    clubsMap:{a:{name:'Stars',abbreviation:'MLS'},b:{name:'Sixers',abbreviation:'SYS'}},
    bracket:[{stage:'semiFinal',homeClubId:'a',awayClubId:'b',winnerClubId:null,venue:'MCG'}],
@@ -60,17 +109,23 @@ const screens={
    movements:{retired:[{name:'M. Clarke',role:'BAT',age:36}],released:[{name:'R. Reed',role:'BOWL',ovr:70}],
      tradedOut:[{name:'T. Trade',role:'AR',ovr:72}],incoming:[{name:'I. In',role:'WK',ovr:73}]},
    arrivals:[{name:'R. New',role:'BOWL',ovr:68}],
-   managedRoster:[{playerId:3,name:'Prospect',role:'BAT',ovr:60,releaseDisabled:false}],
+   managedRoster:[{playerId:3,name:'Prospect',role:'BAT',ovr:60,releaseDisabled:false},
+     {playerId:7,name:'Cover Keeper',role:'WK',ovr:64,releaseDisabled:true,
+       releaseDisabledReason:'Injury-cover replacement cannot be released in market'}],
    finalRoster:{locked:false,players:[{name:'Prospect',role:'BAT',ovr:60}],overfullBy:0},
-   actions:[{type:'OPEN_ARCHIVE'},{type:'REQUEST_RELEASE',playerId:3}]}),
- dossier:S.renderDossier({identity:{name:evil,role:'WK',clubShortName:'MLS',age:29},skills:[{label:'Batting',value:91}]}),
+   actions:[{type:'OPEN_ARCHIVE'},{type:'OPEN_PLAYER_DOSSIER',playerId:3},
+     {type:'REQUEST_RELEASE',playerId:3},{type:'OPEN_PLAYER_DOSSIER',playerId:7},
+     {type:'OPEN_PLAYER_DOSSIER',playerId:96}]}),
+ dossier:S.renderDossier(dossierBase),
  legacy:S.renderLegacy({verdict:{tierBand:'Dynasty Builder',headline:'Great run',managerScore:700,maxScore:1000},
-   leadingRunScorer:{name:'A. Finch',clubShortName:'MLS',valueText:'3,412 runs',subtitle:'Career'},
-   leadingWicketTaker:{name:'S. Abbott',clubShortName:'MLS',valueText:'88 wickets',subtitle:'Career'},
+   leadingRunScorer:{playerId:40,name:'A. Finch',clubShortName:'MLS',valueText:'3,412 runs',subtitle:'Career'},
+   leadingWicketTaker:{playerId:41,name:'S. Abbott',clubShortName:'MLS',valueText:'88 wickets',subtitle:'Career'},
    clubHonours:[{rank:1,shortName:'MLS',titles:2,wins:30,isUser:true}],
-   clubLegends:[{name:'A. Finch',role:'BAT',seasons:'2010-2012',matches:42,primaryStatText:'1,200 runs',secondaryStatText:'120 sixes'}],
-   leagueRecords:[{label:'Most runs',holderName:'A. Finch',clubShortName:'MLS',valueText:'3,412',seasonText:'2012'}],
-   actions:[{type:'RETURN_HOME'}]}),
+   clubLegends:[{playerId:42,name:'A. Finch',role:'BAT',seasons:'2010-2012',matches:42,primaryStatText:'1,200 runs',secondaryStatText:'120 sixes'}],
+   leagueRecords:[{playerId:43,label:'Most runs',holderName:'A. Finch',clubShortName:'MLS',valueText:'3,412',seasonText:'2012'}],
+   actions:[{type:'RETURN_HOME'},{type:'OPEN_PLAYER_DOSSIER',playerId:40},
+     {type:'OPEN_PLAYER_DOSSIER',playerId:41},{type:'OPEN_PLAYER_DOSSIER',playerId:42},
+     {type:'OPEN_PLAYER_DOSSIER',playerId:43},{type:'OPEN_PLAYER_DOSSIER',playerId:97}]}),
  title:S.renderTitle({primaryCta:'CONTINUE_CAREER',
    saveInfo:{saved:true,clubName:'MLS',seasonLabel:'2012',resumeNote:'Resume T20'},
    storageWarning:'Storage full',actions:[{type:'CONTINUE_CAREER'},{type:'NEW_CAREER'}]}),
@@ -83,11 +138,50 @@ for(const [name,html] of Object.entries(screens)){
     ||name==='offseason'||name==='legacy'||name==='title',name+' escape missing');
   assert(!/window\.|localStorage/.test(html),name+' global leak');
 }
-assert(screens.hub.includes('Qualified')&&screens.hub.includes('—'),'nullable ladder');
+const hubStandings=S.renderHub({...hubData,activeTab:'standings'});
+assert(hubStandings.includes('Qualified')&&hubStandings.includes('—'),'nullable ladder');
 assert(screens.hub.includes('XI incomplete'),'next match blocker');
 assert(screens.hub.includes('S. Abbott'),'hub bowling stats');
+assert(screens.hub.includes('aria-label="View dossier S. Abbott"'),'hub row dossier');
+assert(screens.hub.includes('aria-label="View dossier &lt;img src=x onerror=alert(1)&gt;"'),'hub row dossier escaped');
+assert((screens.hub.match(/data-action="OPEN_PLAYER_DOSSIER" data-player-id="10"/g)||[]).length===2,
+  'hub reuses dossier action across matching player rows');
+const hubControls=controlsOf(screens.hub);
+assert(!hubControls.includes('data-player-id="10"')&&!hubControls.includes('data-player-id="11"'),'hub handled row dossiers excluded from footer');
+assert(hubControls.includes('data-action="OPEN_SCORECARD" data-match-id="m1"'),'hub unmatched scorecard fallback');
+assert(hubControls.includes('data-player-id="12"'),'hub unmatched dossier fallback');
+const hubFixtures=S.renderHub({...hubData,activeTab:'fixtures'});
+assert(hubFixtures.includes('aria-label="View MLS v SYS scorecard"'),'hub fixture row scorecard');
+assert(!controlsOf(hubFixtures).includes('OPEN_SCORECARD'),'hub handled scorecard excluded from footer');
+const hubOverview=S.renderHub({...hubData,activeTab:'overview'});
+assert(hubOverview.includes('XI unchanged')&&hubOverview.includes('MLS won'),'hub overview content');
+assert(hubOverview.includes('aria-label="View MLS v SYS scorecard"'),'hub last-result scorecard row');
+assert(!controlsOf(hubOverview).includes('OPEN_SCORECARD'),'hub last-result scorecard excluded');
+const hubSquad=S.renderHub({...hubData,activeTab:'squad-info'});
+assert(hubSquad.includes('K. Keeper')&&hubSquad.includes('MCG')
+  &&hubSquad.includes('Balanced T20 Surface')&&hubSquad.includes('Derby week'),'hub squad-info tab');
+assert(hubSquad.includes('aria-label="View dossier K. Keeper"'),'hub squad row dossier');
+assert(!controlsOf(hubSquad).includes('data-player-id="12"'),'hub squad handled dossier excluded');
+assert(hubSquad!==hubOverview,'hub activeTab changes content');
+const hubPartialYear=S.renderHub({year:2012});
+assert(!hubPartialYear.includes('undefined'),'hub year-only no undefined');
+const hubPartialMatch=S.renderHub({nextMatch:{round:9}});
+assert(!hubPartialMatch.includes('undefined')&&hubPartialMatch.includes('Next round 9'),'hub partial next match');
+const hubPartialOpponent=S.renderHub({nextMatch:{opponent:club('SYS')}});
+assert(!hubPartialOpponent.includes('undefined')&&hubPartialOpponent.includes('Next v SYS'),'hub partial opponent');
+const hubEmptyNext=S.renderHub({nextMatch:{}});
+assert(!hubEmptyNext.includes('Next'),'hub empty next match suppressed');
 assert(screens.draft.includes('data-action="DRAFT_PLAYER"'),'draft action');
 assert(screens.draft.includes('aria-label="Draft &lt;img'),'unique draft name');
+assert(screens.draft.includes('aria-label="View dossier &lt;img src=x onerror=alert(1)&gt;"'),'draft row dossier');
+assert(!controlsOf(screens.draft).includes('data-player-id="1"'),'draft handled dossier excluded');
+assert(controlsOf(screens.draft).includes('data-player-id="99"'),'draft unmatched dossier fallback');
+assert(screens.draft.includes('<h3>Board</h3>')&&screens.draft.includes('onTheClock'),'draft board open');
+const boardHidden=S.renderDraft({boardOpen:false,pool:[player(1,'P')],
+  board:[{overall:1,club:club('MLS'),status:'onTheClock'}],
+  actions:[{type:'TOGGLE_DRAFT_BOARD'}]});
+assert(boardHidden.includes('Draft board hidden.')&&!boardHidden.includes('<h3>Board</h3>')
+  &&!boardHidden.includes('onTheClock'),'draft boardOpen false');
 assert(screens.signing.includes('G. Maxwell')&&screens.signing.includes('Signed'),'signing wire');
 assert(screens.signing.includes('data-speed="1"')&&screens.signing.includes('data-speed="4"'),'action payload');
 assert(screens.signing.includes('Set speed: speed 1')&&screens.signing.includes('Set speed: speed 4'),'distinct action labels');
@@ -97,19 +191,81 @@ assert(screens.trades.includes('data-action="SET_TRADE_PLAYER" data-side="user" 
 assert(screens.trades.includes('aria-label="Slot 1 S. Abbott"'),'unique trade names');
 assert(screens.trades.includes('data-action="SELECT_TRADE_PARTNER" data-club-id="3"'),'partner selector');
 assert(screens.trades.includes('data-action="REVIEW_TRADE_OFFER"'),'trade review');
+assert(screens.trades.includes('data-action="SET_TRADE_PLAYER" data-side="user" data-slot="1" data-player-id="null"'),'null player sentinel');
+assert(screens.trades.includes('data-action="SET_TRADE_PICK" data-side="partner" data-round="1" data-pick-id="null"'),'null pick sentinel');
+assert(!screens.trades.includes('data-player-id=""')&&!screens.trades.includes('data-pick-id=""'),'null not empty attr');
+assert(screens.trades.includes('data-action="SET_TRADE_PICK" data-side="user" data-round="1" data-pick-id="u1" aria-label="Round 1 MLS R1"'),'round1 pick action');
+assert(screens.trades.includes('data-action="SET_TRADE_PICK" data-side="user" data-round="2" data-pick-id="u2" aria-label="Round 2 MLS R2"'),'round2 pick action');
+assert(screens.trades.includes('data-action="SET_TRADE_PICK" data-side="partner" data-round="2" data-pick-id="p3"'),'partner round2 pick action');
+assert(!screens.trades.includes('data-round="2" data-pick-id="u1"'),'no wrong-round action for u1');
+assert(!screens.trades.includes('data-round="1" data-pick-id="u2"'),'no wrong-round action for u2');
+assert(!screens.trades.includes('data-round="2" data-pick-id="p2"'),'no wrong-round action for p2');
+const tradeNoClear=S.renderTrades({mode:'trade',trade:{partnerOptions:[],
+  userSide:{availablePicks:[{pickId:'x1',round:1,label:'R1'}]},
+  partnerSide:{availablePicks:[]},evaluation:null},actions:[]});
+assert(!tradeNoClear.includes('data-action="SET_TRADE_PICK"'),'pick action requires pickAllowed');
 assert(screens.scorecard.includes('MLS won')&&screens.scorecard.includes('Archive only')
   &&screens.scorecard.includes('MLS won the super over'),'scorecard extras');
 assert(screens.scorecard.includes('data-innings-number="1"'),'scorecard action params');
+assert(screens.scorecard.includes('aria-label="View dossier S. Abbott"'),'scorecard row dossier');
+assert(screens.scorecard.includes('aria-label="View dossier S. Bowler"'),'scorecard super-over dossier');
+assert(screens.scorecard.includes('aria-label="View dossier S. Other"'),'scorecard super-over second dossier');
+const scorecardControls=controlsOf(screens.scorecard);
+assert(!scorecardControls.includes('data-player-id="20"')&&!scorecardControls.includes('data-player-id="21"')
+  &&!scorecardControls.includes('data-player-id="23"')&&!scorecardControls.includes('data-player-id="24"'),
+  'scorecard handled dossiers excluded');
+assert(scorecardControls.includes('data-player-id="99"')&&scorecardControls.includes('data-innings-number="1"')
+  &&scorecardControls.includes('data-action="CLOSE_SCORECARD"'),'scorecard fallback controls');
 assert(screens.result.includes('84*')&&screens.result.includes('175/3'),'result contract');
 assert(!S.renderResult({resultHeadline:'Drawn'}).includes('Player of the match'),'invented POTM');
+assert(screens.result.includes('aria-label="View dossier &lt;img src=x onerror=alert(1)&gt;"'),'result potm dossier row');
+assert(screens.result.includes('aria-label="View dossier S. Abbott"'),'result award dossier row');
+const resultControls=controlsOf(screens.result);
+assert(!resultControls.includes('data-player-id="30"')&&!resultControls.includes('data-player-id="31"'),
+  'result handled dossiers excluded');
+assert(resultControls.includes('data-action="CONTINUE_SEASON_HUB"')
+  &&resultControls.includes('data-action="OPEN_FULL_SCORECARD"')
+  &&resultControls.includes('data-player-id="98"'),'result fallback controls');
 assert(screens.finals.includes('To play'),'finals pending');
 assert(screens.finals.includes('SYS')&&screens.finals.includes('data-action="PLAY_FINALS" data-stage="ready"'),'finals action');
 assert(screens.offseason.includes('data-action="REQUEST_RELEASE"'),'release action');
 assert(screens.offseason.includes('R. New')&&screens.offseason.includes('Final roster'),'offseason collections');
 assert(screens.offseason.includes('T. Trade')&&screens.offseason.includes('I. In'),'offseason movements');
+assert(screens.offseason.includes('aria-label="View dossier Prospect"'),'offseason row dossier');
+const disabledRow=screens.offseason.match(/<tr[^>]*>[\s\S]*?Cover Keeper[\s\S]*?<\/tr>/);
+assert(disabledRow&&disabledRow[0].includes('aria-label="View dossier Cover Keeper"')
+  &&disabledRow[0].includes('Injury-cover replacement cannot be released in market')
+  &&!disabledRow[0].includes('aria-label="Release Cover Keeper"'),
+  'disabled release reason shown beside dossier button');
+assert(!controlsOf(screens.offseason).includes('data-player-id="3"')
+  &&!controlsOf(screens.offseason).includes('data-player-id="7"')
+  &&controlsOf(screens.offseason).includes('data-player-id="96"'),'offseason dossier placement');
 assert(screens.dossier.includes('width:91%'),'rating bar/null');
+assert(screens.dossier.includes('data-action="SELECT_TAB" data-tab="career"')
+  &&screens.dossier.includes('Select tab: Career'),'dossier tab payloads');
+assert(screens.dossier.includes('Batting order: slot 3 of 11'),'batting order stepper');
+assert((screens.dossier.match(/data-action="CLOSE_DOSSIER"/g)||[]).length===1,'dossier primary not duplicated');
+const dossierPhases=S.renderDossier({...dossierBase,activeTab:'phases'});
+assert(dossierPhases.includes('Powerplay')&&dossierPhases.includes('Death')
+  &&!dossierPhases.includes('width:91%'),'dossier phases tab');
+const dossierCareer=S.renderDossier({...dossierBase,activeTab:'career'});
+assert(dossierCareer.includes('Season 2012')&&dossierCareer.includes('2400')
+  &&dossierCareer.includes('43.00')&&dossierCareer.includes('7.10')
+  &&!dossierCareer.includes('width:91%'),'dossier career tab');
+const dossierMgmt=S.renderDossier({...dossierBase,activeTab:'management'});
+assert(dossierMgmt.includes('$120k')&&dossierMgmt.includes('94%')&&dossierMgmt.includes('Fresh')
+  &&dossierMgmt.includes('Renew soon')&&!dossierMgmt.includes('width:91%'),'dossier management tab');
+const dossierEmpty=S.renderDossier({...dossierBase,activeTab:'management',management:null});
+assert(dossierEmpty.includes('Nothing to show yet')&&!dossierEmpty.includes('width:91%'),'dossier empty tab');
+assert(dossierPhases!==dossierCareer&&dossierCareer!==dossierMgmt,'dossier activeTab changes content');
 assert(screens.legacy.includes('S. Abbott')&&screens.legacy.includes('1,200 runs')
   &&screens.legacy.includes('Most runs'),'legacy collections');
+assert(screens.legacy.includes('aria-label="View dossier A. Finch"')
+  &&screens.legacy.includes('aria-label="View dossier S. Abbott"'),'legacy row dossiers');
+const legacyControls=controlsOf(screens.legacy);
+assert(legacyControls.includes('data-action="RETURN_HOME"')&&legacyControls.includes('data-player-id="97"'),
+  'legacy fallback controls');
+for(const id of [40,41,42,43]) assert(!legacyControls.includes(`data-player-id="${id}"`),'legacy handled dossier '+id);
 assert(screens.title.includes('Resume T20')&&screens.title.includes('Storage full'),'title save info');
 assert(screens.choose.includes('data-club-id="1"'),'choose action');
 assert(screens.choose.includes('aria-label="Choose &lt;img'),'unique choose name');
