@@ -54,6 +54,10 @@ assert(screens.offseason.includes('data-action="REQUEST_RELEASE"'),'release acti
 assert(screens.trades.includes('data-side="user"'),'action params');
 assert(screens.dossier.includes('width:91%'),'rating bar/null');
 assert(screens.choose.includes('data-club-id="1"'),'choose action');
+assert(screens.choose.includes('aria-label="Choose &lt;img'),'unique choose name');
+assert(screens.offseason.includes('aria-label="Release Prospect"'),'unique release name');
+assert(screens.hub.includes('class="bc-scroll" tabindex="0" role="region"'),'scroll region');
+for(const [n,h] of Object.entries(screens)) assert(!h.includes('[object Object]'),n+' object text');
 const empty=S.renderHub({});
 assert(empty.includes('Nothing to show yet'),'empty state');
 console.log(JSON.stringify({screens,css:S.BROADCAST_SCREENS_CSS}));

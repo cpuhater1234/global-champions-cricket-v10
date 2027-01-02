@@ -19,7 +19,8 @@ const CSS = `
 .bc-sub{font-size:12px;color:#c9d6e4;margin-top:2px}
 .bc-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
 @media(min-width:700px){.bc-grid{grid-template-columns:1fr 1fr}.bc-wide{grid-column:1/-1}}
-.bc-card{background:#16233c;border-radius:8px;padding:10px 12px;min-width:0;overflow-x:auto}
+.bc-card{background:#16233c;border-radius:8px;padding:10px 12px;min-width:0}
+.bc .bc-scroll{overflow-x:auto;max-width:100%}
 .bc-card h3{margin:0 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#9fd8ea}
 .bc table{width:100%;border-collapse:collapse;font-size:13px}
 .bc th{background:#0c151c;color:#f3efe5;text-align:left;padding:5px 6px;font-size:11px;white-space:nowrap}
@@ -35,7 +36,7 @@ const CSS = `
   border:1px solid #3ec6e0;background:#16233c;color:#f3efe5;font-size:14px;cursor:pointer}
 .bc button:disabled{opacity:.6;cursor:default}
 .bc button.bc-primary{background:#e7a842;border-color:#e7a842;color:#0c151c;font-weight:800}
-.bc button:focus-visible,.bc summary:focus-visible{outline:3px solid #e7a842;outline-offset:2px}
+.bc button:focus-visible,.bc summary:focus-visible,.bc .bc-scroll:focus-visible{outline:3px solid #e7a842;outline-offset:2px}
 .bc .bc-pill{display:inline-block;padding:2px 8px;border-radius:10px;background:#24365a;
   color:#f3efe5;font-size:11px;font-weight:700}
 .bc .bc-bar{height:10px;border-radius:5px;background:#0c151c;min-width:60px}
@@ -52,20 +53,25 @@ const kebab = (k) => k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
 const words = (t) => (LABELS[t] || String(t).toLowerCase().replace(/_/g, ' ')
   .replace(/\bxi\b/g, 'XI').replace(/^./, (c) => c.toUpperCase()));
 /* Contract actions are {type, ...params}; every param becomes a data-attribute. */
-const button = (a, label, primary, off) => `<button type="button" data-action="${esc(a.type)}"${
+const button = (a, label, primary, off, who) => `<button type="button" data-action="${esc(a.type)}"${
   Object.entries(a).filter(([k]) => k !== 'type').map(([k, v]) =>
     ` data-${kebab(k)}="${esc(v)}"`).join('')}${primary ? ' class="bc-primary"' : ''}${
-  off ? ' disabled' : ''}>${esc(label || words(a.type))}</button>`;
-const actions = (vm, skip = []) => (vm.actions || [])
-  .filter((a) => !skip.includes(a.type)).map((a) => button(a)).join('');
+  off ? ' disabled' : ''}${who ? ` aria-label="${esc(`${label} ${who}`)}"` : ''}>${esc(label || words(a.type))}</button>`;
+const actions = (vm, skip = []) => {
+  const list = (vm.actions || []).filter((a) => !skip.includes(a.type));
+  /* Same action type twice: spell out the params so each name is unique. */
+  return list.map((a) => button(a, list.filter((b) => b.type === a.type).length > 1
+    ? `${words(a.type)}: ${Object.entries(a).filter(([k]) => k !== 'type')
+      .map(([k, v]) => `${kebab(k).replace(/-/g, ' ')} ${v ?? 'none'}`).join(', ')}` : null)).join('');
+};
 const controls = (vm, skip, lead = '') => {
   const a = lead + actions(vm, skip);
   return a ? `<div class="bc-controls" role="group" aria-label="Actions">${a}</div>` : '';
 };
 const table = (title, cols, rows, wide) => `<div class="bc-card${wide ? ' bc-wide' : ''}">
-  <h3>${esc(title)}</h3>${rows.length ? `<table><thead><tr>${
+  <h3>${esc(title)}</h3>${rows.length ? `<div class="bc-scroll" tabindex="0" role="region" aria-label="${esc(title)} table"><table><thead><tr>${
     cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${
-    rows.join('')}</tbody></table>` : '<p class="bc-note">Nothing to show yet.</p>'}</div>`;
+    rows.join('')}</tbody></table></div>` : '<p class="bc-note">Nothing to show yet.</p>'}</div>`;
 const row = (cells, user) =>
   `<tr${user ? ' class="bc-user"' : ''}>${cells.map((c) => `<td>${c}</td>`).join('')}</tr>`;
 const alert = (t) => (t ? `<div class="bc-alert" role="alert">${esc(t)}</div>` : '');
@@ -94,7 +100,7 @@ function renderHub(vm = {}) {
 function renderDraft(vm = {}) {
   const pool = (vm.pool || []).map((p) => row([val(p.name), val(p.role), val(p.ovr), val(p.age),
     val(p.battingStyle), val(p.bowlingStyle),
-    vm.canUserPick ? button({ type: 'DRAFT_PLAYER', playerId: p.playerId }, 'Draft') : '']));
+    vm.canUserPick ? button({ type: 'DRAFT_PLAYER', playerId: p.playerId }, 'Draft', false, false, p.name) : '']));
   const board = (vm.board || []).map((b) => row([val(b.overall), club(b.club),
     val(b.player?.name), val(b.status)], b.club?.isUser));
   return shell('Draft room', `${head('Draft Room', vm.onTheClock
@@ -170,7 +176,7 @@ function renderOffseason(vm = {}) {
   const retired = (vm.movements?.retired || []).map((r) => row([val(r.name), val(r.role), val(r.age)]));
   const roster = (vm.managedRoster || []).map((p) => row([val(p.name), val(p.role), val(p.ovr),
     p.releaseDisabled ? val(p.releaseDisabledReason)
-      : button({ type: 'REQUEST_RELEASE', playerId: p.playerId }, 'Release')]));
+      : button({ type: 'REQUEST_RELEASE', playerId: p.playerId }, 'Release', false, false, p.name)]));
   return shell('Offseason', `${head('Offseason', vm.phase && `${vm.year} · ${words(vm.phase)}`)}
     ${alert(vm.saveStatus?.message)}
     ${grid(table('Retirements', ['Player', 'Role', 'Age'], retired)
@@ -210,7 +216,7 @@ function renderTitle(vm = {}) {
 }
 function renderChooseClub(vm = {}) {
   const clubs = (vm.clubs || []).map((c) => row([val(c.clubName), val(c.shortName), val(c.ground),
-    val(c.traitPill), button({ type: 'SELECT_CLUB', clubId: c.clubId }, 'Choose')],
+    val(c.traitPill), button({ type: 'SELECT_CLUB', clubId: c.clubId }, 'Choose', false, false, c.clubName)],
     c.clubId === vm.selectedClubId));
   return shell('Choose club', `${head('Choose Your Club')}
     ${grid(table('Clubs', ['Club', 'Short', 'Ground', 'Trait', ''], clubs, true))}${controls(vm, ['SELECT_CLUB'])}`);
