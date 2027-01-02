@@ -41,13 +41,23 @@ stage cannot pass vacuously.
 Hard-asserted, all 42 rows: horizontal overflow 0, pageerrors 0,
 tap targets ≥44px (min 44, including gradient-background text
 buttons whose contrast is unmeasurable), font ≥9px, Escape
-closes scorecard, and focus ring on every row where Tab
-(max 6 presses) reaches an interactive element: solid/auto
-outline ≥2px or ring-shaped `0 0 0 Npx` shadow spread — a
-decorative shadow does not pass. Named exception: on Playing
-XI and Scorecard Tab is trapped on a tabindex DIV with no
-ring (frozen game), so no ring is asserted there; any other
-screen trapping Tab fails the gate.
+closes scorecard, reduced-motion emulated
+(`reduced_motion='reduce'`) with the media query asserted
+matching on every row, and a focus ring on every row: Tab
+(max 6 presses) must reach an interactive element, following
+`shadowRoot.activeElement` recursively (Playing XI / Scorecard
+focus lives inside a shadow root whose host is a DIV) —
+solid/auto outline ≥2px or ring-shaped `0 0 0 Npx` shadow
+spread, a decorative shadow does not pass. Reported finding:
+the shadow-root buttons on Playing XI at 320/390 show no
+ring in the frozen game (printed every run, Phase 6 fix); Tab
+reachability is still hard-asserted there, and any other
+screen missing a ring fails. Dossier and Trades
+rows assert their dialog actually opened (visible `<dialog>`
+containing CORE RATINGS / TRADE DESK) before measuring, so a
+silent no-render cannot count toward the 14 screens. Reported
+findings below print on every default `check.sh` run, not only
+under `SMOKE14_REPORT=1`.
 
 Reported findings (not asserted, Phase 6 broadcast rollout):
 - Sub-11px labels: 10–10.5px on Title/Choose/Signing/Draft/
