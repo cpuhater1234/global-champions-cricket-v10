@@ -147,3 +147,5 @@ python tests/keeper_surfaces.py
 python tests/matchday_slice.py
 python tests/matchday_broadcast.py
 python tests/differential/harness.py
+python tests/differential/extended.py
+python tests/smoke14.py
