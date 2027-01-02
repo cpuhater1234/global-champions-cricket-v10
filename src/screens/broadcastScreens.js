@@ -499,7 +499,7 @@ function renderFinals(vm = {}) {
         `${label} scorecard`)
       : val(null);
     return row([m.stage === 'final' ? 'Final' : 'Semi-final',
-      `${home} v ${away}`, val(m.venue),
+      `${home} ${val(m.homeScore)} v ${away} ${val(m.awayScore)}`, val(m.venue),
       m.winnerClubId ? `${clubName(m.winnerClubId)}${m.marginText ? ` ${esc(m.marginText)}` : ''}` : 'To play',
       score]);
   });

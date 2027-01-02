@@ -105,7 +105,9 @@ const screens={
      {type:'OPEN_PLAYER_DOSSIER',playerId:98}]}),
  finals:S.renderFinals({status:'ready',year:2012,canEditXI:true,xiProblem:null,
    clubsMap:{a:{name:'Stars',abbreviation:'MLS'},b:{name:'Sixers',abbreviation:'SYS'}},
-   bracket:[{stage:'semiFinal',homeClubId:'a',awayClubId:'b',winnerClubId:null,venue:'MCG'}],
+   bracket:[{stage:'semiFinal',homeClubId:'a',awayClubId:'b',winnerClubId:null,venue:'MCG'},
+     {stage:'final',homeClubId:'a',awayClubId:'b',winnerClubId:'a',venue:'MCG',
+       homeScore:'175/3',awayScore:'170/8',scorecardAvailable:false}],
    primaryAction:{label:'Play',action:{type:'PLAY_FINALS',stage:'ready'}}}),
  offseason:S.renderOffseason({year:2012,phase:'market',
    movements:{retired:[{name:'M. Clarke',role:'BAT',age:36}],released:[{name:'R. Reed',role:'BOWL',ovr:70}],
@@ -251,6 +253,12 @@ assert(resultControls.includes('data-action="CONTINUE_SEASON_HUB"')
   &&resultControls.includes('data-action="OPEN_FULL_SCORECARD"')
   &&resultControls.includes('data-player-id="98"'),'result fallback controls');
 assert(screens.finals.includes('To play'),'finals pending');
+assert(screens.finals.includes('MLS — v SYS —'),'finals missing scores');
+assert(screens.finals.includes('MLS 175/3 v SYS 170/8'),'finals scores without scorecard');
+const partialFinal=S.renderFinals({status:'ready',bracket:[{stage:'final',homeClubId:'a',awayClubId:'b',
+  homeScore:'',awayScore:evil}]});
+assert(partialFinal.includes('a — v b &lt;img src=x onerror=alert(1)&gt;')
+  &&!partialFinal.includes(evil),'finals partial scores are escaped');
 assert(screens.finals.includes('SYS')&&screens.finals.includes('data-action="PLAY_FINALS" data-stage="ready"'),'finals action');
 assert(screens.finals.includes('data-action="EDIT_FINALS_XI">Edit Playing XI</button>'),
   'finals offers a secondary edit with a valid XI');
