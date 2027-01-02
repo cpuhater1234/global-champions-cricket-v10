@@ -149,3 +149,5 @@ python tests/matchday_broadcast.py
 python tests/differential/harness.py
 python tests/differential/extended.py
 python tests/smoke14.py
+
+python tests/broadcast_screens.py
