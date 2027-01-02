@@ -33,15 +33,21 @@ Club, Signing, Draft Pool, Season Hub, Playing XI, Scorecard,
 Dossier, Finals, Live Match, Match Result, Offseason, Trades,
 Career Legacy × 320/390/1280 = 42 rows. Real button navigation;
 offseason via engine+reload sync; Career Legacy is the game's own
-finale (fixture career moved to 2026, then closed).
+finale (fixture career moved to 2026, then closed). Finals are
+finished via simulateFinals + stage-gated advanceFinals with a
+hard champion assertion before offseason/finale, so a stalled
+stage cannot pass vacuously.
 
 Hard-asserted, all 42 rows: horizontal overflow 0, pageerrors 0,
-tap targets ≥44px (min 44), font ≥9px.
-
-Screen-specific checks, once per width (not every row): Escape closes
-the Scorecard; Tab shows a focus ring on Match Result (solid/auto
-outline ≥2px or ring-shaped `0 0 0 Npx` shadow spread — a decorative
-shadow does not pass).
+tap targets ≥44px (min 44, including gradient-background text
+buttons whose contrast is unmeasurable), font ≥9px, Escape
+closes scorecard, and focus ring on every row where Tab
+(max 6 presses) reaches an interactive element: solid/auto
+outline ≥2px or ring-shaped `0 0 0 Npx` shadow spread — a
+decorative shadow does not pass. Named exception: on Playing
+XI and Scorecard Tab is trapped on a tabindex DIV with no
+ring (frozen game), so no ring is asserted there; any other
+screen trapping Tab fails the gate.
 
 Reported findings (not asserted, Phase 6 broadcast rollout):
 - Sub-11px labels: 10–10.5px on Title/Choose/Signing/Draft/
